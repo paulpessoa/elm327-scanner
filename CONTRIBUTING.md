@@ -27,7 +27,7 @@ O Bluetooth só funciona em `localhost` ou HTTPS, e não funciona dentro de ifra
 
 ## Como o código está organizado
 
-Cada arquivo em `js/` cuida de uma parte (a tabela completa está no [README](README.md#arquivos)). Os scripts são carregados em ordem pelo `index.html` e compartilham o escopo global, sem módulos.
+Cada arquivo em `js/` cuida de uma parte (a tabela completa está no [README](README.pt-BR.md#arquivos)). Os scripts são carregados em ordem pelo `index.html` e compartilham o escopo global, sem módulos.
 
 Pontos importantes antes de mexer:
 
