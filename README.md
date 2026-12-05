@@ -1,111 +1,188 @@
+**English** | [Português](README.pt-BR.md)
+
 # ELM327 Scanner
 
-Scanner OBD-II que roda no navegador e conversa com adaptadores ELM327 via **Web Bluetooth** (BLE) ou **Web Serial** (Bluetooth clássico/USB). Sem build, sem conta e sem servidor: tudo fica no aparelho.
+An OBD-II scanner that runs in the browser and talks to ELM327 adapters over **Web Bluetooth** (BLE) or **Web Serial** (classic Bluetooth / USB). No build step, no account, no server: everything stays on the device.
 
-[![Abrir o app](https://img.shields.io/badge/Abrir%20o%20app-ao%20vivo-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![testes](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml) ![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
+[![Open the app](https://img.shields.io/badge/Open%20the%20app-live-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![tests](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml)
+![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![No dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) ![MIT license](https://img.shields.io/badge/license-MIT-blue)
 
-Sem adaptador? Use o **Modo demonstração**, um ELM327 simulado com motor virtual.
+No adapter? Use **Demo mode**: a simulated ELM327 wired to a virtual engine.
 
-![Painel com ponteiro de RPM, velocidade, temperatura do motor e consumo instantâneo](docs/painel.png)
+![Dashboard with RPM needle, speed, coolant temperature and instant fuel economy](docs/painel.png)
 
-| Modo simples | Sondas lambda | Vistoria de usado |
+| Simple mode | Lambda (O2) sensors | Used-car inspection |
 |---|---|---|
-| ![Modo simples: "Tudo certo" e cartões de água, bateria, consumo agora e média da viagem](docs/simples.png) | ![Osciloscópio das sondas pré e pós-catalisador com métricas](docs/sondas.png) | ![Laudo da vistoria: nenhum sinal de alerta, sem códigos de falha, códigos não apagados recentemente](docs/vistoria.png) |
+| ![Simple mode: "all good" and cards for coolant, battery, current and trip fuel economy](docs/simples.png) | ![Oscilloscope of the pre- and post-catalyst sensors with metrics](docs/sondas.png) | ![Inspection report: no warning signs, no trouble codes, codes not recently cleared](docs/vistoria.png) |
 
-<sub>Imagens do modo demonstração (motor simulado).</sub>
+<sub>Screenshots taken in demo mode (simulated engine). The app UI is in Brazilian Portuguese.</sub>
 
-## Compatibilidade
-| | Web Bluetooth (BLE) | Web Serial (Bluetooth clássico/USB) | Janela flutuante | Tela bloqueada |
+**Live app:** https://paulpessoa.github.io/elm327-scanner/
+
+## About / Problem
+
+Cheap ELM327 dongles are everywhere, but most apps that use them are closed, ad-supported, or ask for an account. This project answers a simple need: **arrive at the mechanic knowing what the car is saying**. It reads what the engine ECU already reports through the OBD-II port (sensors, trouble codes, lambda sensors, fuel consumption), so the driver can follow the car's health, talk to the mechanic with data in hand and avoid replacing parts by guesswork.
+
+It is read-only by design. Generic OBD-II is for **reading**; the only write the app performs is clearing trouble codes (mode `04`), and only after the user confirms. Reprogramming modules, coding parts or touching the immobilizer needs manufacturer tools and access codes, which this app does not have and does not attempt. It does not replace a mechanic: it is the "lab exam" you bring to the appointment.
+
+## Features
+
+- **Car-mount friendly UI**: fixed bottom bar (Dashboard, Trips, Faults, Tools, Settings), portrait or landscape, single Connect button. The phone's Back button navigates between screens (hash routing).
+- **Multiple vehicles**: each car keeps its own consumption settings, fuel price, calibration, alerts, trip, baseline, maintenance and fill-ups.
+- **Customizable dashboard**: several pages of **needle, arc, digital, bar, vertical bar and chart** widgets, each with scale, color, size, peak marker, min/avg/max and **built-in history** (10 s to 15 min). Long-press to configure; landscape full screen for the car mount.
+- **Simple mode** (default on a fresh install): one "All good / Attention / See a mechanic" verdict and four large cards (coolant, battery, current and average fuel economy).
+- **Fault check on connect**: reads stored and pending codes, flags new ones and explains the most common codes in plain Portuguese.
+- **"i" button on every sensor**: what the value means, whether it is normal right now (cold/warm engine, idle/driving), common causes and comparison with the car's own baseline.
+- **Used-car inspection**: a ~40 s report combining stored, pending and **permanent** codes, signs of **recently cleared codes** (distance and warm-ups since clear, incomplete monitors), battery, temperature, fuel trims, idle, VIN and ECU odometer when available. Prints to PDF.
+- **Trips**: one per connection, with km, km/L, cost, idle time, high RPM, hard accelerations, braking and **cornering** (from the phone's motion sensor), driving-style rating and tips.
+- **Trip replay**: each trip records readings, GPS track and events to IndexedDB; play back at 1x to 60x using your own dashboard widgets, a timeline and a speed-colored track. CSV export. Keeps the 30 most recent trips.
+- **Mileage and maintenance**, **fill-ups** (real km/L between full tanks and the ethanol vs. gasoline break-even for your car).
+- **Per-sensor alerts** (min/max) with delay and hysteresis: widget turns red, beeps, vibrates and sends a system notification.
+- **Lambda sensors**: oscilloscope of pre/post-catalyst sensors with priority polling, switch rate, frequency, amplitude, rich time, response time, **catalyst index**, automatic diagnosis (closed loop only) and a throttle **response test**. Wideband sensors supported.
+- **Fuel consumption**: L/h, instant and trip km/L, **km/L for each km driven**, L/100 km, cost. Litres come from the ECU (PID `5E`), the MAF or speed-density (MAP + RPM + IAT), and the app shows which. Optional **phone GPS** as distance source.
+- **Outside the app**: keep screen on (Wake Lock), **picture-in-picture** floating gauges, values in the Android **lock-screen media player** and a persistent notification.
+- **Adapter info sheet**: version, clone test, protocol, supported PIDs, OBD standard, fuel type, VIN and GATT services. Battery voltage (`ATRV`) with calibration (`ATCV`).
+- **Faults**: read (`03`), pending (`07`), permanent (`0A`), clear (`04`), readiness monitors and freeze frame (`02`).
+- **Share / ask an AI**: export the current screen or a full report as JSON, or open ChatGPT, Claude or Gemini with a prepared mechanic prompt.
+- **Backup** (export/import of dashboards, alerts, trip and settings), **offline** and installable as a **PWA**.
+- **Demo mode**: a fake ELM327 (CAN 11-bit 500k) that answers the same AT and OBD commands, so the whole app runs without a car.
+
+### Browser support
+
+| | Web Bluetooth (BLE) | Web Serial (classic BT / USB) | Floating window | Lock screen |
 |---|---|---|---|---|
-| Chrome Android (Samsung: use o Chrome, não o Samsung Internet) | ✅ | depende da versão | ✅ | ✅ (player de mídia) |
-| Chrome/Edge Windows, Mac, Linux | ✅ | ✅ (117+) | ✅ | controle de mídia |
-| iPhone | só pelo app Bluefy | ❌ | ❌ | ❌ |
+| Chrome Android (Samsung: use Chrome, not Samsung Internet) | yes | depends on version | yes | yes (media player) |
+| Chrome/Edge on Windows, macOS, Linux | yes | yes (117+) | yes | media controls |
+| iPhone | only via the Bluefy app | no | no | no |
 
-O Bluetooth exige HTTPS ou `localhost`, e não funciona se a página estiver dentro de um iframe.
+Bluetooth requires HTTPS or `localhost` and does not work inside an iframe.
 
-## Como funciona
-1. **Conexão** (`js/core.js`): Web Bluetooth (serviços GATT típicos de clones ELM327) ou Web Serial, atrás da mesma fila de comandos.
-2. **Comandos ELM327**: `AT` para configurar o adaptador e detectar o protocolo (`ATSP0`, `ATDPN`, com fallback protocolo por protocolo), depois os pedidos OBD-II (modos `01`, `02`, `03`, `04`, `07`, `09`, `0A`).
-3. **Decodificação** (SAE J1979): a tabela `PIDS` converte os bytes da resposta em valores (RPM, temperatura, ajustes de combustível, lambda…) e `decodeDTC` transforma os pares de bytes em códigos como `P0133`.
-4. **Laço de leitura** (`js/engine.js`): um único laço atende todas as telas. Cada tela pede os sensores que quer; as sondas lambda entram como "rápidas" e são lidas em toda volta. Em carros CAN, até 6 PIDs vão num só pedido, o que leva o simulador a ~50 leituras/s (adaptadores reais BLE costumam fazer 10–25 em CAN e 3–8 em K-line).
-5. **Interface**: mostradores, painel, alertas, viagens e vistoria, em JavaScript puro, sem framework nem build.
+## Tech stack
 
-## Por que existe
-Para chegar na oficina sabendo o que o carro está dizendo. O app lê o que a central do motor já informa pela tomada OBD-II: sensores, códigos de falha, sondas lambda e consumo. Assim dá para conhecer o veículo, acompanhar a saúde dele, conversar com o mecânico com dados na mão e evitar trocar peça no chute.
+| Layer | Tech | Why |
+|---|---|---|
+| UI | Plain HTML + CSS (`index.html`, `app.css`), Canvas 2D for gauges and charts | No framework or build: clone, serve, done. Canvas keeps 6 widget types fast at dozens of updates per second. |
+| Logic | Vanilla JavaScript, classic `<script>` files sharing global scope | Zero dependencies; script order in `index.html` defines load order. |
+| Hardware link | Web Bluetooth (GATT notify/write), Web Serial (SPP / USB, 38400 baud) | Talk to cheap ELM327 clones straight from the browser, no native app. |
+| Protocol | ELM327 AT commands + SAE J1979 OBD-II modes `01 02 03 04 07 09 0A` | Generic diagnostics (OBD-II, EOBD, OBDBr), read-only except clearing codes, with protocol auto-detection and per-protocol fallback. |
+| Storage | `localStorage` (config, validated on load), IndexedDB (trip recordings) | Local-first: no server, no account, data never leaves the device unless exported. |
+| Offline / install | Service worker (network-first), Web App Manifest | Opens in a garage with no signal; installable on Android. |
+| Device APIs | Geolocation, DeviceMotion, Wake Lock, Picture-in-Picture, Media Session, Notifications | Distance by GPS, cornering g-force, dashboard use in a car mount. |
+| Security | CSP `script-src 'self'`, `esc()` on every `innerHTML`, `sanitizeCfg()` on imports | Backups are untrusted input; no inline or third-party scripts. |
+| Tests / CI | `node:test` + `node:vm` (no dependencies), GitHub Actions on Node 22 | Unit tests for PID and DTC decoding without changing the browser code. |
 
-É seguro por natureza: o OBD-II genérico serve para **ler**. A única escrita que o app faz é apagar códigos de falha, e só quando você confirma. Reprogramar módulos, codificar peças ou mexer em imobilizador exige ferramentas e códigos de acesso da montadora, que este app não tem nem tenta usar. Ele não substitui o mecânico: é o "exame" que você leva para a consulta.
+## Architecture
 
-## O que faz
-- **Feito para o suporte do carro**: barra fixa embaixo (Painel, Viagens, Falhas, Ferramentas, Ajustes), em pé ou deitado, e um botão só para conectar. O botão Voltar do celular navega entre as telas.
-- **Veículos**: cada carro tem os próprios dados (consumo, combustível, preço, calibração, alertas, viagem, linha de base, manutenção e abastecimentos). Troca tocando no nome do carro no topo. O painel é o mesmo para todos.
-- **Painel personalizável** (inspirado nos apps de painel de carro): várias páginas, mostradores de **ponteiro, arco, digital, barra, barra vertical e gráfico**, cada um com escala, cor, tamanho, marca de pico, mín/méd/máx e **histórico embutido** (10 s a 15 min). Toque e segure para configurar. Tela cheia deitada para usar no suporte.
-- **Modo simples** (padrão em instalação nova): um “Tudo certo / Atenção / Procure um mecânico” e quatro cartões grandes (água, bateria, consumo agora e média). O painel completo continua a um toque.
-- **Falhas conferidas ao conectar**: lê os códigos armazenados e pendentes, avisa quando aparece um código novo e explica os mais comuns em português simples.
-- **Botão “i” em cada sensor**: explica em linguagem simples o que é o valor, se está normal agora (com motor frio/quente, lenta ou andando), causas comuns quando está fora e a comparação com a linha de base do seu carro.
-- **Vistoria de usado** (Ferramentas): laudo em uns 40 segundos para quem vai comprar um carro. Junta falhas armazenadas, pendentes e **permanentes** (as que o scanner não apaga), sinais de **códigos apagados há pouco** (km e partidas a frio desde a limpeza, monitores incompletos), bateria, temperatura, mistura, marcha lenta, chassi e, se o carro informar, o hodômetro da central. Salva em PDF.
-- **Viagens**: uma por conexão, com km, km/L, custo, tempo parado, giro alto, acelerações, frenagens e **curvas** fortes, avaliação do estilo (pé leve, moderado, pesado) e dicas. Comparação de consumo entre estilos. As curvas vêm do sensor de movimento do celular preso no suporte (opcional).
-- **Rever a viagem**: cada viagem grava as leituras, o trajeto do GPS e os eventos. Dá para tocar de novo em 1× a 60×, com os mostradores do seu painel, uma linha do tempo com velocidade, giro e eventos, e o trajeto colorido pela velocidade. Também dá para baixar em CSV. Ficam as 30 viagens mais recentes, só no aparelho.
-- **Quilometragem e trocas** (tela Viagens): km atual do carro (informado ou do último abastecimento, somando o que o app rodou depois) e itens de manutenção com intervalo e última troca, mostrando quanto falta ou há quanto venceu. Cada carro tem a sua ficha.
-- **Abastecimentos**: hodômetro e litros no posto dão o km/L real entre tanques cheios e mostram, no seu carro, até quantos % do preço da gasolina o etanol compensa.
-- **Alertas por sensor** (mínimo e máximo): o mostrador fica vermelho, toca, vibra e manda notificação do sistema. Tem atraso e histerese para não ficar disparando no limite.
-- **Sondas lambda**: osciloscópio da pré e da pós-catalisador com leitura prioritária, trocas por 10 s, frequência, amplitude, tempo no rico, tempo de resposta, **índice do catalisador**, diagnóstico automático (só julga em malha fechada) e **teste de resposta** (acelerar e soltar). Suporta sondas de banda larga.
-- **Consumo e viagem**: L/h, km/L instantâneo, média da viagem, **km/L de cada km rodado**, L/100 km, distância, litros e custo. Médias são sempre distância ÷ litros. Litros vêm da ECU (PID 5E), do MAF ou da pressão do coletor (speed-density), e o app mostra qual. Calibração pelo posto.
-- **GPS do celular** como fonte da distância (opcional): hodômetro do OBD e do GPS lado a lado, com filtro de precisão e de ponto parado.
-- **Fora do app**: manter tela ligada, **janela flutuante** (picture-in-picture, por cima de outros apps), valores no **player da tela bloqueada** do Android e notificação fixa.
-- **Tensão** da bateria (`ATRV`) com gráfico e calibração (`ATCV`)
-- **Ficha**: versão, teste de clone, protocolo, PIDs suportados, padrão OBD, combustível, VIN e serviços GATT
-- **Sensores**: todos os PIDs do modo 01 que a ECU suporta, com gravação em CSV (`;` e vírgula decimal, para o Excel em português)
-- **Falhas**: lê (`03`), pendentes (`07`) e apaga (`04`) códigos; monitores de prontidão e congelamento (`02`)
-- **Modelos com guia**: Citroën C3 2010 1.4 TU3JP, Fiat Mobi 1.0 (Fire Evo ou Firefly, manual, direção hidráulica) e Renault Duster 2018 (1.6 SCe ou 2.0, manual, 4x2), com cilindrada, referências e roteiro de teste. Qualquer veículo tem **linha de base**: 2 min de marcha lenta gravados no próprio carro, para comparar depois.
-- **Compartilhar e perguntar à IA** pelo botão ⤴ do topo: os dados da tela atual ou o **Relatório completo**, num JSON
-- **Backup**: exporta e importa painéis, alertas, viagem e ajustes para levar a outro aparelho
-- **Modo demonstração**: um ELM327 simulado com motor virtual (CAN), para testar sem carro
-- Funciona **offline** e pode ser instalado como app (PWA)
+The app is a local-first telemetry pipeline: transport, ELM327 protocol queue, demand-driven scheduler, in-memory time series and screens that subscribe to values.
 
-## Arquivos
-| Arquivo | Conteúdo |
-|---|---|
-| `index.html`, `app.css` | Página e estilos |
-| `js/core.js` | Transporte BLE/Serial, protocolo ELM327, PIDs, ficha, falhas, exportação |
-| `js/config.js` | Configuração local e validação de tudo que é importado |
-| `js/engine.js` | Laço de leitura, multi-PID, histórico, sensores calculados |
-| `js/gauges.js`, `js/dash.js` | Mostradores e painel |
-| `js/alerts.js`, `js/lambda.js`, `js/outside.js` | Alertas, osciloscópio das sondas, exibição fora do app |
-| `js/gps.js`, `js/cars.js` | Distância pelo GPS; veículos, catálogo de modelos e linha de base |
-| `js/maint.js` | Quilometragem e trocas de manutenção |
-| `js/health.js` | Modo simples, verificação de falhas ao conectar e códigos explicados |
-| `js/explain.js`, `js/trips.js` | Explicação de cada sensor; viagens, estilo de direção, dicas e abastecimentos |
-| `js/rec.js` | Gravação das viagens no IndexedDB e tela Rever viagem |
-| `js/motion.js` | Força lateral nas curvas pelo sensor de movimento do celular |
-| `js/inspect.js` | Vistoria de carro usado |
-| `js/settings.js`, `js/demo.js` | Consumo do veículo, viagem e backup; simulador |
-| `js/nav.js`, `js/main.js` | Barra de baixo, conectar e compartilhar; inicialização |
-| `sw.js`, `manifest.webmanifest` | Offline, notificações e instalação |
-
-## Segurança e privacidade
-- Nenhum dado sai do aparelho (a não ser quando o usuário escolhe exportar ou perguntar a uma IA).
-- As gravações das viagens (com o trajeto do GPS) ficam no IndexedDB do navegador, fora do backup, e são apagadas junto com "Apagar dados deste aparelho".
-- `Content-Security-Policy` com `script-src 'self'`: nenhum script inline ou de outro domínio roda.
-- Backups importados são reconstruídos campo a campo (chaves conhecidas, números com limites, textos curtos); textos são sempre escapados ao aparecer na tela.
-
-## Rodar localmente
-```bash
-python3 -m http.server 8000
-# abrir http://localhost:8000 no Chrome
+```mermaid
+flowchart LR
+  ADP["ELM327 adapter"] -->|"BLE / Serial bytes"| T["Transport (core.js: connectBLE, connectSerial, demo.js)"]
+  T --> P["Protocol queue (cmd, rawCmd, settle)"]
+  P --> E["Read loop (engine.js: need, plan, readGroup)"]
+  E --> S["Store + pub/sub (store.set, engineOn)"]
+  S --> UI["Screens (dash, alerts, lambda, trips, health, inspect)"]
+  S --> REC["Trip recorder (rec.js to IndexedDB)"]
+  UI -->|"need / release"| E
 ```
 
-## Testes
-A decodificação (PIDs e códigos de falha) tem testes sem dependências, com o `node:test` do Node:
+Full diagrams (components, user flows, connect + PID request sequence, data model, state machine): [docs/architecture.md](docs/architecture.md).
+
+## Getting started
+
+### Prerequisites
+
+- Any static file server (`python3` or `npx serve`).
+- Chrome or Edge (desktop or Android) for Bluetooth / Serial. Demo mode works without hardware.
+- Node.js 22 only to run the tests (same version as CI).
+
+### Install and run
+
+```bash
+git clone https://github.com/paulpessoa/elm327-scanner.git
+cd elm327-scanner
+python3 -m http.server 8000      # or: npx serve .
+# open http://localhost:8000 in Chrome and tap "Modo demonstração"
+```
+
+### Environment variables
+
+None. The app has no backend, no API keys and no `.env` file.
+
+### Build
+
+There is no build step. The repository root is deployed as-is to GitHub Pages (`.nojekyll` is present). When adding a JS file, also add it to `FILES` in `sw.js` and bump `CACHE`.
+
+### Test
+
 ```bash
 node --test
 ```
 
-## Contribuir
-Contribuições são bem-vindas, inclusive no **Hacktoberfest**: código, perfis de carros, textos explicativos e testes no seu carro. Não tem build, então basta clonar, rodar o servidor acima e usar o **Modo demonstração**.
+`test/decode.test.js` loads `js/config.js`, `js/engine.js` and `js/core.js` into a `vm` context with a DOM stub and checks mode 01 PID decoding, DTC decoding and response-line parsing. CI runs it on every push to `main` and on pull requests.
 
-- Leia o [guia de contribuição](CONTRIBUTING.md).
-- Comece pelas issues [`good first issue`](https://github.com/paulpessoa/elm327-scanner/labels/good%20first%20issue) e [`hacktoberfest`](https://github.com/paulpessoa/elm327-scanner/labels/hacktoberfest).
-- Testou no seu carro? Conte como foi com o modelo de issue [Meu carro](https://github.com/paulpessoa/elm327-scanner/issues/new?template=carro.yml).
+## Project structure
 
-## Licença
-[MIT](LICENSE)
+<a id="arquivos"></a>
+
+```
+.
+├── index.html, app.css          # single page, all screens, styles and CSP
+├── manifest.webmanifest, sw.js  # PWA install and offline cache
+├── js/
+│   ├── core.js                  # BLE/Serial transport, ELM327 protocol, PID table, info sheet, DTCs, export
+│   ├── engine.js                # single read loop, multi-PID batching, history store, calculated sensors
+│   ├── config.js                # local config and validation of everything imported
+│   ├── gauges.js, dash.js       # widgets and dashboard pages
+│   ├── alerts.js, lambda.js     # alerts with hysteresis, lambda oscilloscope
+│   ├── outside.js               # wake lock, picture-in-picture, lock-screen player, notification
+│   ├── trips.js, rec.js         # trips and driving style, IndexedDB recording and replay
+│   ├── health.js, explain.js    # simple mode, fault check, plain-language explanations
+│   ├── inspect.js               # used-car inspection report
+│   ├── gps.js, motion.js        # GPS distance, lateral g from the phone
+│   ├── cars.js, maint.js        # vehicles, model catalog and baseline, maintenance
+│   ├── settings.js, demo.js     # consumption settings and backup, ELM327 simulator
+│   └── nav.js, main.js          # bottom bar, connect and share, startup
+├── test/decode.test.js          # node:test unit tests
+└── docs/                        # screenshots, VISAO.md, architecture and design system
+```
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md) - components, user flows, sequence diagram of connect + AT/OBD loop, data model, trade-offs ([PT-BR](docs/architecture.pt-BR.md))
+- [docs/design-system.md](docs/design-system.md) - color tokens, typography, components, accessibility ([PT-BR](docs/design-system.pt-BR.md))
+- [docs/VISAO.md](docs/VISAO.md) - vision document (Portuguese): the patterns the app uses, current limits, product ideas and what was built
+- [CONTRIBUTING.md](CONTRIBUTING.md) - how to run, where to start and code rules (Portuguese, English issues/PRs welcome)
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+
+### Security and privacy
+
+- No data leaves the device, except when the user chooses to export or ask an AI.
+- Trip recordings (including the GPS track) live in the browser's IndexedDB, outside the backup, and are erased with "Apagar dados deste aparelho".
+- `Content-Security-Policy` with `script-src 'self'`: no inline or third-party script runs.
+- Imported backups are rebuilt field by field (known keys, bounded numbers, short strings); text is always escaped before rendering.
+
+## Roadmap
+
+From the "next steps" in [docs/VISAO.md](docs/VISAO.md):
+
+- [ ] Real-car testing of the inspection (cold and warm engine) and calibration of the 0.35 g cornering threshold
+- [ ] Map background (MapLibre or Leaflet) under the recorded GPS track (first external dependency, needs a CSP change)
+- [ ] Migrate to ES modules, starting with `rec.js`, `motion.js` and `inspect.js`
+- [ ] Automated end-to-end tests against the simulator (headless Chrome in demo mode)
+- [ ] Later: live telemetry, then the camera-based driver-attention module
+
+## Contributing
+
+Contributions are welcome, including during **Hacktoberfest**: code, car profiles, explanatory texts and tests on your own car. There is no build, so clone, run the server above and use **Demo mode**. Start with the [`good first issue`](https://github.com/paulpessoa/elm327-scanner/labels/good%20first%20issue) and [`hacktoberfest`](https://github.com/paulpessoa/elm327-scanner/labels/hacktoberfest) labels, or report how it went on your car with the [My car](https://github.com/paulpessoa/elm327-scanner/issues/new?template=carro.yml) issue template.
+
+## License
+
+[MIT](LICENSE) © 2026 Paul Pessoa
+
+## Author
+
+**Paul Pessoa** - Frontend Engineer, Brazil
+
+- GitHub: [paulpessoa](https://github.com/paulpessoa)
+- LinkedIn: [linkedin.com/in/paulmspessoa](https://linkedin.com/in/paulmspessoa)
