@@ -9,11 +9,11 @@ Scanner OBD-II que roda no navegador e conversa com adaptadores ELM327 via **Web
 
 Sem adaptador? Use o **Modo demonstração**, um ELM327 simulado com motor virtual.
 
-![Painel com ponteiro de RPM, velocidade, temperatura do motor e consumo instantâneo](docs/painel.png)
+![Painel completo no computador, com ponteiro de RPM, velocidade, temperatura, consumo e sonda lambda](docs/screenshots/desktop-dashboard.png)
 
-| Modo simples | Sondas lambda | Vistoria de usado |
-|---|---|---|
-| ![Modo simples: "Tudo certo" e cartões de água, bateria, consumo agora e média da viagem](docs/simples.png) | ![Osciloscópio das sondas pré e pós-catalisador com métricas](docs/sondas.png) | ![Laudo da vistoria: nenhum sinal de alerta, sem códigos de falha, códigos não apagados recentemente](docs/vistoria.png) |
+| Modo simples | Painel no celular | Sondas lambda | Vistoria de usado |
+|---|---|---|---|
+| ![Modo simples no celular](docs/screenshots/mobile-simple.png) | ![Painel completo no celular](docs/screenshots/mobile-dashboard.png) | ![Osciloscópio das sondas pré e pós-catalisador](docs/screenshots/lambda.png) | ![Laudo da vistoria de carro usado](docs/screenshots/inspection.png) |
 
 <sub>Imagens do modo demonstração (motor simulado).</sub>
 
@@ -142,12 +142,13 @@ O `test/decode.test.js` carrega `js/config.js`, `js/engine.js` e `js/core.js` nu
 │   ├── settings.js, demo.js     # consumo e backup, simulador do ELM327
 │   └── nav.js, main.js          # barra de baixo, conectar e compartilhar, inicialização
 ├── test/decode.test.js          # testes com node:test
-└── docs/                        # imagens, VISAO.md, arquitetura e design system
+└── docs/                        # imagens, VISAO.md, arquitetura, system design e design system
 ```
 
 ## Documentação
 
 - [docs/architecture.pt-BR.md](docs/architecture.pt-BR.md) - componentes, fluxos, diagrama de sequência da conexão + laço AT/OBD, modelo de dados, decisões ([EN](docs/architecture.md))
+- [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) - desenho do sistema, decisões e limites conhecidos (em inglês)
 - [docs/design-system.pt-BR.md](docs/design-system.pt-BR.md) - cores, tipografia, componentes, acessibilidade ([EN](docs/design-system.md))
 - [docs/VISAO.md](docs/VISAO.md) - documento de visão: padrões que o app usa, limites atuais, ideias de produto e o que já foi feito
 - [CONTRIBUTING.md](CONTRIBUTING.md) - como rodar, por onde começar e regras do código

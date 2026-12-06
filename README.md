@@ -7,13 +7,13 @@ An OBD-II scanner that runs in the browser and talks to ELM327 adapters over **W
 [![Open the app](https://img.shields.io/badge/Open%20the%20app-live-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![tests](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml)
 ![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![No dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) ![MIT license](https://img.shields.io/badge/license-MIT-blue)
 
-No adapter? Use **Demo mode**: a simulated ELM327 wired to a virtual engine.
+No adapter? Use **Demo mode** (**Modo demonstração**): a simulated ELM327 wired to a virtual engine.
 
-![Dashboard with RPM needle, speed, coolant temperature and instant fuel economy](docs/painel.png)
+![Full dashboard on desktop with RPM dial, speed, coolant temperature, fuel economy and oxygen sensor trace](docs/screenshots/desktop-dashboard.png)
 
-| Simple mode | Lambda (O2) sensors | Used-car inspection |
-|---|---|---|
-| ![Simple mode: "all good" and cards for coolant, battery, current and trip fuel economy](docs/simples.png) | ![Oscilloscope of the pre- and post-catalyst sensors with metrics](docs/sondas.png) | ![Inspection report: no warning signs, no trouble codes, codes not recently cleared](docs/vistoria.png) |
+| Simple mode | Dashboard on a phone | Oxygen sensors | Used-car inspection |
+|---|---|---|---|
+| ![Simple mode on a phone](docs/screenshots/mobile-simple.png) | ![Full dashboard on a phone](docs/screenshots/mobile-dashboard.png) | ![Pre and post catalyst oxygen sensor scope](docs/screenshots/lambda.png) | ![Used-car inspection report](docs/screenshots/inspection.png) |
 
 <sub>Screenshots taken in demo mode (simulated engine). The app UI is in Brazilian Portuguese.</sub>
 
@@ -116,7 +116,7 @@ There is no build step. The repository root is deployed as-is to GitHub Pages (`
 ### Test
 
 ```bash
-node --test
+node --test    # PID and trouble code decoding
 ```
 
 `test/decode.test.js` loads `js/config.js`, `js/engine.js` and `js/core.js` into a `vm` context with a DOM stub and checks mode 01 PID decoding, DTC decoding and response-line parsing. CI runs it on every push to `main` and on pull requests.
@@ -144,12 +144,13 @@ node --test
 │   ├── settings.js, demo.js     # consumption settings and backup, ELM327 simulator
 │   └── nav.js, main.js          # bottom bar, connect and share, startup
 ├── test/decode.test.js          # node:test unit tests
-└── docs/                        # screenshots, VISAO.md, architecture and design system
+└── docs/                        # screenshots, VISAO.md, architecture, system design and design system
 ```
 
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md) - components, user flows, sequence diagram of connect + AT/OBD loop, data model, trade-offs ([PT-BR](docs/architecture.pt-BR.md))
+- [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) - system design, decisions and known limits
 - [docs/design-system.md](docs/design-system.md) - color tokens, typography, components, accessibility ([PT-BR](docs/design-system.pt-BR.md))
 - [docs/VISAO.md](docs/VISAO.md) - vision document (Portuguese): the patterns the app uses, current limits, product ideas and what was built
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to run, where to start and code rules (Portuguese, English issues/PRs welcome)
@@ -157,7 +158,7 @@ node --test
 
 ### Security and privacy
 
-- No data leaves the device, except when the user chooses to export or ask an AI.
+- No data leaves the device, except when the user chooses to export or ask an AI. Reports may contain the vehicle VIN.
 - Trip recordings (including the GPS track) live in the browser's IndexedDB, outside the backup, and are erased with "Apagar dados deste aparelho".
 - `Content-Security-Policy` with `script-src 'self'`: no inline or third-party script runs.
 - Imported backups are rebuilt field by field (known keys, bounded numbers, short strings); text is always escaped before rendering.
