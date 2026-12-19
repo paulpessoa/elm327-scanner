@@ -166,7 +166,7 @@ test('apagar a conta encerra a sessão no Neon Auth; delete-user só com NEON_AU
     const res = await call('DELETE', '/api/account', { token: 'jwt:u_1', body: { confirm: 'APAGAR' }, headers: { cookie } });
     assert.equal(res.status, 200);
     const paths = up.calls.map(c => c.url.slice(BASE.length));
-    assert.deepEqual(paths, flag ? ['/delete-user', '/sign-out'] : ['/sign-out']);
+    assert.deepEqual(paths, flag ? ['/get-session', '/delete-user', '/sign-out'] : ['/sign-out']);
   }
 });
 

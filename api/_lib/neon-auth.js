@@ -197,9 +197,12 @@ export async function createNeonAuth({ env, fetch: doFetch = globalThis.fetch, v
       if (!Object.keys(jar).length) return;
       if (deleteUpstream) {
         try {
+          // Só apaga se a sessão do cookie for do mesmo usuário do JWT que autorizou apagar os dados
+          const who = await call('GET', '/get-session', { jar, meta });
+          if (publicUser(who.data?.user)?.id !== userId) throw new Error('session mismatch');
           const { res } = await call('POST', '/delete-user', { body: {}, jar, meta });
           if (!res.ok) console.error('auth: delete-user', res.status);
-        } catch { console.error('auth: delete-user unreachable'); }
+        } catch { console.error('auth: delete-user skipped'); }
       }
       await this.signOut(value, meta);
     },
