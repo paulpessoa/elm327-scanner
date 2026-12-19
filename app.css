@@ -345,6 +345,37 @@ button.link{background:none;border:0;padding:0;color:var(--blue);font:inherit;fo
 .rpevs{display:flex;flex-wrap:wrap;gap:6px}
 .rpev{padding:7px 10px;font-size:.85rem;border-radius:8px;font-weight:500;font-variant-numeric:tabular-nums}
 #rpGrid{margin-top:4px}
+/* ---- Nuvem: .cl só existe quando a API responde; .nocl é o texto de quem não tem ---- */
+body:not(.cloud) .cl,body.cloud .nocl{display:none!important}
+#conta:focus,#conta h2[tabindex]:focus{outline:none}
+.ctform{display:flex;flex-direction:column;gap:8px;max-width:420px}
+.ctform input,input.wide{width:100%}
+.ctform h3{margin-bottom:0}
+.ctform p{margin:0}
+.ctform .row{margin:4px 0}
+input[aria-invalid="true"]{border-color:var(--bad)}
+select.wide{width:100%;margin:6px 0}
+.ctmsg{margin:8px 0;font-weight:600}
+.ctmsg:empty,.clnote:empty,#ctErr:empty,#ctResent:empty,#ctOptsMsg:empty,#recMsg:empty,#lkErr:empty,#lkCopied:empty{margin:0}
+.ctwho{overflow-wrap:anywhere;color:var(--text)}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px}
+.opt input{flex:0 0 auto}
+.opthelp{margin:-6px 0 8px 30px}
+.ctopts{border:0;padding:0;margin:0}
+.lkrow{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
+.lkrow p{margin:0;overflow-wrap:anywhere}
+.lkrow button{flex:0 0 auto}
+#conta .mitem p{margin:6px 0}
+#conta button.mini,.run button.mini{min-height:44px}
+#lkTitle{overflow-wrap:anywhere}
+.filebtn input:disabled+span{opacity:.4}
+/* ---- Página do link e política de privacidade ---- */
+.doc{padding-bottom:0}
+.doc a{color:var(--blue)}
+main h1{font-size:1.35rem;overflow-wrap:anywhere;text-wrap:balance}
+#share pre{max-height:60vh}
+#share button{min-height:44px}
+
 /* ---- Menos movimento: o alerta continua visível, só para de pulsar ---- */
 @media (prefers-reduced-motion:reduce){
   .alertbar,.wg.alerting{animation:none}

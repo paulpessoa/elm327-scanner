@@ -38,7 +38,7 @@
   <!-- PAINEL -->
   <section id="painel" class="tab on" role="region" aria-label="Painel">
     <div id="intro" class="intro">
-      <p><b>Painel do carro, falhas, consumo e sondas lambda</b>, direto no navegador. Sem instalar nada e sem conta: seus dados ficam só neste aparelho.</p>
+      <p><b>Painel do carro, falhas, consumo e sondas lambda</b>, direto no navegador. Sem instalar nada e sem conta: <span class="nocl">seus dados ficam só neste aparelho.</span><span class="cl">seus dados ficam neste aparelho, a não ser que você entre e envie para a nuvem.</span></p>
       <p class="small muted">Coloque o adaptador ELM327 na tomada OBD do carro, ligue a chave e toque em <b>Conectar</b>. Sem adaptador, escolha <b>Modo demonstração</b>.</p>
     </div>
     <div id="modeChips" class="chips modes" role="tablist" aria-label="Tipo de painel">
@@ -238,9 +238,10 @@
       <div id="rpEvents" class="rpevs"></div>
       <div class="row">
         <button id="rpCsv">Baixar gravação (CSV)</button>
+        <button id="rpSend" class="cl">Enviar para a nuvem</button>
         <button id="rpDel" class="danger">Apagar gravação</button>
       </div>
-      <p class="small muted">A gravação fica só neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup e é apagada em “Apagar dados deste aparelho”.</p>
+      <p class="small muted">A gravação fica neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup (para levar a outro aparelho, use “Exportar gravações” em Ajustes) e é apagada em “Apagar dados deste aparelho”.</p>
     </div>
   </section>
 
@@ -366,6 +367,7 @@
   <section id="log" class="tab" role="region" aria-label="Log" data-parent="ferramentas" data-title="Log">
     <div class="row">
       <button id="btnLogClr">Limpar log</button>
+      <button id="btnLogSend" class="cl">Enviar para a nuvem</button>
       <label class="small muted chk"><input type="checkbox" id="logPoll"> Registrar também as leituras contínuas</label>
     </div>
     <pre id="logOut" tabindex="0" role="region" aria-label="Conversa com o adaptador"></pre>
@@ -613,6 +615,7 @@
   <!-- AJUSTES -->
   <section id="ajustes" class="tab" role="region" aria-label="Ajustes">
     <button class="tools1" data-go="perfis"><b>Veículos</b><span>Trocar de carro, consumo, alertas e linha de base de cada um</span></button>
+    <button class="tools1 cl" data-go="conta"><b>Minha conta</b><span id="contaResumo">Entrar para guardar e compartilhar</span></button>
 
     <h2>Alertas</h2>
     <p class="small muted">Os limites de cada sensor ficam em <button class="link" data-go="perfis">Veículos</button>, porque mudam de carro para carro. Aqui fica como o celular avisa. Os alertas só valem enquanto o app está lendo.</p>
@@ -654,7 +657,7 @@
     </details>
 
     <h2>Backup e outro aparelho</h2>
-    <p class="small">Não há conta nem servidor: painéis, alertas, viagem e ajustes ficam só neste navegador. Para levar a outro celular, exporte o backup e importe lá. As gravações das viagens (com o trajeto do GPS) ficam de fora do backup.</p>
+    <p class="small"><span class="nocl">Não há conta nem servidor: painéis, alertas, viagem e ajustes ficam só neste navegador.</span><span class="cl">Painéis, alertas, viagem e ajustes ficam neste navegador.</span> Para levar a outro celular, exporte o backup e importe lá. As gravações das viagens (com o trajeto do GPS) ficam de fora do backup e têm arquivo próprio, logo abaixo.</p>
     <div class="row">
       <button id="btnBkDl">Baixar backup (.json)</button>
       <button id="btnBkCopy">Copiar backup</button>
@@ -666,15 +669,105 @@
       <textarea id="bkText" autocomplete="off" spellcheck="false" rows="4" placeholder="Cole aqui o texto do backup" aria-label="Texto do backup"></textarea>
       <div class="row"><button id="btnBkPaste">Importar texto colado</button></div>
     </details>
+    <h3>Gravações das viagens</h3>
+    <p class="small muted">O arquivo leva as leituras e, se o GPS estava ligado, o trajeto. Guarde como um dado pessoal.</p>
+    <div class="row">
+      <button id="btnRecExp">Exportar gravações</button>
+      <label class="filebtn">Importar gravações<input id="recFile" type="file" accept="application/json,.json"></label>
+    </div>
+    <p id="recMsg" class="small muted" role="status"></p>
     <div class="row">
       <button id="btnInstall" class="primary" hidden>Instalar como app</button>
       <button id="btnBkReset" class="danger">Apagar dados deste aparelho</button>
     </div>
-    <p class="small muted">Segurança: o app não envia nada para servidor nenhum. Backups importados são conferidos campo a campo antes de entrar, e a página bloqueia scripts de fora (Content Security Policy).</p>
+    <p class="small muted">Segurança: <span class="nocl">o app não envia nada para servidor nenhum.</span><span class="cl">o app só envia para a nuvem o que você mandar, depois de entrar.</span> Backups importados são conferidos campo a campo antes de entrar, e a página bloqueia scripts de fora (Content Security Policy).</p>
 
     <h2>Sobre</h2>
     <p class="small">Painel do carro, sondas lambda, sensores, códigos de falha e consumo, tudo no navegador. O app só <b>lê</b> o que a central do motor informa pelo OBD-II; a única escrita é apagar códigos de falha, quando você confirma.</p>
     <p class="small muted">Código aberto (licença MIT). Sugestões e contribuições: <a href="https://github.com/paulpessoa/elm327-scanner" target="_blank" rel="noopener">github.com/paulpessoa/elm327-scanner</a></p>
+  </section>
+
+  <!-- MINHA CONTA (só aparece quando a API responde) -->
+  <section id="conta" class="tab" role="region" aria-label="Minha conta" data-parent="ajustes" data-title="Minha conta" tabindex="-1">
+    <p id="ctOffline" class="banner" hidden>Sem conexão. Suas gravações continuam salvas neste aparelho. Os envios ficam na fila e saem quando a conexão voltar.</p>
+    <p id="ctMsg" class="small ctmsg" role="status"></p>
+
+    <div id="ctLogin" hidden>
+      <h2>Entrar para guardar na nuvem</h2>
+      <p class="small">Com conta, você guarda suas gravações e compartilha o que quiser. Sem conta, o app funciona como sempre, e tudo fica só neste aparelho.</p>
+      <form id="ctEmailForm" class="ctform" novalidate>
+        <label for="ctEmail">Seu e-mail</label>
+        <input id="ctEmail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" maxlength="254" aria-describedby="ctErr" required>
+        <button id="ctSend" class="primary">Enviar código</button>
+      </form>
+      <form id="ctCodeForm" class="ctform" novalidate hidden>
+        <h3>Digite o código</h3>
+        <p id="ctCodeInfo" class="small"></p>
+        <label for="ctCode">Código</label>
+        <input id="ctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-describedby="ctCodeInfo ctErr" required>
+        <button id="ctEnter" class="primary">Entrar</button>
+        <div class="row">
+          <button id="ctResend" type="button">Reenviar código</button>
+          <button id="ctOther" type="button">Trocar e-mail</button>
+        </div>
+        <p id="ctResent" class="small muted" role="status"></p>
+      </form>
+      <p id="ctErr" class="small c-bad" role="alert"></p>
+    </div>
+
+    <div id="ctTerms" hidden>
+      <h2 id="ctTermsHead" tabindex="-1">Antes do primeiro envio</h2>
+      <p class="small">Usamos o que você enviar para guardar, mostrar em Meus envios e montar os links que você criar. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
+      <form id="ctTermsForm">
+        <label class="opt"><input type="checkbox" id="ctTermVin" aria-describedby="ctTermVinH"> <span>Incluir o VIN (número do chassi)</span></label>
+        <p id="ctTermVinH" class="small muted opthelp">O VIN identifica o seu carro. Vem desligado. Se ficar desligado, o VIN não sobe para a nuvem.</p>
+        <label class="opt"><input type="checkbox" id="ctTermGps" aria-describedby="ctTermGpsH"> <span>Incluir localização (GPS)</span></label>
+        <p id="ctTermGpsH" class="small muted opthelp">Mostra por onde você passou. Vem desligado. Se ficar desligado, as coordenadas são tiradas do envio antes de sair do aparelho.</p>
+        <p class="small muted">Você muda essas opções quando quiser, em Minha conta.</p>
+        <div class="row">
+          <button id="ctAccept" class="primary">Aceitar e continuar</button>
+          <button id="ctLater" type="button">Agora não</button>
+          <button id="ctTermsOut" type="button">Sair da conta</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="ctMain" hidden>
+      <p class="small muted">Conectado como <b id="ctWho" class="ctwho"></b></p>
+      <h2>Fila de envio</h2>
+      <div id="ctQueue"></div>
+      <h2 id="ctItemsHead" tabindex="-1">Meus envios</h2>
+      <p id="ctUsage" class="small muted"></p>
+      <div id="ctItems"></div>
+
+      <h2>O que vai nos envios</h2>
+      <fieldset id="ctOpts" class="ctopts">
+        <legend class="sr">Dados sensíveis nos envios</legend>
+        <label class="opt"><input type="checkbox" id="ctVin"> <span>Incluir o VIN (número do chassi)</span></label>
+        <label class="opt"><input type="checkbox" id="ctGps"> <span>Incluir localização (GPS)</span></label>
+      </fieldset>
+      <p id="ctOptsMsg" class="small muted" role="status"></p>
+      <p class="small"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
+
+      <h2>Seus dados</h2>
+      <p class="small">Baixar meus dados: você recebe um arquivo com tudo que guardamos sobre a sua conta: envios, consentimentos e links.</p>
+      <div class="row">
+        <button id="ctDownload">Baixar meus dados</button>
+        <button id="ctOut">Sair da conta</button>
+      </div>
+      <details id="ctDanger">
+        <summary>Apagar minha conta e meus dados</summary>
+        <p class="small">Apagamos da nuvem seus envios, seus links e sua conta de login. Isso não pode ser desfeito. As gravações deste aparelho continuam aqui.</p>
+        <form id="ctDelForm" class="ctform">
+          <label for="ctDelWord">Para confirmar, digite APAGAR</label>
+          <input id="ctDelWord" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
+          <div class="row">
+            <button id="ctDel" class="danger" disabled>Apagar conta e dados</button>
+            <button id="ctKeep" type="button">Manter minha conta</button>
+          </div>
+        </form>
+      </details>
+    </div>
   </section>
 </main>
 
@@ -708,10 +801,33 @@
       <button data-a="ai" class="ai">Perguntar à IA</button>
       <button data-a="copy">Copiar JSON</button>
       <button data-a="dl">Baixar JSON</button>
+      <button id="shareSend" class="cl">Enviar para a nuvem</button>
     </div>
     <p id="shareOut" class="xout" aria-live="polite"></p>
   </div>
   <div class="row dlgbtns"><button id="shareClose">Fechar</button></div>
+</dialog>
+
+<dialog id="lkDlg" class="sheet" aria-labelledby="lkTitle">
+  <div class="ibody">
+    <h2 id="lkTitle">Compartilhar</h2>
+    <form id="lkForm">
+      <label class="ctform" for="lkDays">Link válido por</label>
+      <select id="lkDays" class="wide"><option value="1">1 dia</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select>
+      <label class="opt"><input type="checkbox" id="lkVin"> <span>Mostrar o VIN no link</span></label>
+      <label class="opt"><input type="checkbox" id="lkGps"> <span>Mostrar a localização no link</span></label>
+      <p class="small muted">Por padrão, o VIN e a localização ficam escondidos no link.</p>
+      <div class="row"><button id="lkCreate" class="primary">Criar link</button></div>
+      <p id="lkErr" class="small c-bad" role="alert"></p>
+    </form>
+    <div id="lkDone" hidden>
+      <p id="lkWarn" class="small">Copie o link agora. Ele aparece só uma vez. Quem tiver o link vê o envio até a data escolhida ou até você revogar.</p>
+      <input id="lkUrl" class="wide" readonly aria-label="Link do envio" aria-describedby="lkWarn">
+      <div class="row"><button id="lkCopy" class="primary">Copiar link</button></div>
+      <p id="lkCopied" class="small muted" role="status"></p>
+    </div>
+  </div>
+  <div class="row dlgbtns"><button id="lkClose">Fechar</button></div>
 </dialog>
 
 <dialog id="wdlg" aria-labelledby="wdlgTitle">
@@ -781,5 +897,7 @@
 <script src="js/inspect.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/main.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/account.js"></script>
 </body>
 </html>

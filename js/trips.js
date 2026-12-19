@@ -221,7 +221,7 @@ function renderRuns(){
       (r.glat ? ' · curvas até ' + r.glat.toFixed(2).replace('.', ',') + ' g' : '') + ' · distância pelo ' + r.src.toUpperCase() +
       (profOf(r.car) ? ' · ' + esc(profName(r.car)) : '') + '</p>' +
       '<ul class="small">' + tipsOf(r).map(t => '<li>' + t + '</li>').join('') + '</ul>' +
-      (recHas(r.t0) ? '<div class="row"><button class="mini" data-replay="' + r.t0 + '">▶ Rever esta viagem</button></div>' : '') + '</details>';
+      (recHas(r.t0) ? '<div class="row"><button class="mini" data-replay="' + r.t0 + '">▶ Rever esta viagem</button><button class="mini cl" data-send="' + r.t0 + '">Enviar para a nuvem</button></div>' : '') + '</details>';
   }).join('') : '<p class="empty">Nenhuma viagem ainda. Conecte o adaptador no carro e dirija: ao desconectar, a viagem aparece aqui.</p>';
   const fc = fuelCompare();
   $('fuelCmp').innerHTML = fc.html; $('fuelVerdict').innerHTML = fc.verdict;

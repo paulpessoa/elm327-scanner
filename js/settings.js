@@ -75,8 +75,32 @@ function bindBackup(){
     importBackup(await f.text());
   };
   $('btnBkPaste').onclick = () => { const t = $('bkText').value.trim(); if (t.length > 2e6){ alert('Texto grande demais.'); return; } if (t) importBackup(t); };
-  $('btnBkReset').onclick = () => {
-    if (!confirm('Apagar painéis, alertas, viagens (com as gravações e o trajeto do GPS) e preferências deste aparelho e voltar ao padrão?')) return;
+  // Gravações em arquivo (rec.js): não dependem de conta
+  $('btnRecExp').onclick = async () => {
+    $('recMsg').textContent = 'Preparando o arquivo…';
+    try {
+      const n = await recExportFile();
+      $('recMsg').textContent = n ? n + (n > 1 ? ' gravações exportadas.' : ' gravação exportada.') : 'Ainda não há gravações: o arquivo saiu vazio.';
+    } catch (e) { $('recMsg').textContent = 'Não consegui exportar: ' + e.message; }
+  };
+  $('recFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    $('recMsg').textContent = 'Importando…';
+    try {
+      if (f.size > REC_FILE_MAX) throw new Error('Arquivo grande demais (máx. 60 MB).');
+      const r = await recImport(await f.text());
+      $('recMsg').textContent = 'Importadas: ' + r.importadas + '.' + (r.repetidas ? ' Já estavam aqui: ' + r.repetidas + '.' : '') +
+        (r.semEspaco ? ' Sem espaço (ficam as 30 mais recentes): ' + r.semEspaco + '.' : '') + (r.invalidas ? ' Inválidas: ' + r.invalidas + '.' : '');
+    } catch (err) { $('recMsg').textContent = err.message; }
+  };
+  $('btnBkReset').onclick = async () => {
+    const user = typeof cloud !== 'undefined' && cloud.state().user;
+    const waiting = user ? (await cloud.queue().catch(() => [])).length : 0;
+    if (!confirm('Apagar painéis, alertas, viagens (com as gravações e o trajeto do GPS) e preferências deste aparelho e voltar ao padrão?' +
+      (user ? '\n\nTambém sai da sua conta. O que está na nuvem continua lá.' : '') +
+      (waiting ? ' A fila de envio (' + waiting + ') ainda não subiu e vai ser apagada.' : ''))) return;
+    if (user) await cloud.signOut();
     try { localStorage.removeItem(CFG_KEY); } catch {}
     recClear();
     cfg = defaultCfg(); saveCfg(); refreshAll();

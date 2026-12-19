@@ -17,7 +17,7 @@ const shareView = (() => {
       try { r = await fetch('/api/share/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(body) }); }
       catch { throw new Error('Sem conexão. Verifique a internet e recarregue a página.'); }
       if (r.status === 429 && tries < 3){ await wait((+r.headers.get('retry-after') || 30) * 1000); continue; }
-      if (r.status === 404) throw new Error('Este link não existe, venceu ou foi revogado.');
+      if (r.status === 404) throw Object.assign(new Error('Ele pode ter vencido, ter sido revogado ou estar digitado errado. Peça um link novo para quem enviou.'), { gone: true });
       if (!r.ok) throw new Error('Não consegui abrir o link (erro ' + r.status + ').');
       return r.json();
     }
@@ -39,15 +39,15 @@ const shareView = (() => {
     const num = n => esc(+n.toFixed(2));
     return '<p>Duração: ' + (t1 > t0 ? Math.round((t1 - t0) / 60000) : 0) + ' min · ' + events + ' evento(s) de direção · ' +
       (gps ? gps + ' pontos de GPS (no arquivo JSON)' : 'sem trajeto de GPS') + '</p>' +
-      '<table><tr><th>Sensor</th><th>mín.</th><th>média</th><th>máx.</th><th>leituras</th></tr>' +
+      '<div class="tw"><table><tr><th>Sensor</th><th>mín.</th><th>média</th><th>máx.</th><th>leituras</th></tr>' +
       [...stats].map(([k, s]) => '<tr><td>' + esc(Object.hasOwn(NAMES, k) ? NAMES[k] : k) + '</td><td>' + num(s.min) + '</td><td>' + num(s.sum / s.n) +
-        '</td><td>' + num(s.max) + '</td><td>' + s.n + '</td></tr>').join('') + '</table>';
+        '</td><td>' + num(s.max) + '</td><td>' + s.n + '</td></tr>').join('') + '</table></div>';
   }
   function contentHtml(item, chunks){
     if (item.kind === 'trip') return tripHtml(chunks);
     const text = item.kind === 'log' ? chunks.flatMap(c => Array.isArray(c?.linhas) ? c.linhas : []).join('\n')
       : chunks.map(c => JSON.stringify(c, null, 2)).join('\n');
-    return '<pre>' + esc(text) + '</pre>';
+    return '<pre tabindex="0" role="region" aria-label="Conteúdo do envio">' + esc(text) + '</pre>';
   }
   function save(data){
     const a = document.createElement('a');
@@ -60,8 +60,9 @@ const shareView = (() => {
     const mine = ++run;
     const say = html => { if (mine === run) el.innerHTML = html; };
     const token = new URLSearchParams(location.hash.slice(1)).get('t') || '';
-    if (!/^[\w-]{43}$/.test(token)){ say('<p role="alert">Link incompleto. Peça o endereço inteiro a quem enviou.</p>'); return; }
-    say('<p role="status">Carregando…</p>');
+    const fail = text => say('<h1>Este link não está disponível</h1><p role="alert">' + esc(text) + '</p>');
+    if (!/^[\w-]{43}$/.test(token)){ fail('O endereço está incompleto. Peça o link inteiro para quem enviou.'); return; }
+    say('<p role="status">Abrindo o envio…</p>');
     try {
       const head = await open({ token }), chunks = [];
       for (const c of head.chunks){
@@ -75,7 +76,7 @@ const shareView = (() => {
         '<p><button type="button" data-save>Baixar JSON</button></p>');
       if (mine !== run) return;
       el.onclick = e => { if (e.target.closest('[data-save]')) save({ item, chunks }); };
-    } catch (e) { say('<p role="alert">' + esc(e.message) + '</p>'); }
+    } catch (e) { if (e.gone) fail(e.message); else say('<h1>Não consegui abrir o envio</h1><p role="alert">' + esc(e.message) + '</p>'); }
   }
 
   const el = document.getElementById('share');
