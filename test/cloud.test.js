@@ -74,7 +74,7 @@ function fakeIndexedDB(){
 }
 
 /* ---- O app num contexto vm ---- */
-async function boot({ env = { AUTH_MODE: 'stub' }, idb = fakeIndexedDB(), server, storage = new Map(), noApi = false, fault = null, cookie = '' } = {}){
+async function boot({ env = { AUTH_MODE: 'stub' }, idb = fakeIndexedDB(), server, storage = new Map(), noApi = false, fault = null, cookie = '', hostname = 'localhost' } = {}){
   const clock = server?.clock || { t: Date.now() };
   const { createApi } = await esm('api/_lib/app.js');
   server ||= { api: createApi({ env, now: () => clock.t }), clock };
@@ -99,7 +99,7 @@ async function boot({ env = { AUTH_MODE: 'stub' }, idb = fakeIndexedDB(), server
     console, Promise, TextEncoder, TextDecoder, URL, URLSearchParams, Blob, atob, structuredClone, CustomEvent, Event, fetch,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0,
     ResizeObserver: class { observe() {} }, IDBKeyRange: KeyRange, indexedDB: idb,
-    document: stub(), navigator: { userAgent: '' }, location: { hash: '', href: 'http://localhost:3000/#viagens' }, Notification: {},
+    document: stub(), navigator: { userAgent: '' }, location: { hash: '', hostname, href: 'http://localhost:3000/#viagens' }, Notification: {},
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) },
     addEventListener: (t, f) => events.addEventListener(t, f), dispatchEvent: e => events.dispatchEvent(e),
     matchMedia: () => ({ matches: false, addEventListener() {} }), __now: () => clock.t,
@@ -491,4 +491,10 @@ test('relatório medido como o banco mede e NUL do adaptador não trava a fila',
   const [item] = await itemsOn(app);
   const [body] = await bodies(app, item.id);
   assert.ok(body.linhas.every(l => !l.includes('\0')));
+});
+
+test('no github.io nem pergunta pela API (sem 404 no console)', async () => {
+  const app = await boot({ hostname: 'paulpessoa.github.io' });
+  assert.equal(app.cloud.state().available, false);
+  assert.deepEqual(app.net.calls, []);
 });

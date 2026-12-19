@@ -354,6 +354,8 @@ const cloud = (() => {
   async function start(){
     const cached = recall();
     try {
+      // O GitHub Pages não tem API: nem pergunta, para não deixar um 404 no console
+      if ((location.hostname || '').endsWith('.github.io')) throw fail(404, 'not_found', '');
       const h = await http('GET', 'health');
       if (h?.ok !== true) throw fail(404, 'not_found', '');
       st.available = true;
