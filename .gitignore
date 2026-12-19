@@ -1,0 +1,4 @@
+# segredos e artefatos locais
+.env*
+.vercel/
+node_modules/
