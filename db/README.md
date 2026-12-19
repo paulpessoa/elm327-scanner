@@ -43,6 +43,14 @@ psql "$DATABASE_URL_UNPOOLED" -c "alter role app_rw login" -c "alter role app_ma
 Then build the two URLs from the pooled host with those users and passwords. Child branches copy
 roles and passwords from their parent: reset them on a branch that needs isolation.
 
+**Phase 0 checks on the Neon `dev` branch (not verified locally):**
+
+- `neon roles reset-password` works on roles created by SQL without a password. If it does not, use
+  `alter role app_rw login password '<random, 60+ bits>'` instead (keep it out of git and shell history).
+- `select rolname, rolbypassrls from pg_roles where rolname in (current_user, 'app_rw', 'app_maint')`:
+  `app_rw` and `app_maint` must be `false`. If the owner is `true`, FORCE does not filter the owner,
+  which is one more reason the API must never use the owner URL.
+
 ## Row Level Security
 
 `ENABLE` + `FORCE ROW LEVEL SECURITY` on every data table. Policies read two transaction-local settings:
@@ -52,7 +60,8 @@ roles and passwords from their parent: reset them on a branch that needs isolati
 | `app.user_id` | routes with a logged-in user, from the verified JWT `sub` | sees and writes only its own rows |
 | `app.share_hash` | `POST /api/share/open` only, `hex(sha256(token))` | reads one valid shared item and its chunks, and may bump `views` |
 
-With neither set, `app_rw` sees nothing. The owner sees nothing either (FORCE).
+With neither set, `app_rw` sees nothing. Thanks to FORCE the owner is filtered too, as long as the owner role
+has no `BYPASSRLS` attribute (checked in Phase 0, see below).
 
 ## Contract for the API code
 
@@ -74,7 +83,7 @@ With neither set, `app_rw` sees nothing. The owner sees nothing either (FORCE).
    Chunk: `insert ... on conflict (item_id, seq) do update set body = excluded.body`. Retries are not
    counted twice against the limits.
 5. **Do not send `bytes`.** `chunk.bytes` is set by a trigger from `octet_length(body::text)` and
-   `item.bytes` is kept in sync by another trigger. Show usage with `select sum(bytes), count(*) from app.item`.
+   `item.bytes` is kept in sync by triggers. The caps hold for multi-row inserts too. Show usage with `select sum(bytes), count(*) from app.item`.
 6. **Map these SQLSTATEs to HTTP:**
 
    | SQLSTATE | Meaning | HTTP |
@@ -83,6 +92,7 @@ With neither set, `app_rw` sees nothing. The owner sees nothing either (FORCE).
    | `QT002` | item over 20 MB | 413 |
    | `QT003` | account over 100 MB | 413 |
    | `QT004` | account already has 200 items | 422 |
+   | `QT005` | update tried to move a chunk to another item (bug) | 500 |
    | `23514` | check failed (bad kind, title > 120, VIN format, share > 30 days...) | 422 |
    | `23503` | foreign key (item of another user, account row missing) | 404 / 500 |
    | `42501` | RLS refused the write | 404 |
@@ -130,7 +140,9 @@ On a throwaway local Postgres 18 cluster (no Docker), with an owner role that ha
 - user A writes; user B and a session without context see 0 rows; B cannot insert rows for A;
 - a valid share link reads the item and chunk, bumps `views`, and cannot revoke, extend, edit the item
   or add chunks; expired and revoked links see nothing;
-- `QT001` to `QT004` fire at the right sizes, and idempotent retries do not count twice;
+- `QT001` to `QT005` fire at the right sizes, including a single 45-row insert into one item (`QT002`,
+  nothing left behind), and idempotent retries do not count twice;
+- after upserts, updates and deletes, `item.bytes` equals the sum of its chunks for every item;
 - `rate_hit` allows exactly 60 of 61 calls in a minute;
 - the owner sees 0 rows (FORCE); `app_maint` purges a stale item and its chunks and cannot insert;
 - deleting the account cascades to everything.

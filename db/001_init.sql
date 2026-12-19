@@ -134,6 +134,7 @@ as $$ select decode(nullif(current_setting('app.share_hash', true), ''), 'hex') 
 --   QT002 item  > 20 MB             -> 413
 --   QT003 account > 100 MB          -> 413
 --   QT004 account > 200 items       -> 422
+--   QT005 chunk moved to another item (API bug) -> 500
 -- ---------------------------------------------------------------------------
 create or replace function app.item_before_insert() returns trigger
 language plpgsql
@@ -178,6 +179,9 @@ begin
   perform 1 from app.account where user_id = v_owner for update;
 
   if tg_op = 'UPDATE' then
+    if new.item_id <> old.item_id then
+      raise exception 'a chunk cannot move to another item' using errcode = 'QT005';
+    end if;
     v_prev := old.bytes;
   else
     -- INSERT ... ON CONFLICT DO UPDATE fires this first: count only the difference.
@@ -192,22 +196,25 @@ begin
   if v_total + v_delta > 104857600 then
     raise exception 'account storage full (max 100 MB)' using errcode = 'QT003';
   end if;
+
+  -- Account here, not in an AFTER trigger: AFTER ROW triggers fire only at the end of the
+  -- statement, so a multi-row INSERT would check every row against stale totals.
+  -- An INSERT that hits an existing (item_id, seq) is either ON CONFLICT DO UPDATE (the
+  -- BEFORE UPDATE that follows does the accounting), DO NOTHING, or a unique violation:
+  -- in all three cases it must not be counted here.
+  if tg_op = 'UPDATE' or v_prev is null then
+    update app.item set bytes = bytes + v_delta, last_access_at = now() where id = new.item_id;
+  end if;
   return new;
 end
 $$;
 
--- Keeps item.bytes in sync and moves the retention clock on every write.
+-- Gives the bytes back when a chunk is deleted (inserts and updates are counted above).
 create or replace function app.chunk_after_write() returns trigger
 language plpgsql
 as $$
 begin
-  if tg_op = 'INSERT' then
-    update app.item set bytes = bytes + new.bytes, last_access_at = now() where id = new.item_id;
-  elsif tg_op = 'UPDATE' then
-    update app.item set bytes = bytes + new.bytes - old.bytes, last_access_at = now() where id = new.item_id;
-  else
-    update app.item set bytes = greatest(bytes - old.bytes, 0) where id = old.item_id;
-  end if;
+  update app.item set bytes = greatest(bytes - old.bytes, 0) where id = old.item_id;
   return null;
 end
 $$;
@@ -221,7 +228,7 @@ create trigger chunk_before_write before insert or update on app.chunk
   for each row execute function app.chunk_before_write();
 
 drop trigger if exists chunk_after_write on app.chunk;
-create trigger chunk_after_write after insert or update or delete on app.chunk
+create trigger chunk_after_write after delete on app.chunk
   for each row execute function app.chunk_after_write();
 
 -- Rate limit: returns true when the hit is allowed. Example: app.rate_hit('u:'||app.uid(), 60, '1 minute').
