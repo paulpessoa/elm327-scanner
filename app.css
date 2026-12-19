@@ -367,7 +367,7 @@ select.wide{width:100%;margin:6px 0}
 .lkrow button{flex:0 0 auto}
 #conta .mitem p{margin:6px 0;overflow-wrap:anywhere}
 #share p,#share td{overflow-wrap:anywhere}
-#conta button.mini,.run button.mini{min-height:44px}
+#conta button.mini,body.cloud .run button.mini{min-height:44px}
 #lkTitle{overflow-wrap:anywhere}
 .filebtn input:disabled+span{opacity:.4}
 button[aria-disabled="true"]{opacity:.4;cursor:progress}

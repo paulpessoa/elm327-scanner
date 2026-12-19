@@ -100,7 +100,7 @@ function bindBackup(){
     if (!confirm('Apagar painéis, alertas, viagens (com as gravações e o trajeto do GPS) e preferências deste aparelho e voltar ao padrão?' +
       (user ? '\n\nTambém sai da sua conta. O que está na nuvem continua lá.' : '') +
       (waiting ? ' A fila de envio (' + waiting + ') ainda não subiu e vai ser apagada.' : ''))) return;
-    if (user) await cloud.signOut();
+    if (user){ dispatchEvent(new Event('cloudleave')); await cloud.signOut(); }
     try { localStorage.removeItem(CFG_KEY); } catch {}
     recClear();
     cfg = defaultCfg(); saveCfg(); refreshAll();

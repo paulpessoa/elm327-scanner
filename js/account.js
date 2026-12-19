@@ -20,6 +20,8 @@
     item_too_large: 'Este envio passa de 20 MB, o limite por item. Ele não pode ser enviado.',
     internal_error: 'Algo deu errado do nosso lado. Tente de novo daqui a pouco.'
   };
+  // Só o erro definitivo fica guardado na fila (cloud.js): o servidor recusou
+  const refused = msg => 'O servidor recusou este item: ' + x(msg) + ' Não vamos tentar de novo sozinhos.';
   const errText = e => MSG[e.code] || (e.status >= 500 && e.code !== 'auth_unavailable' ? MSG.internal_error : e.message);
   // Trocar o conteúdo sem mudança faria o leitor de tela repetir e o foco sumir
   function setHtml(el, html){
@@ -42,7 +44,7 @@
   function apply(){
     const s = cloud.state();
     document.body.classList.toggle('cloud', s.available);
-    $('contaResumo').textContent = s.user ? 'Conectado como ' + s.user.email : 'Entrar para guardar e compartilhar';
+    $('contaResumo').textContent = s.user ? 'Entrou como ' + s.user.email : 'Entrar para guardar e compartilhar';
     const id = s.user?.id || null;
     if (id !== lastUser){
       if (lastUser){
@@ -59,16 +61,18 @@
     if (!s.available){ if (settled) go('ajustes'); return; }
     $('ctLogin').hidden = !!s.user;
     $('ctTerms').hidden = !(s.user && s.needsConsent);
-    $('ctMain').hidden = !(s.user && !s.needsConsent);
+    // Sem o termo aceito, ver o que já subiu, baixar e apagar continuam disponíveis (LGPD)
+    $('ctMain').hidden = !s.user;
+    $('ctOptsBox').hidden = s.needsConsent;
     $('ctOffline').hidden = navigator.onLine;
-    if (!s.user || s.needsConsent) return;
+    if (!s.user) return;
     $('ctWho').textContent = s.user.email;
-    if (document.activeElement?.closest('#ctOpts') == null){ $('ctVin').checked = s.consent.vin; $('ctGps').checked = s.consent.gps; }
+    if (!s.needsConsent && document.activeElement?.closest('#ctOpts') == null){ $('ctVin').checked = s.consent.vin; $('ctGps').checked = s.consent.gps; }
     if (sent || !remote) refresh(); else renderLists();
   }
   async function refresh(){
     const s = cloud.state();
-    if (!open() || !s.user || s.needsConsent) return;
+    if (!open() || !s.user) return;
     const mine = ++loading;
     queue = await cloud.queue().catch(() => []);
     if (!remote) renderLists();
@@ -82,7 +86,7 @@
 
   /* ---- Fila e Meus envios ---- */
   function queueStatus(q){
-    if (q.error) return 'Não foi possível enviar este item. ' + x(q.error);
+    if (q.error) return refused(q.error);
     if (!navigator.onLine) return 'Aguardando conexão. Vai ser enviado quando o aparelho voltar a ficar online.';
     const wait = Math.ceil((q.nextAt - Date.now()) / 1000);
     if (wait > 0) return 'Nova tentativa em ' + (wait > 90 ? Math.ceil(wait / 60) + ' min' : wait + ' s') + '.';
@@ -260,7 +264,6 @@
     $('ctEmail').focus();
   }
   $('ctOut').onclick = () => busy($('ctOut'), signOut);
-  $('ctTermsOut').onclick = () => busy($('ctTermsOut'), signOut);
   $('ctDelWord').oninput = e => { $('ctDel').disabled = e.target.value.trim() !== 'APAGAR'; };
   $('ctKeep').onclick = () => { $('ctDanger').open = false; $('ctDelWord').value = ''; $('ctDel').disabled = true; $('ctDanger').querySelector('summary').focus(); };
   $('ctDelForm').onsubmit = async e => {
@@ -294,7 +297,7 @@
       const { clientId } = await fn();
       if (navigator.onLine) await cloud.flush();
       const q = (await cloud.queue()).find(i => i.clientId === clientId);
-      out.innerHTML = (!q ? 'Enviado. Você encontra em Meus envios.' : q.error ? 'Não foi possível enviar este item. ' + x(q.error)
+      out.innerHTML = (!q ? 'Enviado. Você encontra em Meus envios.' : q.error ? refused(q.error)
         : 'Está na fila de envio e sai quando a conexão permitir.') + ' <button type="button" class="link" data-clopen>Abrir Minha conta</button>';
     }, e => {
       // Falta entrar ou aceitar o termo: a tela da conta resolve, e a pessoa volta para enviar
@@ -321,6 +324,8 @@
   $('shareScope').addEventListener('click', clearNotes);
 
   /* ---- Início ---- */
+  // "Apagar dados deste aparelho" (settings.js) sai da conta de propósito: não é sessão vencida
+  addEventListener('cloudleave', () => { leaving = true; say(''); });
   addEventListener('cloud', apply);
   addEventListener('online', apply);
   addEventListener('offline', apply);
