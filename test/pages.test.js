@@ -22,3 +22,10 @@ test('scripts das páginas e share.html estão no FILES do sw.js', () => {
     assert.ok(fs.existsSync(path.join(root, f)), f + ' não existe');
   }
 });
+
+test('deploy da raiz (outputDirectory ".") não publica .env nem os testes', () => {
+  assert.equal(JSON.parse(read('vercel.json')).outputDirectory, '.');
+  const ignored = read('.vercelignore').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  for (const p of ['.env*', '.vercel', 'test', 'scripts']) assert.ok(ignored.includes(p), p + ' fora do .vercelignore');
+  assert.ok(!ignored.some(p => /^!|^api\b/.test(p)), 'api/ precisa subir');
+});
