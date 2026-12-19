@@ -19,7 +19,8 @@ Defined as CSS custom properties in `:root` (`app.css`). The Canvas renderer mir
 | `--lcd` | `#ffb000` | Brand / accent amber: primary button, active tab, `h3`, big readouts, focus ring, code text. |
 | `--ok` | `#4cc38a` | Normal state, connected dot, "Tudo certo". |
 | `--warn` | `#f0b429` | Attention state, warning banner border, connecting dot. |
-| `--bad` | `#ef5350` | Problem state, alerts, DTC codes, danger buttons, disconnected dot. |
+| `--bad` | `#ef5350` | Problem state, alerts, status dots and fills, danger button border, disconnected dot. |
+| `--bad-text` | `#ff7572` | Red used for text: DTC codes (`.dtc b`), danger button label, `.c-bad`, level pills and the pin number. Lighter than `--bad`, which does not reach 4.5:1 contrast on the panels (see the comment in `app.css`). In print it is `#b3261e`. |
 | `--blue` | `#5aa9e6` | Links (`button.link`), speed line in replay, J1850 pins. |
 | `--gray` | `#7d8b99` | Unsupported values (`.tile.na`), ground pins. |
 
@@ -64,6 +65,7 @@ Numbers use `font-variant-numeric: tabular-nums` everywhere values change live, 
 ## Spacing, radius and elevation
 
 - **Layout width:** `main` and the top bar are capped at `820px`, padding `12px 16px 32px`.
+- **Layout tokens:** `--top` (76 px) reserves the height of the fixed top bar and `--bnav` (62 px) the height of the bottom nav. The `html` scroll padding uses both, and the `body` bottom padding uses `--bnav`, so focus and anchors do not hide behind either bar. On short landscape screens they drop to 52 px and 46 px.
 - **Spacing rhythm:** gaps of 6, 8 and 10 px between items; 12 px inner padding on buttons, 10 to 16 px on cards.
 - **Grids:** tiles `repeat(auto-fill, minmax(150px, 1fr))`; tools `minmax(230px, 1fr)`; dashboard grid driven by `--cols` (default 2) and `--row` (default 80px) with `grid-auto-flow: row dense`.
 - **Radius scale:** 7-8 px (mini buttons, pills in replay), 10 px (buttons, inputs, tiles, rows), 12 px (widgets, cards, healthbar), 14 px (gauge, simple cards, tool buttons), 16 px (status card, dialog), 18 px (bottom sheet top corners), 999 px / 50% (chips, level pills, dots, swatches).
@@ -73,9 +75,9 @@ Numbers use `font-variant-numeric: tabular-nums` everywhere values change live, 
 
 | Condition | Behavior |
 |---|---|
-| Default (mobile first) | Single column, sticky header, fixed bottom nav (`--bnav: 62px`), safe-area insets respected. |
+| Default (mobile first) | Single column, sticky header, fixed bottom nav (`--bnav: 62px`) and top bar (`--top: 76px`), safe-area insets respected. |
 | `max-width: 420px` | 4-column stat rows and segmented controls fall back to 2 columns. |
-| `orientation: landscape and max-height: 520px` | "Car mount" mode: lower bars (`--bnav: 46px`), smaller icon buttons, nav items become icon + label in a row, more height for the dashboard. |
+| `orientation: landscape and max-height: 520px` | "Car mount" mode: lower bars (`--bnav: 46px`, `--top: 52px`), smaller icon buttons, nav items become icon + label in a row, more height for the dashboard. |
 | `@media print` | Light palette override (white background, dark text, darker amber `#7a5200`), hides chrome and prints only the inspection report. |
 | Full screen | Dashboard and lambda oscilloscope support the Fullscreen API (`.lamwrap:fullscreen`). |
 
@@ -123,7 +125,8 @@ Numbers use `font-variant-numeric: tabular-nums` everywhere values change live, 
 - Status always pairs color with text ("Tudo certo", "Atenção", "Procure um mecânico", "pronto" / "incompleto"), and the status circles also show a symbol.
 - Touch targets: primary icon buttons are 44 px; the small "i" buttons extend their hit area with a `::after` inset of -9 px.
 - Dialogs use native `<dialog>` with `aria-labelledby`.
-- Not found in the code: a `prefers-reduced-motion` rule (the alert pulse always animates) and a light / high-contrast theme.
+- `prefers-reduced-motion: reduce` stops the alert pulse (`.alertbar`, `.wg.alerting`) and the transitions of the lambda and catalyst bars (`.lbar`, `.catbar`). The alert keeps its static red outline and glow, so the state stays visible. Canvas drawing is not changed by this rule.
+- Not found in the code: a light or high-contrast theme. Print has its own light palette.
 
 ## Voice and tone
 

@@ -2,7 +2,7 @@
 
 # Architecture
 
-ELM327 Scanner is a static, local-first PWA. There is no backend, no database server and no authentication: the browser talks directly to an ELM327 OBD-II adapter, keeps a short time series in memory and persists configuration and trip recordings on the device. The design rationale (in Portuguese) is in [VISAO.md](VISAO.md); this document maps it to diagrams.
+ELM327 Scanner is a static, local-first PWA. The browser talks directly to an ELM327 OBD-II adapter, keeps a short time series in memory and persists configuration and trip recordings on the device. An optional account can send logs, trips and reports to an API (`api/`, Vercel and Neon Postgres). That API is in the code but not deployed yet. The design rationale (in Portuguese) is in [VISAO.md](VISAO.md); this document maps it to diagrams.
 
 ## 1. System context and components
 
@@ -35,12 +35,14 @@ flowchart TD
   SW --> CACHE[("Cache Storage: elm327-v10")]
 
   HOST["GitHub Pages (static hosting)"] --> UI
+  API["Optional API: api/ on Vercel + Neon (not deployed yet)"]
+  UI -.->|"optional account, only when the user sends"| API
   FONTS["Google Fonts (Chakra Petch)"] --> UI
   CORE -.->|"user-initiated share: clipboard, Web Share or link with prompt"| AI["ChatGPT / Claude / Gemini"]
   CONS -->|"Wake Lock, Picture-in-Picture, Media Session, Notifications"| OS["Phone OS surfaces (lock screen, floating window)"]
 ```
 
-What is **not** there: no API server, no database, no login, no analytics. The only outbound traffic is loading the page and font, and whatever the user explicitly shares.
+Without an account there is no API call, database, login or analytics. The only outbound traffic is loading the page and font, and whatever the user explicitly shares. With an account, the user can also send logs, trips and reports to the API, after the consent step.
 
 ### Layers (from `VISAO.md`)
 
