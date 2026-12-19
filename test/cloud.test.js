@@ -1,0 +1,446 @@
+// Cliente da nuvem contra a API stub, no mesmo processo (createApi, o mesmo do scripts/dev.mjs --stub).
+// js/*.js rodam num contexto vm com DOM de mentira, um IndexedDB em memória e um fetch com cookie.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const root = path.join(__dirname, '..');
+const src = f => fs.readFileSync(path.join(root, f), 'utf8');
+const esm = f => import(pathToFileURL(path.join(root, f)).href);
+const plain = v => JSON.parse(JSON.stringify(v));
+const USER_VIN = '9BWZZZ377VT004251';
+
+const stub = () => new Proxy(function () {}, {
+  get: (_, k) => (k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : k === 'then' ? undefined : stub()),
+  set: () => true, apply: () => stub(), construct: () => stub(),
+});
+
+/* ---- IndexedDB de mentira (só o que o app usa) ---- */
+const rank = k => Array.isArray(k) ? 3 : typeof k === 'string' ? 2 : 1;
+function cmp(a, b){
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  if (!Array.isArray(a)) return a < b ? -1 : a > b ? 1 : 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++){ const c = cmp(a[i], b[i]); if (c) return c; }
+  return a.length - b.length;
+}
+const KeyRange = { bound: (lo, hi) => ({ lo, hi }) };
+function fakeIndexedDB(){
+  const stores = new Map();
+  let version = 0;
+  const copy = v => v === undefined ? v : structuredClone(v);
+  function store(name){
+    const s = stores.get(name);
+    if (!s) throw new Error('no store ' + name);
+    const keyOf = v => Array.isArray(s.keyPath) ? s.keyPath.map(k => v[k]) : v[s.keyPath];
+    const hit = q => q?.lo !== undefined ? r => cmp(keyOf(r), q.lo) >= 0 && cmp(keyOf(r), q.hi) <= 0 : r => q === undefined || cmp(keyOf(r), q) === 0;
+    const sorted = q => s.rows.filter(hit(q)).sort((a, b) => cmp(keyOf(a), keyOf(b)));
+    return {
+      put(v){ const k = keyOf(v); s.rows = s.rows.filter(r => cmp(keyOf(r), k) !== 0); s.rows.push(copy(v)); return { result: k }; },
+      get(k){ const req = {}, found = copy(sorted(k)[0]); req.result = found; queueMicrotask(() => req.onsuccess?.()); return req; },
+      getAll(q){ return { result: copy(sorted(q)) }; },
+      delete(q){ const h = hit(q); s.rows = s.rows.filter(r => !h(r)); return {}; },
+      clear(){ s.rows = []; return {}; },
+    };
+  }
+  const db = {
+    objectStoreNames: { contains: n => stores.has(n) },
+    createObjectStore(name, { keyPath }){
+      if (stores.has(name)) throw new Error('ConstraintError ' + name);
+      stores.set(name, { keyPath, rows: [] });
+    },
+    transaction(){
+      const tx = { objectStore: store };
+      setImmediate(() => tx.oncomplete?.());
+      return tx;
+    },
+    close(){},
+  };
+  return {
+    stores,
+    seed(v, make){ version = v; make(db); },
+    open(_, v){
+      const req = {};
+      queueMicrotask(() => {
+        req.result = db;
+        if (v > version){ const oldVersion = version; version = v; req.onupgradeneeded?.({ oldVersion }); }
+        req.onsuccess();
+      });
+      return req;
+    },
+  };
+}
+
+/* ---- O app num contexto vm ---- */
+async function boot({ env = { AUTH_MODE: 'stub' }, idb = fakeIndexedDB(), server, storage = new Map(), noApi = false, fault = null, cookie = '' } = {}){
+  const clock = server?.clock || { t: Date.now() };
+  const { createApi } = await esm('api/_lib/app.js');
+  server ||= { api: createApi({ env, now: () => clock.t }), clock };
+  const net = { calls: [], fault: null, cookie, downloads: [] };
+  async function fetch(url, opts = {}){
+    const method = opts.method || 'GET';
+    net.calls.push(method + ' ' + url);
+    const fault = net.fault?.(method, url);
+    if (fault === 'offline') throw new TypeError('offline');
+    if (noApi) return new Response('Not found', { status: 404 });
+    if (fault instanceof Response) return fault;
+    const headers = { ...opts.headers, host: 'localhost:3000', 'x-real-ip': '127.0.0.1' };
+    if (net.cookie) headers.cookie = net.cookie;
+    const res = await server.api(new Request('http://localhost:3000' + url, { method, headers, body: opts.body }));
+    const set = res.headers.get('set-cookie');
+    if (set) net.cookie = /Max-Age=0/.test(set) ? '' : set.split(';')[0];
+    if (fault === 'lost') throw new TypeError('resposta perdida');
+    return res;
+  }
+  const events = new EventTarget();
+  const ctx = {
+    console, Promise, TextEncoder, TextDecoder, URL, URLSearchParams, Blob, atob, structuredClone, CustomEvent, Event, fetch,
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0,
+    ResizeObserver: class { observe() {} }, IDBKeyRange: KeyRange, indexedDB: idb,
+    document: stub(), navigator: { userAgent: '' }, location: { hash: '', href: 'http://localhost:3000/#viagens' }, Notification: {},
+    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) },
+    addEventListener: (t, f) => events.addEventListener(t, f), dispatchEvent: e => events.dispatchEvent(e),
+    matchMedia: () => ({ matches: false, addEventListener() {} }), __now: () => clock.t,
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext('Date.now = () => __now()', ctx);
+  const load = f => vm.runInContext(src('js/' + f + '.js'), ctx, { filename: f + '.js' });
+  for (const f of ['config', 'engine', 'core', 'gauges', 'cars', 'trips', 'rec']) load(f);
+  const run = code => vm.runInContext(code, ctx);
+  run('download = (name, text) => __dl(name, text)');
+  ctx.__dl = (name, text) => net.downloads.push({ name, text });
+  net.fault = fault;
+  load('cloud');
+  const cloud = run('cloud');
+  await cloud.ready;
+  await cloud.flush();
+  return { ctx, run, cloud, net, clock, server, idb, storage, events };
+}
+
+async function signedIn(consent = { gps: false, vin: false }, email = 'a@b.com', opts){
+  const app = await boot(opts);
+  await app.cloud.sendCode(email);
+  await app.cloud.signIn(email, '000000');
+  if (consent) await app.cloud.setConsent(consent);
+  await app.cloud.flush();
+  return app;
+}
+// Os envios são disparados sem await: espera o que estiver em andamento
+const settle = async app => { await app.cloud.flush(); await app.cloud.flush(); };
+const itemsOn = async app => plain((await app.cloud.items()).items);
+async function bodies(app, itemId){
+  const { chunks } = await app.cloud.item(itemId), out = [];
+  for (const c of chunks){
+    const data = await app.cloud.downloadData();
+    out.push(plain(data.items.find(i => i.id === itemId).chunks.find(x => x.seq === c.seq).body));
+  }
+  return out;
+}
+const outboxRows = app => app.idb.stores.get('outbox').rows;
+
+// Grava direto no banco uma viagem como a que o rec.js grava (um pedaço a cada 5 s)
+function seedTrip(app, t0, nChunks = 20, perChunk = 10){
+  const rows = { trips: app.idb.stores.get('trips').rows, chunks: app.idb.stores.get('chunks').rows };
+  rows.trips.push({ id: t0, t0, t1: t0 + nChunks * 5000, car: 'carro1', sim: false, n: nChunks * perChunk, keys: ['p0D', 'g:pos'] });
+  for (let seq = 0; seq < nChunks; seq++){
+    const s = [];
+    for (let i = 0; i < perChunk; i++) s.push([t0 + seq * 5000 + i * 100, 'p0D', 40 + i]);
+    s.push([t0 + seq * 5000 + 4000, 'g:pos', [-8.05, -34.9, 5]]);
+    rows.chunks.push({ trip: t0, seq, s });
+  }
+  app.run('cfg').runs.push(app.run('cleanRun')({ t0, t1: t0 + nChunks * 5000, car: 'carro1' }));
+}
+
+test('sem API o app não mostra nada da nuvem e não fala mais com o servidor', async () => {
+  for (const opts of [{ noApi: true }, { env: {} }]){
+    const app = await boot(opts);
+    assert.equal(app.cloud.state().available, false);
+    assert.deepEqual(app.net.calls, ['GET /api/health']);
+    await assert.rejects(app.cloud.sendLog(), /não está disponível/);
+    await assert.rejects(app.cloud.sendCode('a@b.com'), /não está disponível/);
+    assert.equal(app.storage.size, 0);
+  }
+});
+
+test('login, termo e envio do log; o token não é guardado', async () => {
+  const app = await signedIn(null);
+  assert.equal(app.cloud.state().needsConsent, true);
+  await assert.rejects(app.cloud.sendLog(), /termo/);
+  await app.cloud.setConsent({ gps: false, vin: false });
+  app.run("log('→ 0100'); log('← 4100BE3EA813')");
+  await app.cloud.sendLog();
+  await settle(app);
+  const [item] = await itemsOn(app);
+  assert.equal(item.kind, 'log');
+  assert.equal((await bodies(app, item.id))[0].linhas.length, 2);
+  assert.equal(outboxRows(app).length, 0);
+  assert.doesNotMatch([...app.storage.values()].join(), /eyJ/);
+});
+
+test('sem consentimento, GPS e VIN saem no cliente (a regra do servidor confirma)', async () => {
+  const { containsGps, containsVin } = await esm('api/_lib/privacy.js');
+  const app = await signedIn();
+  app.net.fault = m => m === 'GET' ? null : 'offline';   // fica na fila para olhar
+  app.run(`ficha.veiculo['Chassi (VIN)'] = '${USER_VIN}'; log('← 0: 49 02 01 39 42 57'); log('VIN ${USER_VIN}')`);
+  app.run(`EXPORTS.teste = ['Teste', () => ({ 'Chassi (VIN)': '${USER_VIN}', chassi: 'ABC', lat: -8, sub: { longitude: -34, keys: ['g:pos', 'p0D'] }, s: [[1, 'g:pos', [1, 2, 3]]] })]`);
+  seedTrip(app, 1_700_000_000_000, 3);
+  await app.cloud.sendLog();
+  app.clock.t += 1;
+  await app.cloud.sendReport('teste');
+  await app.cloud.sendTrip(1_700_000_000_000);
+  await settle(app);
+  const queued = plain(outboxRows(app));
+  assert.equal(queued.length, 3);
+  for (const e of queued){
+    assert.equal(containsGps(e.body), false, e.clientId);
+    assert.equal(containsVin(e.body), false, e.clientId);
+    assert.equal(e.meta.vin, undefined);
+    assert.doesNotMatch(JSON.stringify(e), new RegExp(USER_VIN));
+  }
+});
+
+test('com consentimento vai tudo; retirar o termo depois limpa o que ainda está na fila', async () => {
+  const app = await signedIn({ gps: true, vin: true });
+  app.run(`ficha.veiculo['Chassi (VIN)'] = '${USER_VIN}'`);
+  app.net.fault = m => m === 'POST' ? 'offline' : null;
+  seedTrip(app, 1_700_000_000_000, 2);
+  await app.cloud.sendTrip(1_700_000_000_000);
+  await settle(app);
+  assert.match(JSON.stringify(outboxRows(app)), /g:pos/);
+  app.net.fault = null;
+  await app.cloud.setConsent({ gps: false, vin: false });
+  app.clock.t += 60_000;
+  await settle(app);
+  const [item] = await itemsOn(app);
+  assert.doesNotMatch(JSON.stringify(await bodies(app, item.id)), /g:pos/);
+  assert.equal(outboxRows(app).length, 0);
+});
+
+test('viagem junta os pedaços de 5 s e reenviar não duplica', async () => {
+  const app = await signedIn({ gps: true, vin: false });
+  seedTrip(app, 1_700_000_000_000, 720, 30);   // uma hora
+  await app.cloud.sendTrip(1_700_000_000_000);
+  await settle(app);
+  const puts = app.net.calls.filter(c => c.startsWith('PUT /api/items/')).length;
+  assert.ok(puts > 0 && puts < 5, puts + ' envios');
+  await app.cloud.sendTrip(1_700_000_000_000);
+  await settle(app);
+  const items = await itemsOn(app);
+  assert.equal(items.length, 1);
+  assert.equal((await bodies(app, items[0].id)).flatMap(b => b.s).length, 720 * 31);
+  app.run('tripRec').id = 1_700_000_000_000;
+  await assert.rejects(app.cloud.sendTrip(1_700_000_000_000), /sendo gravada/);
+});
+
+test('sem rede recua e repete; resposta perdida não duplica', async () => {
+  const app = await signedIn();
+  app.run("log('oi')");
+  app.net.fault = (m) => m === 'PUT' ? 'lost' : null;   // o servidor grava, a resposta não volta
+  await app.cloud.sendLog();
+  await settle(app);
+  let [q] = plain(await app.cloud.queue());
+  assert.equal(q.tries, 1);
+  assert.equal(q.nextAt, app.clock.t + 5000);
+  app.net.fault = null;
+  await settle(app);
+  assert.equal((await app.cloud.queue()).length, 1, 'ainda na espera');
+  app.clock.t += 5000;
+  await settle(app);
+  assert.equal((await app.cloud.queue()).length, 0);
+  const items = await itemsOn(app);
+  assert.equal(items.length, 1);
+  assert.equal((await app.cloud.item(items[0].id)).chunks.length, 1);
+});
+
+test('token vencido é renovado; sessão vencida pede login e mantém a fila', async () => {
+  const app = await signedIn();
+  app.clock.t += 16 * 60_000;
+  app.run("log('oi')");
+  await app.cloud.sendLog();
+  await settle(app);
+  assert.equal((await itemsOn(app)).length, 1);
+  app.clock.t += 8 * 86400_000;
+  await app.cloud.sendLog();
+  await settle(app);
+  assert.equal(app.cloud.state().user, null);
+  assert.equal(outboxRows(app).length, 1);
+});
+
+test('429 respeita Retry-After; 413 vira erro sem repetir; 404 descarta', async () => {
+  const app = await signedIn();
+  const reply = (status, code, headers) => m => m === 'PUT'
+    ? new Response(JSON.stringify({ error: { code, message: code } }), { status, headers }) : null;
+  const puts = () => app.net.calls.filter(c => c.startsWith('PUT /api/items/')).length;
+  app.run("log('oi')");
+  app.net.fault = reply(429, 'rate_limited', { 'Retry-After': '120' });
+  await app.cloud.sendLog();
+  await settle(app);
+  app.net.fault = null;
+  app.clock.t += 119_000;
+  await settle(app);
+  assert.equal(puts(), 1);
+  app.clock.t += 1000;
+  await settle(app);
+  assert.equal(puts(), 2);
+  assert.equal((await app.cloud.queue()).length, 0);
+
+  app.clock.t += 1;
+  app.net.fault = reply(413, 'item_too_large');
+  await app.cloud.sendLog();
+  await settle(app);
+  app.clock.t += 3600_000;
+  await settle(app);
+  const [q] = plain(await app.cloud.queue());
+  assert.equal(q.error, 'item_too_large');
+  assert.equal(puts(), 3);
+  app.net.fault = null;
+  await app.cloud.retry(q.clientId);
+  assert.equal((await app.cloud.queue()).length, 0);
+
+  app.clock.t += 1;
+  app.net.fault = reply(404, 'not_found');
+  await app.cloud.sendLog();
+  await settle(app);
+  assert.equal((await app.cloud.queue()).length, 0);
+});
+
+test('a fila é de quem enfileirou; sair apaga; outra conta não recebe nada', async () => {
+  const app = await signedIn();
+  app.run("log('segredo de A')");
+  app.net.fault = m => m === 'PUT' || m === 'POST' ? 'offline' : null;
+  await app.cloud.sendLog();
+  await settle(app);
+  await assert.rejects(app.cloud.signOut(), /conexão/);
+  assert.equal(app.cloud.state().user.email, 'a@b.com');
+  // Outra aba troca a conta (o cookie muda) sem este app saber
+  app.net.fault = null;
+  const other = await signedIn({ gps: false, vin: false }, 'b@b.com', { server: app.server });
+  app.net.cookie = other.net.cookie;
+  app.clock.t += 16 * 60_000;
+  await settle(app);
+  assert.equal((await itemsOn(other)).length, 0);
+  assert.equal(app.cloud.state().user.email, 'b@b.com');
+  assert.equal((await app.cloud.queue()).length, 0);
+  assert.equal(outboxRows(app).length, 1);
+});
+
+test('abrir sem rede: quem já entrou enfileira e envia quando a rede volta', async () => {
+  const first = await signedIn();
+  const app = await boot({ server: first.server, storage: first.storage, idb: first.idb, cookie: first.net.cookie, fault: () => 'offline' });
+  assert.equal(app.cloud.state().available, true);
+  app.run("log('na garagem')");
+  await app.cloud.sendLog();
+  await settle(app);
+  assert.equal(outboxRows(app).length, 1);
+  app.net.fault = null;
+  app.clock.t += 60_000;
+  app.events.dispatchEvent(new Event('online'));
+  for (let i = 0; i < 100 && outboxRows(app).length; i++) await new Promise(r => setImmediate(r));
+  assert.equal(outboxRows(app).length, 0);
+});
+
+test('links: criar, abrir na página, revogar; baixar e apagar a conta', async () => {
+  const app = await signedIn();
+  app.run("log('<img src=x onerror=alert(1)>')");
+  app.run('cfg').profiles[0].name = '<b>carro</b>';
+  await app.cloud.sendLog();
+  await settle(app);
+  const [item] = await itemsOn(app);
+  const link = await app.cloud.share(item.id, { days: 1 });
+  assert.equal(link.url, 'http://localhost:3000/share.html#t=' + link.token);
+
+  const el = { innerHTML: '' };
+  const page = vm.createContext({ URLSearchParams, Promise, setTimeout, addEventListener() {},
+    document: { getElementById: () => null }, location: { hash: '#t=' + link.token },
+    fetch: (url, o) => app.server.api(new Request('http://localhost:3000' + url, { ...o, headers: { ...o.headers, host: 'localhost:3000' } })) });
+  vm.runInContext(src('js/share.js'), page);
+  const view = vm.runInContext('shareView', page);
+  await view.show(el);
+  assert.match(el.innerHTML, /&lt;img src=x/);
+  assert.match(el.innerHTML, /&lt;b&gt;carro/);
+  assert.doesNotMatch(el.innerHTML, /<img|<b>carro/);
+
+  await app.cloud.downloadData();
+  assert.match(app.net.downloads.at(-1).text, /onerror/);
+  await app.cloud.revoke((await app.cloud.shares())[0].id);
+  await view.show(el);
+  assert.match(el.innerHTML, /revogado/);
+
+  await assert.rejects(app.cloud.deleteAccount('apagar'), /APAGAR/);
+  await app.cloud.deleteAccount('APAGAR');
+  assert.equal(app.cloud.state().user, null);
+  assert.equal(app.storage.get('elm327.cloud'), undefined);
+});
+
+test('IndexedDB da versão 1 ganha a outbox sem perder as gravações', async () => {
+  const idb = fakeIndexedDB();
+  idb.seed(1, db => { db.createObjectStore('trips', { keyPath: 'id' }); db.createObjectStore('chunks', { keyPath: ['trip', 'seq'] }); });
+  const t0 = 1_700_000_000_000;
+  idb.stores.get('trips').rows.push({ id: t0, t0, t1: t0 + 1000, car: 'carro1', sim: false, n: 1, keys: ['p0D'] });
+  const app = await boot({ idb, storage: new Map([['elm327.cfg.v1', JSON.stringify({ runs: [{ t0, t1: t0 + 1000 }] })]]) });
+  assert.ok(idb.stores.has('outbox'));
+  assert.equal(idb.stores.get('trips').rows.length, 1);
+  for (let i = 0; i < 100 && !app.run('recHas')(t0); i++) await new Promise(r => setImmediate(r));
+  assert.equal(app.run('recHas')(t0), true);
+});
+
+test('exportar e importar gravações; arquivo hostil não entra', async () => {
+  const from = await boot({ noApi: true });
+  const t0 = 1_700_000_000_000;
+  seedTrip(from, t0, 4);
+  await from.run('recExportFile')();
+  const file = from.net.downloads[0].text;
+
+  const to = await boot({ noApi: true });
+  const imp = to.run('recImport');
+  assert.deepEqual(plain(await imp(file)), { importadas: 1, repetidas: 0, invalidas: 0, semEspaco: 0, amostrasDescartadas: 0 });
+  assert.equal(to.run('cfg').runs.length, 1);
+  assert.deepEqual(plain((await to.run('recExport')()).viagens[0].s), JSON.parse(file).viagens[0].s);
+  assert.equal(plain(await imp(file)).repetidas, 1);
+  await to.run('recPrune')();
+  assert.equal(to.idb.stores.get('trips').rows.length, 1);
+
+  for (const bad of ['x', '{}', '[]', JSON.stringify({ app: 'ELM327 Scanner', tipo: 'gravacoes', versao: 1, viagens: {} })])
+    await assert.rejects(imp(bad), /Arquivo|arquivo/);
+  const t1 = t0 + 86400_000;
+  const hostile = await imp(JSON.stringify({ app: 'ELM327 Scanner', tipo: 'gravacoes', versao: 1, viagens: [
+    null, { t0: 'x', s: [] }, { t0: 5, s: [[5, 'p0D', 1]] },
+    { t0: t1, car: '<script>', run: { km: '<img>', car: '__proto__', fuel: '<x>' }, s: [
+      [t1, 'p0D', 10], [t1, '__proto__', 1], [t1, '<img>', 1], [t1, 'p0C', '=HYPERLINK("x")'], [t1, 'p0C', { a: 1 }],
+      [t1, 'g:pos', [999, 0, 1]], [t1, 'e:acc', '<img>'], ['x', 'p0D', 1], [t1, 'p0D', 1e99], null ] },
+  ] }));
+  assert.deepEqual(plain(hostile), { importadas: 1, repetidas: 0, invalidas: 3, semEspaco: 0, amostrasDescartadas: 9 });
+  const run = to.run('cfg').runs.at(-1);
+  assert.deepEqual([run.km, run.car, run.fuel], [0, '', 'mix']);
+
+  // Trinta viagens daqui, mais novas: a importação não pode expulsar nenhuma delas
+  const full = await boot({ noApi: true });
+  for (let i = 0; i < 30; i++) seedTrip(full, t0 + 86400_000 * (i + 1), 1);
+  assert.equal(plain(await full.run('recImport')(file)).semEspaco, 1);
+});
+
+test('apagar os dados do aparelho também esvazia a fila', async () => {
+  const app = await signedIn();
+  app.net.fault = m => m === 'POST' ? 'offline' : null;
+  app.run("log('oi')");
+  await app.cloud.sendLog();
+  await settle(app);
+  await app.run('recClear')();
+  assert.equal(outboxRows(app).length, 0);
+});
+
+test('service worker: /api/ fora do cache e FILES só com arquivos que existem', () => {
+  const on = {};
+  const ctx = vm.createContext({ URL, location: { origin: 'https://x.test' }, self: { addEventListener: (t, f) => on[t] = f },
+    fetch: () => new Promise(() => {}), caches: {} });
+  vm.runInContext(src('sw.js'), ctx);
+  const touched = url => { let hit = false; on.fetch({ request: { method: 'GET', url }, respondWith: () => hit = true }); return hit; };
+  assert.equal(touched('https://x.test/api/health'), false);
+  assert.equal(touched('https://x.test/js/cloud.js'), true);
+  const files = vm.runInContext('FILES', ctx);
+  assert.ok(files.includes('js/cloud.js') && files.includes('js/share.js'));
+  for (const f of files) assert.ok(fs.existsSync(path.join(root, f === './' ? '.' : f)), f);
+});

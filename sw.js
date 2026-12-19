@@ -3,7 +3,7 @@
 const CACHE = 'elm327-v10';
 const FILES = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'js/core.js', 'js/config.js', 'js/engine.js', 'js/gauges.js', 'js/dash.js', 'js/alerts.js', 'js/lambda.js',
-  'js/outside.js', 'js/explain.js', 'js/gps.js', 'js/cars.js', 'js/trips.js', 'js/health.js', 'js/maint.js', 'js/settings.js', 'js/demo.js', 'js/motion.js', 'js/rec.js', 'js/inspect.js', 'js/nav.js', 'js/main.js'];
+  'js/outside.js', 'js/explain.js', 'js/gps.js', 'js/cars.js', 'js/trips.js', 'js/health.js', 'js/maint.js', 'js/settings.js', 'js/demo.js', 'js/motion.js', 'js/rec.js', 'js/inspect.js', 'js/nav.js', 'js/main.js', 'js/cloud.js', 'js/share.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -14,6 +14,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // API: sessão e dados do usuário nunca vão para o cache (e sem rede não devolvem o index.html)
+  if (url.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
