@@ -1,0 +1,136 @@
+# Database (optional cloud account)
+
+The app works without any of this. These files only matter for the optional login on Vercel + Neon.
+
+| File | What it is |
+|---|---|
+| `001_init.sql` | Schema `app`: accounts, consent, items (log/trip/report), chunks, share links, rate limits. Idempotent. Down script at the bottom. |
+
+## Apply
+
+Use the **direct** connection string (host without `-pooler`), as the database owner (`neondb_owner`).
+Apply to a Neon branch first (`dev` or a throwaway branch), check it, then production.
+
+```bash
+psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f db/001_init.sql
+psql "$DATABASE_URL_UNPOOLED" -c "select * from app.schema_migrations"
+```
+
+Running it again is safe: tables and indexes use `IF NOT EXISTS`, functions `CREATE OR REPLACE`,
+triggers and policies are dropped and recreated inside one transaction.
+
+## Roles and connection strings
+
+The migration creates two roles **without login and without password** (no secret goes into git):
+
+| Role | Used by | Env var |
+|---|---|---|
+| `app_rw` | every API route (`api/**`) | `DATABASE_URL_APP` (pooled) |
+| `app_maint` | only the retention cron | `DATABASE_URL_MAINT` (pooled) |
+| `neondb_owner` | only migrations | `DATABASE_URL_UNPOOLED` (direct) |
+
+Neither role has `BYPASSRLS` and neither owns the tables, so Row Level Security applies to them.
+The marketplace `DATABASE_URL` connects as the owner. Do not use it in the API.
+
+Enable login once per branch (Neon CLI 8.18+):
+
+```bash
+neon roles reset-password app_rw --branch <branch>     # prints the password
+neon roles reset-password app_maint --branch <branch>
+psql "$DATABASE_URL_UNPOOLED" -c "alter role app_rw login" -c "alter role app_maint login"
+```
+
+Then build the two URLs from the pooled host with those users and passwords. Child branches copy
+roles and passwords from their parent: reset them on a branch that needs isolation.
+
+## Row Level Security
+
+`ENABLE` + `FORCE ROW LEVEL SECURITY` on every data table. Policies read two transaction-local settings:
+
+| Setting | Set by | Means |
+|---|---|---|
+| `app.user_id` | routes with a logged-in user, from the verified JWT `sub` | sees and writes only its own rows |
+| `app.share_hash` | `POST /api/share/open` only, `hex(sha256(token))` | reads one valid shared item and its chunks, and may bump `views` |
+
+With neither set, `app_rw` sees nothing. The owner sees nothing either (FORCE).
+
+## Contract for the API code
+
+1. **Always set the context in the same transaction as the queries.** With the HTTP driver every loose
+   `sql\`...\`` call is its own transaction, so use `sql.transaction([...])` or a `Pool` client:
+   ```js
+   await sql.transaction([
+     sql`select set_config('app.user_id', ${userId}, true)`,
+     sql`select id, kind, title from app.item where user_id = ${userId} order by created_at desc`,
+   ]);
+   ```
+   The third argument `true` makes it transaction-local, which is what keeps pooled connections safe.
+   Still filter by `user_id` in every query: RLS is the second layer, not the only one.
+2. **`user_id` comes only from the JWT**, never from the body. It is `text` (1 to 128 chars) with no
+   foreign key to `neon_auth`, so plan B (self-managed Better Auth) works unchanged.
+3. **Create the account row first.** Every table references `app.account`. At the start of a write:
+   `insert into app.account (user_id) values ($1) on conflict (user_id) do update set last_seen_at = now()`.
+4. **Idempotent uploads.** Item: `insert ... on conflict (user_id, client_id) do nothing` then select it.
+   Chunk: `insert ... on conflict (item_id, seq) do update set body = excluded.body`. Retries are not
+   counted twice against the limits.
+5. **Do not send `bytes`.** `chunk.bytes` is set by a trigger from `octet_length(body::text)` and
+   `item.bytes` is kept in sync by another trigger. Show usage with `select sum(bytes), count(*) from app.item`.
+6. **Map these SQLSTATEs to HTTP:**
+
+   | SQLSTATE | Meaning | HTTP |
+   |---|---|---|
+   | `QT001` | chunk over 500 KB | 413 |
+   | `QT002` | item over 20 MB | 413 |
+   | `QT003` | account over 100 MB | 413 |
+   | `QT004` | account already has 200 items | 422 |
+   | `23514` | check failed (bad kind, title > 120, VIN format, share > 30 days...) | 422 |
+   | `23503` | foreign key (item of another user, account row missing) | 404 / 500 |
+   | `42501` | RLS refused the write | 404 |
+
+7. **Rate limits.** `select app.rate_hit($key, $max, $window)` returns `true` when allowed. Uploads:
+   `app.rate_hit('u:' || userId, 60, '1 minute')`. Public share open: key `'ip:' || hex(sha256(ip + salt))`,
+   never the raw IP. Run it inside the same transaction as the rest.
+8. **Share links.** Generate 32 random bytes on the server, return the base64url token once, store
+   `sha256(token)` (32 bytes) in `token_hash`. `expires_at` must be at most 30 days after `created_at`
+   (check constraint). The share insert needs `app.user_id`; the composite FK `(item_id, user_id)`
+   guarantees the item belongs to the same user. Revoke with `update app.share set revoked_at = now()`.
+   To open: `set_config('app.share_hash', $hex, true)`, then read `app.share`, `app.item` and
+   `app.chunk`. Expired and revoked links simply return no rows, so "not found", "expired" and
+   "revoked" all become the same 404. The database does not strip GPS or VIN: the route must apply
+   `hide_gps` / `hide_vin` before responding.
+9. **GPS and VIN consent are enforced in the API**: refuse `lat/lon` in chunks without `consent.gps`,
+   store `vin = null` without `consent.vin`.
+10. **Retention clock.** `item.last_access_at` moves on every chunk write. When the owner downloads or
+    opens an item, the route also runs `update app.item set last_access_at = now() where id = $1`.
+    Opening a share link does not count as access.
+11. **Delete my account:** `delete from app.account where user_id = $1` (with `app.user_id` set)
+    cascades to consent, items, chunks and shares. Then delete the user in Neon Auth.
+12. **Retention cron** (daily, as `app_maint`): `select * from app.purge_stale()`. It deletes items with
+    `last_access_at` older than 12 months (chunks and shares cascade), shares expired or revoked more
+    than 30 days ago, and rate-limit rows older than one day. It returns the three counts.
+
+## Down
+
+Destroys every cloud row. Take a Neon branch (or `pg_dump`) first. Same text as the end of `001_init.sql`.
+
+```sql
+begin;
+drop schema if exists app cascade;
+drop role if exists app_rw;
+drop role if exists app_maint;
+commit;
+```
+
+## How it was tested
+
+On a throwaway local Postgres 18 cluster (no Docker), with an owner role that has `CREATEROLE` and no
+`BYPASSRLS`, like `neondb_owner`:
+
+- applied twice in a row, then the down, then applied again and down again;
+- user A writes; user B and a session without context see 0 rows; B cannot insert rows for A;
+- a valid share link reads the item and chunk, bumps `views`, and cannot revoke, extend, edit the item
+  or add chunks; expired and revoked links see nothing;
+- `QT001` to `QT004` fire at the right sizes, and idempotent retries do not count twice;
+- `rate_hit` allows exactly 60 of 61 calls in a minute;
+- the owner sees 0 rows (FORCE); `app_maint` purges a stale item and its chunks and cannot insert;
+- deleting the account cascades to everything.
