@@ -144,6 +144,10 @@ Neon Auth só é apagado com `NEON_AUTH_DELETE_USER=1`, depois de a Fase 0 confi
 Em produção o tamanho conta como o banco guarda (`octet_length(body::text)` do jsonb), que põe espaço depois de cada
 `,` e `:`. Numa viagem compacta isso dá cerca de **+11,5%** (400.017 bytes enviados viraram 446.172): mire em
 pedaços de até ~450 KB. A resposta do `PUT` traz os `bytes` contados pelo banco, os mesmos do `usage`.
+Objetos com muitas chaves curtas ou listas de números pequenos crescem bem mais (`[1,2,3]` vira `[1, 2, 3]`):
+por isso o store em memória e o `js/cloud.js` medem do mesmo jeito (`jsonbTextBytes`/`jsonbSize`), e o relatório é
+recusado no aparelho acima de 500.000 nessa conta. O caractere NUL (`\u0000`) é recusado com `422` (o Postgres não o
+aceita em `text` nem em `jsonb`); o cliente o retira antes de enfileirar.
 Cotas, limite por minuto e `views` são atômicos no banco (gatilhos e `app.rate_hit`).
 
 Outros erros: `400 invalid_request`/`invalid_json`/`confirm_required`, `401 unauthorized`, `403 forbidden_origin`,
