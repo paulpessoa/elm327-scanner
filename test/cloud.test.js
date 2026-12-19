@@ -313,8 +313,6 @@ test('a fila é de quem enfileirou; sair apaga; outra conta não recebe nada', a
   app.net.fault = m => m === 'PUT' || m === 'POST' ? 'offline' : null;
   await app.cloud.sendLog();
   await settle(app);
-  await assert.rejects(app.cloud.signOut(), /conexão/);
-  assert.equal(app.cloud.state().user.email, 'a@b.com');
   // Outra aba troca a conta (o cookie muda) sem este app saber
   app.net.fault = null;
   const other = await signedIn({ gps: false, vin: false }, 'b@b.com', { server: app.server });
@@ -340,6 +338,40 @@ test('abrir sem rede: quem já entrou enfileira e envia quando a rede volta', as
   app.events.dispatchEvent(new Event('online'));
   for (let i = 0; i < 100 && outboxRows(app).length; i++) await new Promise(r => setImmediate(r));
   assert.equal(outboxRows(app).length, 0);
+});
+
+test('sair sem rede limpa o aparelho e encerra a sessão quando der', async () => {
+  const app = await signedIn();
+  app.run("log('oi')");
+  app.net.fault = () => 'offline';
+  await app.cloud.sendLog();
+  await settle(app);
+  await app.cloud.signOut();
+  assert.equal(app.cloud.state().user, null);
+  assert.equal(app.storage.get('elm327.cloud'), undefined);
+  assert.equal(outboxRows(app).length, 0);
+  // Reabre com rede: o cookie antigo não faz o login voltar
+  const again = await boot({ server: app.server, storage: app.storage, idb: app.idb, cookie: app.net.cookie });
+  assert.equal(again.cloud.state().user, null);
+  assert.equal(again.net.cookie, '');
+  assert.equal(again.storage.get('elm327.cloud.out'), undefined);
+});
+
+test('todo sensor que o app grava sobrevive à exportação e importação', async () => {
+  const from = await boot({ noApi: true });
+  const t0 = 1_700_000_000_000;
+  const keys = plain(from.run('sensorList().map(s => [s.key, !!s.text])'));
+  const texts = plain(from.run('[...Object.values(FUEL_SYS), ...Object.values(OBD_STD), ...Object.values(FUEL_TYPE)]'));
+  const s = [...keys.map(([k, text], i) => [t0 + i, k, text ? 'B1S1, B1S2' : '-3.1']), ...texts.map((v, i) => [t0 + 1000 + i, 'p03', v])];
+  from.idb.stores.get('trips').rows.push({ id: t0, t0, t1: t0 + 2000, car: 'carro1', sim: false });
+  from.idb.stores.get('chunks').rows.push({ trip: t0, seq: 0, s });
+  const to = await boot({ noApi: true });
+  const file = JSON.stringify(await from.run('recExport')());
+  assert.equal((await to.run('recImport')(file)).amostrasDescartadas, 0);
+  const text = JSON.parse(file);
+  text.viagens[0].t0 = t0 + 86400_000;
+  text.viagens[0].s = [[String(t0 + 86400_000), 'p0D', 1], [t0 + 86400_000, 'p0D', 1]];
+  assert.equal((await to.run('recImport')(JSON.stringify(text))).amostrasDescartadas, 1);
 });
 
 test('links: criar, abrir na página, revogar; baixar e apagar a conta', async () => {

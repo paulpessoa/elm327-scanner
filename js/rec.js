@@ -346,14 +346,14 @@ async function recExportFile(){
 function recCleanSample(x, t0){
   if (!Array.isArray(x) || x.length !== 3) return null;
   const [t, k, v] = x, num = n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 1e9;
-  if (!num(t - t0) || t - t0 < -60000 || t - t0 > 7 * 86400000 || typeof k !== 'string') return null;
+  if (typeof t !== 'number' || !num(t - t0) || t - t0 < -60000 || t - t0 > 7 * 86400000 || typeof k !== 'string') return null;
   if (k === 'g:pos')
     return Array.isArray(v) && v.length === 3 && v.every(num) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180 ? [t, k, [v[0], v[1], v[2]]] : null;
   if (/^e:(acc|brk|crv)$/.test(k)) return num(v) || v === null ? [t, k, v] : null;
   if (!KEY_RE.test(k)) return null;
   if (num(v) || v === null) return [t, k, v];
   // Texto vai para o CSV: nada que a planilha leia como fórmula
-  return typeof v === 'string' && !/^\s*([=+@]|-(?![\d.]))/.test(v) ? [t, k, str(v, 60)] : null;
+  return typeof v === 'string' && v.length <= 200 && !/^\s*([=+@]|-(?![\d.]))/.test(v) ? [t, k, str(v, 200)] : null;
 }
 function recCleanTrip(o){
   if (!isObj(o) || !Number.isInteger(o.t0) || o.t0 < 1e12 || o.t0 > Date.now() + 86400000 || !Array.isArray(o.s) || o.s.length > REC_SAMPLES_MAX) return null;

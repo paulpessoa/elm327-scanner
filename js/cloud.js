@@ -12,7 +12,8 @@
 //       needsConsent true: mostrar o termo (GPS e VIN desmarcados) antes de qualquer envio.
 //   cloud.sendCode(email)                pede o código por e-mail
 //   cloud.signIn(email, codigo)          entra
-//   cloud.signOut()                      sai e apaga a fila não enviada (avisar se queue() não estiver vazia)
+//   cloud.signOut()                      sai e apaga a fila não enviada (avisar se queue() não estiver vazia).
+//       Não falha sem rede: sai neste aparelho na hora e encerra a sessão no servidor quando der.
 //   cloud.setConsent({ gps, vin })       aceita o termo (dois booleanos)
 //   cloud.sendLog()                      enfileira o log de comunicação        -> { clientId }
 //   cloud.sendTrip(t0)                   enfileira uma viagem gravada          -> { clientId }
@@ -27,9 +28,12 @@
 //   cloud.deleteAccount('APAGAR')        apaga conta, dados e links (o texto é o que o usuário digitou)
 // Gravações em arquivo (não dependem de login): recExportFile() e recImport(texto), em js/rec.js.
 // "Apagar dados deste aparelho" (settings.js) também deve chamar cloud.signOut().
+// share.html (página do link): um <div id="share"> e, DEPOIS dele (ou com defer), js/share.js, sem os outros
+// scripts; CSP como a do index.html, noindex. Ao criar o arquivo, incluí-lo em FILES no sw.js.
 
 const cloud = (() => {
   const KEY = 'elm327.cloud';                 // só id, e-mail e termo aceito; o token fica na memória
+  const OUT_KEY = KEY + '.out';               // saiu sem rede: falta encerrar a sessão no servidor
   const VERSION = 1;                          // versão do termo
   const BATCH = 400000;                       // bytes por envio (o servidor aceita 512 000)
   const MAX_REPORT = 500000;
@@ -324,12 +328,20 @@ const cloud = (() => {
   }
 
   /* ---- Sessão e termo ---- */
+  const pendingOut = () => { try { return localStorage.getItem(OUT_KEY) === '1'; } catch { return false; } };
+  function setPendingOut(on){ try { if (on) localStorage.setItem(OUT_KEY, '1'); else localStorage.removeItem(OUT_KEY); } catch {} }
+  async function endSession(){
+    try { await http('POST', 'auth/sign-out', {}); }
+    catch (e) { if (e.status !== 401) throw e; }
+    setPendingOut(false);
+  }
   async function start(){
     const cached = recall();
     try {
       const h = await http('GET', 'health');
       if (h?.ok !== true) throw fail(404, 'not_found', '');
       st.available = true;
+      if (pendingOut()) await endSession();   // antes do get-session: o cookie antigo não pode fazer voltar
       setUser((await http('GET', 'auth/get-session'))?.user);
       verified = true;
       if (st.user){
@@ -356,6 +368,7 @@ const cloud = (() => {
     needCloud();
     const r = await http('POST', 'auth/sign-in/email-otp', { email, otp: String(otp).trim() });
     setUser(r.user); token = null; verified = true;
+    setPendingOut(false);
     await refreshConsent().catch(() => {});   // já entrou; o envio lê o termo de novo
     emit();
     flush();
@@ -369,8 +382,9 @@ const cloud = (() => {
   }
   async function signOut(){
     if (!st.user) return;
-    await http('POST', 'auth/sign-out', {});   // sem rede falha aqui: o cookie continuaria valendo
-    await forget();
+    setPendingOut(true);
+    await forget();                           // primeiro este aparelho; o servidor pode esperar
+    await endSession().catch(() => {});
   }
   async function setConsent({ gps, vin }){
     needCloud();
@@ -408,7 +422,7 @@ const cloud = (() => {
     await forget();
   }
 
-  addEventListener('online', () => (verified ? Promise.resolve() : start()).then(() => { pausedUntil = 0; flush(); }));
+  addEventListener('online', () => (verified && !pendingOut() ? Promise.resolve() : start()).then(() => { pausedUntil = 0; flush(); }));
   const ready = start();
 
   return { ready, state: snapshot, sendCode, signIn, signOut, setConsent, sendLog, sendTrip, sendReport, queue, retry, discard, flush,
