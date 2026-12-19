@@ -13,14 +13,15 @@ const COOKIE = 'elm_session';
 const notFound = () => new ApiError(404, 'not_found', 'Não encontrado.');
 const unauthorized = () => new ApiError(401, 'unauthorized', 'Faça login de novo.');
 const sha256 = s => createHash('sha256').update(s).digest('hex');
-const sum = list => list.reduce((a, x) => a + x.bytes, 0);
-const publicShare = ({ userId, ...share }) => share;
 
-export function createApi({ env = process.env, now = Date.now, store = createMemoryStore(), auth = createStubAuth({ now }) } = {}) {
+export function createApi({ env = process.env, now = Date.now, store = createMemoryStore({ now }), auth = createStubAuth({ now }) } = {}) {
   const iso = () => new Date(now()).toISOString();
+  // IP e e-mail nunca entram crus na tabela de limites. Sem sal configurado (só no stub), um por processo.
+  const salt = env.IP_HASH_SALT || randomBytes(16).toString('hex');
+  const hashed = (kind, value) => kind + ':' + sha256(salt + '\0' + value);
 
-  async function limit(key, max) {
-    const retry = await store.hit(key, max, 60_000, now());
+  async function limit(key, max, windowMs = 60_000) {
+    const retry = await store.hit(key, max, windowMs);
     if (retry) throw new ApiError(429, 'rate_limited', 'Muitos pedidos. Espere um pouco.', { 'Retry-After': String(retry) });
   }
 
@@ -33,12 +34,17 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
   const sessionToken = req =>
     (req.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1) || '';
 
+  /** O que o login real precisa saber da requisição. Se ele renovar a sessão, preenche `renew`. */
+  const authMeta = ctx => ({ ip: clientIp(ctx.req), origin: ctx.origin, renew: undefined });
+  const renewed = (ctx, meta) =>
+    meta.renew === undefined ? {} : { 'Set-Cookie': cookie(ctx, meta.renew, meta.renew ? LIMITS.sessionTtlS : 0) };
+
   async function requireUser({ req }) {
-    const [scheme, token] = (req.headers.get('authorization') || '').split(' ');
-    const claims = scheme === 'Bearer' && token ? auth.verify(token) : null;
-    if (!claims) throw unauthorized();
-    if (req.method !== 'GET') await limit('write:' + claims.sub, LIMITS.writesPerMinute);
-    return { id: claims.sub, email: claims.email };
+    const [scheme, token, extra] = (req.headers.get('authorization') || '').split(' ');
+    const claims = scheme === 'Bearer' && token && extra === undefined ? await auth.verify(token) : null;
+    if (!claims || typeof claims.sub !== 'string' || !claims.sub) throw unauthorized();
+    if (req.method !== 'GET') await limit('w:' + claims.sub, LIMITS.writesPerMinute);
+    return { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : null };
   }
 
   async function requireConsent(userId) {
@@ -52,39 +58,39 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     if (!item) throw notFound();
     return item;
   }
-  const usage = async userId => {
-    const list = await store.listItems(userId);
-    return { items: list.length, bytes: sum(list) };
-  };
-  const chunkList = async (userId, id) => (await store.listChunks(userId, id)).map(({ seq, bytes }) => ({ seq, bytes }));
   const accountLimits = { items: LIMITS.items, bytes: LIMITS.accountBytes, itemBytes: LIMITS.itemBytes, chunkBytes: LIMITS.chunkBytes };
 
   /* ---- auth ---- */
   async function authInput(ctx) {
-    await limit('auth:' + clientIp(ctx.req), LIMITS.authPerMinutePerIp);
+    await limit(hashed('auth', clientIp(ctx.req)), LIMITS.authPerMinutePerIp);
     return (await readJson(ctx.req, LIMITS.jsonBytes)).value;
   }
   async function sendOtp(ctx) {
     const body = await authInput(ctx);
     if (body.type !== 'sign-in') throw bad('Campo "type" deve ser "sign-in".');
-    auth.sendOtp(email(body.email));
+    const address = email(body.email);
+    await limit(hashed('otp', address), 1, LIMITS.otpCooldownS * 1000);
+    await auth.sendOtp(address, authMeta(ctx));
     return json(200, { success: true });
   }
   async function signIn(ctx) {
     const body = await authInput(ctx);
-    const { token, user } = auth.signIn(email(body.email), String(body.otp ?? ''));
+    const { token, user } = await auth.signIn(email(body.email), String(body.otp ?? ''), authMeta(ctx));
     return json(200, { user }, { 'Set-Cookie': cookie(ctx, token, LIMITS.sessionTtlS) });
   }
-  async function getSession({ req }) {
-    return json(200, auth.session(sessionToken(req)));
+  async function getSession(ctx) {
+    const meta = authMeta(ctx);
+    const session = await auth.session(sessionToken(ctx.req), meta);
+    return json(200, session, renewed(ctx, meta));
   }
-  async function getToken({ req }) {
-    const t = auth.jwt(sessionToken(req));
-    if (!t) throw unauthorized();
-    return json(200, t);
+  async function getToken(ctx) {
+    const meta = authMeta(ctx);
+    const t = await auth.jwt(sessionToken(ctx.req), meta);
+    if (!t) throw new ApiError(401, 'unauthorized', 'Faça login de novo.', renewed(ctx, meta));
+    return json(200, t, renewed(ctx, meta));
   }
   async function signOut(ctx) {
-    auth.signOut(sessionToken(ctx.req));
+    await auth.signOut(sessionToken(ctx.req), authMeta(ctx));
     return json(200, { success: true }, { 'Set-Cookie': cookie(ctx, '', 0) });
   }
 
@@ -98,34 +104,31 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     const { value } = await readJson(ctx.req, LIMITS.jsonBytes);
     if (value.version !== CONSENT_VERSION) throw bad('Versão do termo desatualizada.', 'consent_version');
     const consent = { vin: bool(value.vin, 'vin'), gps: bool(value.gps, 'gps'), version: CONSENT_VERSION, acceptedAt: iso() };
-    await store.putConsent(user.id, consent);
-    return json(200, { consent });
+    return json(200, { consent: await store.putConsent(user.id, consent) });
   }
   async function account(ctx) {
     const user = await requireUser(ctx);
-    return json(200, { user, usage: await usage(user.id), limits: accountLimits, consent: await store.getConsent(user.id) });
+    return json(200, { user, usage: await store.usage(user.id), limits: accountLimits, consent: await store.getConsent(user.id) });
   }
   // Só metadados: a resposta de uma Function tem teto, os pedaços o cliente baixa um a um
   async function exportAccount(ctx) {
     const user = await requireUser(ctx);
-    const items = [];
-    for (const item of await store.listItems(user.id)) items.push({ ...item, chunks: await chunkList(user.id, item.id) });
-    const shares = (await store.listShares(user.id)).map(publicShare);
-    return json(200, { exportedAt: iso(), user, consent: await store.getConsent(user.id), items, shares });
+    return json(200, { exportedAt: iso(), user, ...(await store.exportUser(user.id)) });
   }
   async function deleteAccount(ctx) {
     const user = await requireUser(ctx);
     const { value } = await readJson(ctx.req, LIMITS.jsonBytes);
     if (value.confirm !== 'APAGAR') throw bad('Confirme com {"confirm":"APAGAR"}.', 'confirm_required');
     await store.deleteUser(user.id);
-    auth.deleteUser(user.id);
+    await auth.deleteUser(user.id, sessionToken(ctx.req), authMeta(ctx));
     return json(200, { success: true }, { 'Set-Cookie': cookie(ctx, '', 0) });
   }
 
   /* ---- itens e pedaços ---- */
   async function listItems(ctx) {
     const user = await requireUser(ctx);
-    return json(200, { items: await store.listItems(user.id), usage: await usage(user.id), limits: accountLimits });
+    const [items, usage] = await Promise.all([store.listItems(user.id), store.usage(user.id)]);
+    return json(200, { items, usage, limits: accountLimits });
   }
   async function createItem(ctx) {
     const user = await requireUser(ctx);
@@ -134,17 +137,15 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     if (!consent.vin && (input.vin || containsVin([input.title, input.carLabel]))) {
       throw new ApiError(422, 'vin_not_allowed', 'VIN sem consentimento.');
     }
-    const existing = await store.findByClientId(user.id, input.clientId);
-    if (existing) return json(200, { item: existing });
-    if ((await usage(user.id)).items >= LIMITS.items) throw new ApiError(413, 'item_quota', 'Limite de envios da conta atingido.');
-    const item = { id: randomUUID(), ...input, createdAt: iso() };
-    await store.insertItem(user.id, item);
-    return json(201, { item: { ...item, bytes: 0 } });
+    const id = randomUUID();
+    const item = await store.insertItem(user.id, { id, ...input, createdAt: iso() });
+    return json(item.id === id ? 201 : 200, { item });
   }
   async function getItem(ctx, id) {
     const user = await requireUser(ctx);
     const item = await ownItem(user.id, id);
-    return json(200, { item, chunks: await chunkList(user.id, id) });
+    const chunks = (await store.listChunks(user.id, id)).map(({ seq, bytes }) => ({ seq, bytes }));
+    return json(200, { item, chunks });
   }
   async function deleteItem(ctx, id) {
     const user = await requireUser(ctx);
@@ -155,7 +156,7 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     const user = await requireUser(ctx);
     await ownItem(user.id, id);
     const seq = Number(seqText);
-    const body = await store.getChunk(user.id, id, seq);
+    const body = seq <= LIMITS.maxSeq ? await store.getChunk(user.id, id, seq) : null;
     if (body === null) throw notFound();
     return json(200, { seq, body });
   }
@@ -169,15 +170,14 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     if (!consent.gps && containsGps(value)) throw new ApiError(422, 'gps_not_allowed', 'GPS sem consentimento.');
     if (!consent.vin && containsVin(value)) throw new ApiError(422, 'vin_not_allowed', 'VIN sem consentimento.');
 
-    // Reenviar o mesmo seq substitui: a conta usa só a diferença
-    const others = (await store.listChunks(user.id, id)).filter(c => c.seq !== seq);
-    const delta = sum(others) + bytes - item.bytes;
-    if (item.bytes + delta > LIMITS.itemBytes) throw new ApiError(413, 'item_too_large', 'Este envio passou do tamanho máximo.');
-    if ((await usage(user.id)).bytes + delta > LIMITS.accountBytes) throw new ApiError(413, 'account_quota', 'Sua conta está cheia.');
+    // Tamanho do item e da conta: quem garante é o store (no Neon, os gatilhos do banco)
     const lines = item.kind === 'log' && Array.isArray(value.linhas) ? value.linhas.length : 0;
-    if (others.reduce((a, c) => a + c.lines, lines) > LIMITS.logLines) throw new ApiError(413, 'log_too_long', 'Log com linhas demais.');
-    await store.putChunk(user.id, id, seq, { body: value, bytes, lines });
-    return json(200, { seq, bytes });
+    if (item.kind === 'log') {
+      const others = (await store.listChunks(user.id, id)).filter(c => c.seq !== seq);
+      if (others.reduce((a, c) => a + c.lines, lines) > LIMITS.logLines) throw new ApiError(413, 'log_too_long', 'Log com linhas demais.');
+    }
+    const stored = await store.putChunk(user.id, id, seq, { body: value, bytes, lines });
+    return json(200, { seq, bytes: stored });
   }
 
   /* ---- compartilhamento ---- */
@@ -187,45 +187,42 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     const { value } = await readJson(ctx.req, LIMITS.jsonBytes);
     if (!LIMITS.shareDays.includes(value.days)) throw bad('Validade deve ser 1, 7 ou 30 dias.');
     const token = randomBytes(32).toString('base64url');
-    const share = {
-      id: sha256(token), itemId, userId: user.id,
+    const share = await store.insertShare(user.id, {
+      id: sha256(token), itemId, days: value.days,
       hideGps: bool(value.hideGps ?? true, 'hideGps'), hideVin: bool(value.hideVin ?? true, 'hideVin'),
-      expiresAt: new Date(now() + value.days * 86400_000).toISOString(),
-      revokedAt: null, createdAt: iso(), views: 0,
-    };
-    await store.insertShare(share);
-    return json(201, { token, share: publicShare(share) });
+    });
+    return json(201, { token, share });
   }
   async function listShares(ctx) {
     const user = await requireUser(ctx);
-    return json(200, { shares: (await store.listShares(user.id)).map(publicShare) });
+    return json(200, { shares: await store.listShares(user.id) });
   }
   async function revokeShare(ctx, id) {
     const user = await requireUser(ctx);
-    if (!(await store.revokeShare(user.id, id, iso()))) throw notFound();
+    if (!(await store.revokeShare(user.id, id))) throw notFound();
     return json(200, { success: true });
   }
+  // Público: entra só pelo hash do token, nunca com o contexto do dono
   async function openShare({ req }) {
-    await limit('open:' + clientIp(req), LIMITS.opensPerMinutePerIp);
+    await limit(hashed('open', clientIp(req)), LIMITS.opensPerMinutePerIp);
     const { value } = await readJson(req, LIMITS.jsonBytes);
     if (typeof value.token !== 'string' || !/^[\w-]{43}$/.test(value.token)) throw notFound();
-    const share = await store.getShare(sha256(value.token));
-    if (!share || share.revokedAt || Date.parse(share.expiresAt) <= now()) throw notFound();
-    const item = await store.getItem(share.userId, share.itemId);
-    if (!item) throw notFound();
-    const hide = { gps: share.hideGps, vin: share.hideVin };
+    const hash = sha256(value.token);
 
     if (value.seq !== undefined) {
-      const body = Number.isInteger(value.seq) ? await store.getChunk(share.userId, item.id, value.seq) : null;
-      if (body === null) throw notFound();
-      return json(200, { seq: value.seq, body: scrub(body, hide) });
+      const ok = Number.isInteger(value.seq) && value.seq >= 0 && value.seq <= LIMITS.maxSeq;
+      const got = ok ? await store.sharedChunk(hash, value.seq) : null;
+      if (!got) throw notFound();
+      return json(200, { seq: value.seq, body: scrub(got.body, { gps: got.hideGps, vin: got.hideVin }) });
     }
-    await store.countView(share.id);
-    const { kind, title, carLabel, vin, startedAt, createdAt, bytes } = item;
+    const got = await store.openShare(hash);
+    if (!got) throw notFound();
+    const hide = { gps: got.hideGps, vin: got.hideVin };
+    const { kind, title, carLabel, vin, startedAt, createdAt, bytes } = got.item;
     return json(200, {
       item: { ...scrub({ kind, title, carLabel, startedAt, createdAt, bytes }, hide), vin: hide.vin ? null : vin },
-      chunks: await chunkList(share.userId, item.id),
-      expiresAt: share.expiresAt,
+      chunks: got.chunks,
+      expiresAt: got.expiresAt,
     });
   }
 
@@ -275,12 +272,13 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
         if (!handler) throw notAllowed(Object.keys(methods).join(', '));
         if (req.method !== 'GET') assertSameOrigin(req, host);
         const https = url.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https' || isDeployed(env);
-        return await handler({ req, https }, ...match.slice(1));
+        const origin = (https ? 'https://' : 'http://') + host;
+        return await handler({ req, https, origin }, ...match.slice(1));
       }
       throw notFound();
     } catch (e) {
       if (e instanceof ApiError) return errorResponse(e);
-      console.error('api:', e?.name);   // nunca registrar corpo, VIN, GPS ou token
+      console.error('api:', e?.name, e?.code ?? '');   // nunca registrar corpo, mensagem do banco, VIN, GPS ou token
       return errorResponse(new ApiError(500, 'internal_error', 'Erro interno.'));
     }
   };

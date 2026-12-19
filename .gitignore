@@ -2,3 +2,6 @@
 .env*
 .vercel/
 node_modules/
+
+# exceção: modelo sem segredos
+!.env.example
