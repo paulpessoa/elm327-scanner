@@ -14,7 +14,11 @@ node --test                   # testes, sem npm install
 
 O stub só liga com `AUTH_MODE=stub` **e** host `localhost`/`127.0.0.1` **e** sem `DATABASE_URL` **e** sem sinal de deploy
 (`VERCEL_ENV` diferente de `development`, `VERCEL` sem ele, `NODE_ENV=production`, Lambda). Fora disso, login e dados
-respondem `503 auth_unavailable`. Ainda não há implementação de produção.
+respondem `503 auth_unavailable`.
+
+**Produção (`AUTH_MODE=neon`):** login pelo Neon Auth (repasse em `api/_lib/neon-auth.js`) e dados no Neon
+(`api/_lib/neon-store.js`, role `app_rw`). Só liga com todas as variáveis do `.env.example`; faltando uma, ou se
+`DATABASE_URL_APP` usar o mesmo usuário da `DATABASE_URL` (o dono), tudo responde `503`. Provisionar: `docs/fase0.md`.
 
 ## Regras gerais
 
@@ -26,7 +30,8 @@ respondem `503 auth_unavailable`. Ainda não há implementação de produção.
 
 ## Saúde
 
-`GET /api/health` → `200 {"ok":true,"auth":"stub","store":"memory"}` ou `503 {"ok":false,"auth":"off","store":"none"}`.
+`GET /api/health` → `200 {"ok":true,"auth":"stub","store":"memory"}` (local), `200 {"ok":true,"auth":"neon","store":"neon"}`
+(produção) ou `503 {"ok":false,"auth":"off","store":"none"}`.
 O cliente só mostra a interface da nuvem com `200` e `ok: true`.
 
 ## Login (código por e-mail)
@@ -44,8 +49,15 @@ Caminhos iguais aos do Better Auth / Neon Auth, para o repasse real entrar no lu
 Cookie `HttpOnly; SameSite=Lax; Path=/api` (`Secure` em HTTPS), 7 dias. O JWT (EdDSA) dura 15 min: guarde só em
 memória e, ao receber 401, peça outro em `/api/auth/token`. Se esse também der 401, pedir login.
 
-Código vale 10 min, 5 tentativas, reenvio após 30 s, 20 pedidos de login por minuto por IP.
-Erros: `invalid_email`, `invalid_otp`, `otp_expired` (400), `too_many_attempts`, `rate_limited` (429).
+Reenvio após 30 s por e-mail e 20 pedidos de login por minuto por IP (contados aqui, nos dois modos). No stub o código
+vale 10 min e aceita 5 tentativas; em produção validade e tentativas são as do Neon Auth (conferir na Fase 0).
+Erros: `invalid_email`, `invalid_otp`, `otp_expired`, `invalid_request` (400), `too_many_attempts`, `rate_limited` (429),
+`auth_upstream` (502: Neon Auth ou JWKS fora do ar; tentar de novo com recuo).
+
+Em produção o servidor chama `NEON_AUTH_BASE_URL` com a origem do app e o IP do cliente, e guarda os cookies de sessão
+do Neon Auth dentro do `elm_session` (o token de lá nunca vai no corpo). Se o Neon Auth renovar ou encerrar a sessão,
+`get-session` e `token` devolvem o `elm_session` novo ou apagado. O JWT é conferido pelo JWKS (EdDSA, emissor =
+origem de `NEON_AUTH_BASE_URL`).
 
 ## Consentimento
 
@@ -113,11 +125,15 @@ GPS e VIN escondidos são removidos pelo servidor na resposta. O conteúdo é de
 "Baixar meus dados" é o `export` mais um `GET` por pedaço (a resposta de uma Function tem teto de tamanho).
 Um JWT já emitido segue válido até vencer (15 min), mas os dados já não existem.
 
+Em produção, apagar a conta apaga tudo em `app.*` (cascata) e encerra a sessão no Neon Auth. O usuário (e-mail) no
+Neon Auth só é apagado com `NEON_AUTH_DELETE_USER=1`, depois de a Fase 0 confirmar que o Managed Auth aceita
+`POST /delete-user`; até lá, a remoção é manual (`docs/fase0.md`).
+
 ## Limites
 
 | O quê | Limite | Erro |
 |---|---|---|
-| Corpo de um pedaço | 512.000 bytes | `413 payload_too_large` |
+| Corpo de um pedaço | 512.000 bytes (no Neon, medido no jsonb: ver abaixo) | `413 payload_too_large` |
 | Corpo das outras rotas | 16 KB | `413 payload_too_large` |
 | `seq` | 0 a 1999 | 400 |
 | Item | 20 MB | `413 item_too_large` |
@@ -125,8 +141,14 @@ Um JWT já emitido segue válido até vencer (15 min), mas os dados já não exi
 | Log de comunicação | 2.000 linhas por item | `413 log_too_long` |
 | Escritas | 60 por minuto por usuário | `429 rate_limited` |
 
+Em produção o tamanho conta como o banco guarda (`octet_length(body::text)` do jsonb), que põe espaço depois de cada
+`,` e `:`. Numa viagem compacta isso dá cerca de **+11,5%** (400.017 bytes enviados viraram 446.172): mire em
+pedaços de até ~450 KB. A resposta do `PUT` traz os `bytes` contados pelo banco, os mesmos do `usage`.
+Cotas, limite por minuto e `views` são atômicos no banco (gatilhos e `app.rate_hit`).
+
 Outros erros: `400 invalid_request`/`invalid_json`/`confirm_required`, `401 unauthorized`, `403 forbidden_origin`,
-`404 not_found`, `405 method_not_allowed`, `415 unsupported_media_type`, `500 internal_error`.
+`404 not_found`, `405 method_not_allowed`, `415 unsupported_media_type`, `422 invalid_request` (o banco recusou um
+valor), `500 internal_error`, `502 auth_upstream`.
 
 Para o cliente: `400`, `413` e `422` são definitivos (marcar erro, não repetir); `401` renovar o token; `403 consent_required`
 para a fila e mostra o termo; `404` ao enviar para um item apagado descarta a entrada; `503 auth_unavailable` esconde a
@@ -137,10 +159,11 @@ nuvem e para de enviar; `429`, outros `5xx` e falha de rede, tentar de novo com 
 **Cliente (2b):** o `sw.js` atual guarda em cache todo `GET` da mesma origem; precisa ignorar `/api/` antes de qualquer
 login (`no-store` não impede o `cache.put`). O log pode conter o VIN na resposta do `0902`.
 
-**API real (2a):** implementar a interface de `api/_lib/store.js` e um `auth` com os métodos de `api/_lib/stub-auth.js`
-(verificação pelo JWKS), passando os dois para `createApi`. No Neon, cotas, limite por minuto e `views` precisam ser
-atômicos no SQL. Erros vindos do Neon Auth devem ser convertidos para o formato daqui. `readConfig` hoje desliga tudo
-quando existe `DATABASE_URL`.
+**API real (2a, feito):** `neon-store.js` e `neon-auth.js` implementam a mesma interface do store em memória e do
+stub; `instance.js` escolhe pelo ambiente. Retenção: cron diário da Vercel em `/api/cron/purge` (`CRON_SECRET`,
+role `app_maint`), que chama `app.purge_stale()`.
+
+**Conferir na Fase 0:** a lista completa, com o que fazer se falhar, está em `docs/fase0.md`.
 
 **Conferir na Vercel (Fase 0, ainda não verificado):**
 - funções `export default { fetch }` em projeto sem framework, com `api/package.json` como `"type":"module"`;

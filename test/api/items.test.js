@@ -90,8 +90,8 @@ test('cota de itens e de tamanho', async () => {
   const { token, user } = await login();
   const item = await newItem(token);
   // Simula pedaços grandes já gravados, sem trafegar 20 MB no teste
-  await store.putChunk(user.id, item.id, 5, { body: {}, bytes: 20 * 1024 * 1024, lines: 0 });
-  const full = await call('PUT', `/api/items/${item.id}/chunks/0`, { token, body: {} });
+  for (let seq = 5; seq < 45; seq++) await store.putChunk(user.id, item.id, seq, { body: {}, bytes: 512_000, lines: 0 });
+  const full = await call('PUT', `/api/items/${item.id}/chunks/0`, { token, raw: JSON.stringify({ x: 'a'.repeat(500_000) }) });
   assert.equal(full.body.error.code, 'item_too_large');
 
   for (let i = 1; i < 200; i++) await store.insertItem(user.id, { id: 'i' + i, clientId: 'x' + i });
