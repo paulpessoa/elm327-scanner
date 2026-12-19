@@ -2,10 +2,10 @@
 
 # ELM327 Scanner
 
-An OBD-II scanner that runs in the browser and talks to ELM327 adapters over **Web Bluetooth** (BLE) or **Web Serial** (classic Bluetooth / USB). No build step, no account, no server: everything stays on the device.
+An OBD-II scanner that runs in the browser and talks to ELM327 adapters over **Web Bluetooth** (BLE) or **Web Serial** (classic Bluetooth / USB). No build step and no account needed: everything stays on the device. An optional account can send logs, trips and reports to a cloud store. That part is in the code, but it is not live yet.
 
 [![Open the app](https://img.shields.io/badge/Open%20the%20app-live-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![tests](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml)
-![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![No dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) ![MIT license](https://img.shields.io/badge/license-MIT-blue)
+![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![No front-end dependencies](https://img.shields.io/badge/front--end%20dependencies-0-brightgreen) ![MIT license](https://img.shields.io/badge/license-MIT-blue)
 
 No adapter? Use **Demo mode** (**Modo demonstração**): a simulated ELM327 wired to a virtual engine.
 
@@ -45,6 +45,7 @@ It is read-only by design. Generic OBD-II is for **reading**; the only write the
 - **Faults**: read (`03`), pending (`07`), permanent (`0A`), clear (`04`), readiness monitors and freeze frame (`02`).
 - **Share / ask an AI**: export the current screen or a full report as JSON, or open ChatGPT, Claude or Gemini with a prepared mechanic prompt.
 - **Backup** (export/import of dashboards, alerts, trip and settings), **offline** and installable as a **PWA**.
+- **Optional account** (not live yet): sign in with a code sent by e-mail to send logs, trips and reports to a cloud store, and to share a link that expires. Without an account the app works as described above. The API and the database are prepared for Vercel and Neon; nothing is deployed yet.
 - **Demo mode**: a fake ELM327 (CAN 11-bit 500k) that answers the same AT and OBD commands, so the whole app runs without a car.
 
 ### Browser support
@@ -61,15 +62,16 @@ Bluetooth requires HTTPS or `localhost` and does not work inside an iframe.
 
 | Layer | Tech | Why |
 |---|---|---|
-| UI | Plain HTML + CSS (`index.html`, `app.css`), Canvas 2D for gauges and charts | No framework or build: clone, serve, done. Canvas keeps 6 widget types fast at dozens of updates per second. |
+| UI | Plain HTML + CSS (`index.html`, `app.css`), Canvas 2D for gauges and charts | No framework or build in the front end: clone, serve, done. Canvas keeps 6 widget types fast at dozens of updates per second. |
 | Logic | Vanilla JavaScript, classic `<script>` files sharing global scope | Zero dependencies; script order in `index.html` defines load order. |
 | Hardware link | Web Bluetooth (GATT notify/write), Web Serial (SPP / USB, 38400 baud) | Talk to cheap ELM327 clones straight from the browser, no native app. |
 | Protocol | ELM327 AT commands + SAE J1979 OBD-II modes `01 02 03 04 07 09 0A` | Generic diagnostics (OBD-II, EOBD, OBDBr), read-only except clearing codes, with protocol auto-detection and per-protocol fallback. |
-| Storage | `localStorage` (config, validated on load), IndexedDB (trip recordings) | Local-first: no server, no account, data never leaves the device unless exported. |
+| Storage | `localStorage` (config, validated on load), IndexedDB (trip recordings) | Local-first: data stays on the device unless the user exports it, or signs in and sends it to the optional account. |
 | Offline / install | Service worker (network-first), Web App Manifest | Opens in a garage with no signal; installable on Android. |
 | Device APIs | Geolocation, DeviceMotion, Wake Lock, Picture-in-Picture, Media Session, Notifications | Distance by GPS, cornering g-force, dashboard use in a car mount. |
 | Security | CSP `script-src 'self'`, `esc()` on every `innerHTML`, `sanitizeCfg()` on imports | Backups are untrusted input; no inline or third-party scripts. |
 | Tests / CI | `node:test` + `node:vm` (no dependencies), GitHub Actions on Node 22 | Unit tests for PID and DTC decoding without changing the browser code. |
+| Optional cloud (not live yet) | Vercel Functions in `api/`, Neon Postgres, Neon Auth (e-mail code) | Only for the optional account. `api/` is the only folder with a `package.json`. |
 
 ## Architecture
 
@@ -107,11 +109,11 @@ python3 -m http.server 8000      # or: npx serve .
 
 ### Environment variables
 
-None. The app has no backend, no API keys and no `.env` file.
+The app needs none. The optional API in `api/` reads its own variables, listed in `.env.example`. Without them the API stays off and the app behaves as before.
 
 ### Build
 
-There is no build step. The repository root is deployed as-is to GitHub Pages (`.nojekyll` is present). When adding a JS file, also add it to `FILES` in `sw.js` and bump `CACHE`.
+The front end has no build step and no dependencies. The repository root is deployed as-is to GitHub Pages (`.nojekyll` is present). Only `api/` has a `package.json` (the Neon driver and `jose`), used by the optional API on Vercel. When adding a JS file, also add it to `FILES` in `sw.js` and bump `CACHE`.
 
 ### Test
 
@@ -119,7 +121,7 @@ There is no build step. The repository root is deployed as-is to GitHub Pages (`
 node --test    # PID and trouble code decoding
 ```
 
-`test/decode.test.js` loads `js/config.js`, `js/engine.js` and `js/core.js` into a `vm` context with a DOM stub and checks mode 01 PID decoding, DTC decoding and response-line parsing. CI runs it on every push to `main` and on pull requests.
+`test/decode.test.js` loads `js/config.js`, `js/engine.js` and `js/core.js` into a `vm` context with a DOM stub and checks mode 01 PID decoding, DTC decoding and response-line parsing. CI runs it on every push to `main` and on pull requests. `node --test` also runs the API tests in `test/api/` and `test/cloud.test.js`, without `npm install`.
 
 ## Project structure
 
@@ -142,7 +144,9 @@ node --test    # PID and trouble code decoding
 │   ├── gps.js, motion.js        # GPS distance, lateral g from the phone
 │   ├── cars.js, maint.js        # vehicles, model catalog and baseline, maintenance
 │   ├── settings.js, demo.js     # consumption settings and backup, ELM327 simulator
-│   └── nav.js, main.js          # bottom bar, connect and share, startup
+│   ├── nav.js, main.js          # bottom bar, connect and share, startup
+│   └── cloud.js, account.js     # optional account: sign-in, send queue, account screens
+├── api/                         # optional account API (Vercel Functions, Neon), see docs/api.md
 ├── test/decode.test.js          # node:test unit tests
 └── docs/                        # screenshots, VISAO.md, architecture, system design and design system
 ```
@@ -151,6 +155,8 @@ node --test    # PID and trouble code decoding
 
 - [docs/architecture.md](docs/architecture.md) - components, user flows, sequence diagram of connect + AT/OBD loop, data model, trade-offs ([PT-BR](docs/architecture.pt-BR.md))
 - [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) - system design, decisions and known limits
+- [docs/api.md](docs/api.md) - HTTP contract of the optional account API (Portuguese)
+- [docs/fase0.md](docs/fase0.md) - steps to provision Neon and Vercel, not run yet (Portuguese)
 - [docs/design-system.md](docs/design-system.md) - color tokens, typography, components, accessibility ([PT-BR](docs/design-system.pt-BR.md))
 - [docs/VISAO.md](docs/VISAO.md) - vision document (Portuguese): the patterns the app uses, current limits, product ideas and what was built
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to run, where to start and code rules (Portuguese, English issues/PRs welcome)
@@ -158,9 +164,10 @@ node --test    # PID and trouble code decoding
 
 ### Security and privacy
 
-- No data leaves the device, except when the user chooses to export or ask an AI. Reports may contain the vehicle VIN.
+- No data leaves the device unless the user exports it, asks an AI, or signs in and sends it to the optional account. Reports may contain the vehicle VIN.
 - Trip recordings (including the GPS track) live in the browser's IndexedDB, outside the backup, and are erased with "Apagar dados deste aparelho".
 - `Content-Security-Policy` with `script-src 'self'`: no inline or third-party script runs.
+- Before the optional account sends anything, GPS and VIN are unchecked by default. The app removes GPS and VIN the user did not allow before queuing them, and the server refuses them as a second check, not as a guarantee.
 - Imported backups are rebuilt field by field (known keys, bounded numbers, short strings); text is always escaped before rendering.
 
 ## Roadmap
@@ -175,7 +182,7 @@ From the "next steps" in [docs/VISAO.md](docs/VISAO.md):
 
 ## Contributing
 
-Contributions are welcome, including during **Hacktoberfest**: code, car profiles, explanatory texts and tests on your own car. There is no build, so clone, run the server above and use **Demo mode**. Start with the [`good first issue`](https://github.com/paulpessoa/elm327-scanner/labels/good%20first%20issue) and [`hacktoberfest`](https://github.com/paulpessoa/elm327-scanner/labels/hacktoberfest) labels, or report how it went on your car with the [My car](https://github.com/paulpessoa/elm327-scanner/issues/new?template=carro.yml) issue template.
+Contributions are welcome, including during **Hacktoberfest**: code, car profiles, explanatory texts and tests on your own car. There is no build, so clone, run the server above and use **Demo mode**. To try the optional account without the cloud, run `node scripts/dev.mjs --stub` (any e-mail, code `000000`). Start with the [`good first issue`](https://github.com/paulpessoa/elm327-scanner/labels/good%20first%20issue) and [`hacktoberfest`](https://github.com/paulpessoa/elm327-scanner/labels/hacktoberfest) labels, or report how it went on your car with the [My car](https://github.com/paulpessoa/elm327-scanner/issues/new?template=carro.yml) issue template.
 
 ## License
 

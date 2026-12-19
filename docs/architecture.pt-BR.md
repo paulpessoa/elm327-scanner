@@ -2,7 +2,7 @@
 
 # Arquitetura
 
-O ELM327 Scanner é uma PWA estática e local-first. Não tem backend, servidor de banco de dados nem login: o navegador conversa direto com o adaptador OBD-II ELM327, guarda uma série temporal curta na memória e salva configuração e gravações de viagem no próprio aparelho. O raciocínio por trás está no [VISAO.md](VISAO.md); este documento traduz isso em diagramas.
+O ELM327 Scanner é uma PWA estática e local-first. O navegador conversa direto com o adaptador OBD-II ELM327, guarda uma série temporal curta na memória e salva configuração e gravações de viagem no próprio aparelho. Uma conta opcional pode enviar logs, viagens e relatórios para uma API (`api/`, Vercel e Neon Postgres). Essa API está no código, mas ainda não foi publicada. O raciocínio por trás está no [VISAO.md](VISAO.md); este documento traduz isso em diagramas.
 
 ## 1. Contexto do sistema e componentes
 
@@ -35,12 +35,14 @@ flowchart TD
   SW --> CACHE[("Cache Storage: elm327-v10")]
 
   HOST["GitHub Pages (hospedagem estática)"] --> UI
+  API["API opcional: api/ na Vercel + Neon (ainda não publicada)"]
+  UI -.->|"conta opcional, só quando o usuário envia"| API
   FONTS["Google Fonts (Chakra Petch)"] --> UI
   CORE -.->|"compartilhar por escolha do usuário: área de transferência, Web Share ou link com a pergunta"| AI["ChatGPT / Claude / Gemini"]
   CONS -->|"Wake Lock, Picture-in-Picture, Media Session, Notificações"| OS["Sistema do celular (tela bloqueada, janela flutuante)"]
 ```
 
-O que **não** existe: servidor de API, banco de dados, login, analytics. O único tráfego de saída é carregar a página e a fonte, e o que o usuário decide compartilhar.
+Sem conta não existe chamada de API, banco de dados, login nem analytics. O único tráfego de saída é carregar a página e a fonte, e o que o usuário decide compartilhar. Com conta, o usuário também pode enviar logs, viagens e relatórios para a API, depois do termo de consentimento.
 
 ### Camadas (do `VISAO.md`)
 

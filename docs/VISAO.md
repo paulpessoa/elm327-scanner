@@ -93,9 +93,9 @@ Metade já existe: `trips.js` conta acelerações e frenagens fortes (`ST.acc`, 
 
 É o primeiro recurso que tira dados do aparelho, e isso muda a natureza do projeto:
 
-- Passa a ter **servidor, conta, custo mensal e LGPD**. Supabase Realtime ou um WebSocket simples (Cloudflare Durable Objects, por exemplo) resolvem.
-- Padrão **outbox**: a amostra vai primeiro para o IndexedDB (2.1) e um enviador sobe o que falta quando houver sinal. A gravação local é a mesma; o envio é só um consumidor a mais.
-- O link da sessão precisa ter um token, expirar e ser compartilhado de propósito pelo usuário.
+- Passa a ter **servidor, conta, custo mensal e LGPD**. Parte disso já existe no código: a conta opcional por código de e-mail, a API em `api/` (Vercel e Neon) e o envio de logs, viagens e relatórios (`js/cloud.js`). Ainda não está no ar. A telemetria ao vivo não foi feita; Supabase Realtime ou um WebSocket simples (Cloudflare Durable Objects, por exemplo) continuam como opções.
+- Padrão **outbox**: a amostra vai primeiro para o IndexedDB (2.1) e um enviador sobe o que falta quando houver sinal. A gravação local é a mesma; o envio é só um consumidor a mais. No envio para a nuvem isso já acontece: a fila fica no IndexedDB (store `outbox`) e `js/cloud.js` sobe o que falta.
+- O link precisa ter um token, expirar e ser compartilhado de propósito pelo usuário. Os links de compartilhamento já fazem isso: token de 32 bytes guardado só como hash, validade de 1, 7 ou 30 dias e revogação.
 
 ### 2.4 Atenção do motorista (câmera)
 
