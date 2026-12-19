@@ -91,7 +91,7 @@ has no `BYPASSRLS` attribute (checked in Phase 0, see below).
    | `QT001` | chunk over 500 KB | 413 |
    | `QT002` | item over 20 MB | 413 |
    | `QT003` | account over 100 MB | 413 |
-   | `QT004` | account already has 200 items | 422 |
+   | `QT004` | account already has 200 items | 413 `item_quota` (the HTTP contract in `docs/api.md` wins) |
    | `QT005` | update tried to move a chunk to another item (bug) | 500 |
    | `23514` | check failed (bad kind, title > 120, VIN format, share > 30 days...) | 422 |
    | `23503` | foreign key (item of another user, account row missing) | 404 / 500 |
@@ -132,6 +132,9 @@ commit;
 ```
 
 ## How it was tested
+
+The API side (`api/_lib/neon-store.js`) is checked against a real Postgres by `test/api/neon-pg.test.js`, connecting
+as `app_rw` and `app_maint`. It is skipped unless `ELM_PG_*` are set; setup in `docs/fase0.md`.
 
 On a throwaway local Postgres 18 cluster (no Docker), with an owner role that has `CREATEROLE` and no
 `BYPASSRLS`, like `neondb_owner`:
