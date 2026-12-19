@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -63,7 +64,7 @@
         <button id="btnPgDel" class="mini danger">Apagar página</button>
         <span class="muted hint">Use ◀ ▶ para reordenar e ⚙ para configurar cada mostrador.</span>
       </div>
-      <p id="dashInfo" class="small muted dinfo" aria-live="polite"></p>
+      <p id="dashInfo" class="small muted dinfo"></p>
       <div id="grid" class="grid"></div>
     </div>
     <p id="dashHint" class="small muted">Toque e segure um mostrador (ou clique duas vezes) para escolher o sensor, o tipo de mostrador, a escala, a cor, o histórico e os alertas.</p>
@@ -115,7 +116,7 @@
     <p id="mOdoInfo" class="small"></p>
     <div id="mList"></div>
     <div class="row">
-      <input id="mNewName" maxlength="40" placeholder="Outro item (ex.: bateria)" style="flex:1 1 160px" aria-label="Nome do novo item">
+      <input id="mNewName" autocomplete="off" maxlength="40" placeholder="Outro item (ex.: bateria)" style="flex:1 1 160px" aria-label="Nome do novo item">
       <button id="btnMNew">Adicionar item</button>
     </div>
     <p class="small muted">Os intervalos mudam de carro para carro: copie do manual ou do plano de revisão. Quem roda muito em trânsito pesado, poeira ou trajetos curtos costuma ter que trocar antes (o manual chama de “uso severo”). Ao registrar um abastecimento, o km do hodômetro também atualiza aqui.</p>
@@ -189,7 +190,7 @@
   </section>
 
   <!-- VISTORIA -->
-  <section id="vistoria" class="tab" role="region" data-parent="ferramentas" data-title="Vistoria de usado">
+  <section id="vistoria" class="tab" role="region" aria-label="Vistoria de usado" data-parent="ferramentas" data-title="Vistoria de usado">
     <p class="small">Para levar na hora de comprar um carro usado. O app confere o que a central do motor guarda: falhas (inclusive as <b>permanentes</b>, que não saem com scanner), sinais de que os códigos foram <b>apagados há pouco</b> para esconder um defeito, bateria, temperatura e mistura.</p>
     <ol class="steps small">
       <li>Peça para ligar o carro <b>frio</b>, se puder: é quando os defeitos aparecem.</li>
@@ -212,7 +213,7 @@
   </section>
 
   <!-- REVER VIAGEM -->
-  <section id="replay" class="tab" role="region" data-parent="viagens" data-title="Rever viagem">
+  <section id="replay" class="tab" role="region" aria-label="Rever viagem" data-parent="viagens" data-title="Rever viagem">
     <p id="rpHead" class="small muted"></p>
     <div id="rpBody" hidden>
       <div class="rpbar">
@@ -224,13 +225,13 @@
         <label>Velocidade <select id="rpSpeed"><option value="1">1× (tempo real)</option><option value="4">4×</option><option value="16" selected>16×</option><option value="60">60×</option></select></label>
         <label>Mostradores da página <select id="rpPage"></select></label>
       </div>
-      <canvas id="rpLine" class="rpline" aria-label="Velocidade e giro ao longo da viagem. Toque para ir até um momento."></canvas>
+      <canvas id="rpLine" class="rpline" role="img" aria-label="Velocidade e giro ao longo da viagem. Toque para ir até um momento."></canvas>
       <p class="small muted rpleg"><span class="c-spd">━ velocidade</span> <span class="muted">━ giro</span> <span class="c-acc">▲ aceleração forte</span> <span class="c-brk">▼ frenagem forte</span> <span class="c-crv">◆ curva forte</span> · toque para ir até o momento</p>
       <div id="rpGrid" class="grid"></div>
       <p id="rpMiss" class="small muted"></p>
       <div id="rpMapBox" hidden>
         <h3>Trajeto pelo GPS</h3>
-        <canvas id="rpMap" class="rpmap" aria-label="Trajeto da viagem colorido pela velocidade"></canvas>
+        <canvas id="rpMap" class="rpmap" role="img" aria-label="Trajeto da viagem colorido pela velocidade"></canvas>
         <p class="small muted">Cor pela velocidade: <span class="c-spd">azul devagar</span>, <span class="c-acc">amarelo</span>, <span class="c-brk">vermelho a 120 km/h ou mais</span>. O ponto verde é a saída. Sem mapa de fundo: o app não baixa nada da internet.</p>
       </div>
       <h3>Momentos marcados</h3>
@@ -244,7 +245,7 @@
   </section>
 
   <!-- SONDAS -->
-  <section id="sondas" class="tab" role="region" data-parent="ferramentas" data-title="Sondas lambda">
+  <section id="sondas" class="tab" role="region" aria-label="Sondas lambda" data-parent="ferramentas" data-title="Sondas lambda">
     <p class="small muted">Osciloscópio das sondas lambda antes (pré) e depois (pós) do catalisador. As duas são lidas com prioridade, em toda volta da leitura, para mostrar a oscilação em tempo real.</p>
     <div class="row">
       <button id="btnLam" class="primary" data-conn disabled>▶ Iniciar leitura das sondas</button>
@@ -259,7 +260,7 @@
       <label>Traços <select id="lamLayout"><option value="overlay">Sobrepostos</option><option value="split">Separados</option></select></label>
     </div>
     <div id="lamWrap" class="lamwrap">
-      <canvas id="lamCv" aria-label="Gráfico em tempo real das tensões das sondas lambda pré e pós-catalisador"></canvas>
+      <canvas id="lamCv" role="img" aria-label="Gráfico em tempo real das tensões das sondas lambda pré e pós-catalisador"></canvas>
       <div class="lamfs row">
         <button id="btnLamFull" class="mini">⛶ Tela cheia</button>
         <button id="btnLamPng" class="mini">Salvar imagem</button>
@@ -293,7 +294,7 @@
   </section>
 
   <!-- AO VIVO -->
-  <section id="vivo" class="tab" role="region" data-parent="ferramentas" data-title="Sensores">
+  <section id="vivo" class="tab" role="region" aria-label="Sensores" data-parent="ferramentas" data-title="Sensores">
     <p class="small muted">Lê pelo modo 01 do OBD-II os sensores que a central do motor disponibiliza. “n/s” = o carro não fornece esse dado. As referências valem para motor quente em marcha lenta.</p>
     <div class="row">
       <select id="liveMode" aria-label="Quais sensores ler">
@@ -306,16 +307,16 @@
       <button id="btnRec" data-conn disabled>Gravar CSV</button>
       <button id="btnCsv" disabled>Baixar CSV (0 linhas)</button>
     </div>
-    <p id="liveInfo" class="small muted" aria-live="polite"></p>
+    <p id="liveInfo" class="small muted"></p>
     <div id="tiles" class="tiles"></div>
   </section>
 
   <!-- TENSÃO -->
-  <section id="tensao" class="tab" role="region" data-parent="ferramentas" data-title="Tensão">
-    <div class="gauge" aria-live="polite">
+  <section id="tensao" class="tab" role="region" aria-label="Tensão" data-parent="ferramentas" data-title="Tensão">
+    <div class="gauge">
       <div class="volt"><span id="v">--.-</span><small>V</small></div>
-      <div id="verdict" class="verdict">Conecte o scanner para começar</div>
-      <canvas id="chart" aria-label="Histórico de leituras de tensão"></canvas>
+      <div id="verdict" class="verdict" aria-live="polite">Conecte o scanner para começar</div>
+      <canvas id="chart" role="img" aria-label="Histórico de leituras de tensão"></canvas>
     </div>
     <div class="stats">
       <div><b id="min">--</b><span>mínima</span></div>
@@ -352,7 +353,7 @@
   </section>
 
   <!-- FICHA -->
-  <section id="ficha" class="tab" role="region" data-parent="ferramentas" data-title="Ficha">
+  <section id="ficha" class="tab" role="region" aria-label="Ficha" data-parent="ferramentas" data-title="Ficha">
     <p class="small muted">Consulta o adaptador e o carro e monta a ficha técnica. Para ter os dados do veículo, a chave precisa estar em ON (ou o motor ligado).</p>
     <div class="row">
       <button id="btnFicha" class="primary" data-conn disabled>Gerar ficha completa</button>
@@ -362,21 +363,21 @@
   </section>
 
   <!-- LOG -->
-  <section id="log" class="tab" role="region" data-parent="ferramentas" data-title="Log">
+  <section id="log" class="tab" role="region" aria-label="Log" data-parent="ferramentas" data-title="Log">
     <div class="row">
       <button id="btnLogClr">Limpar log</button>
       <label class="small muted chk"><input type="checkbox" id="logPoll"> Registrar também as leituras contínuas</label>
     </div>
-    <pre id="logOut"></pre>
+    <pre id="logOut" tabindex="0" role="region" aria-label="Conversa com o adaptador"></pre>
     <h3>Comando manual</h3>
     <div class="row">
-      <input id="manCmd" style="flex:1 1 160px" placeholder="ex.: ATDP ou 010C" aria-label="Comando manual" autocapitalize="characters">
+      <input id="manCmd" style="flex:1 1 160px" placeholder="ex.: ATDP ou 010C" autocomplete="off" spellcheck="false" aria-label="Comando manual" autocapitalize="characters">
       <button id="btnMan" data-conn disabled>Enviar</button>
     </div>
   </section>
 
   <!-- REFERÊNCIA -->
-  <section id="ref" class="tab" role="region" data-parent="ferramentas" data-title="Referência">
+  <section id="ref" class="tab" role="region" aria-label="Referência" data-parent="ferramentas" data-title="Referência">
     <h2>Conector OBD-II (SAE J1962, 16 pinos)</h2>
     <p class="small muted">Tomada do carro vista de frente, normalmente embaixo do volante.</p>
     <svg class="pin-svg" viewBox="0 0 380 170" role="img" aria-label="Conector OBD-II de 16 pinos visto de frente">
@@ -395,7 +396,7 @@
 
     <h2>BLE ou Bluetooth clássico?</h2>
     <div class="tw"><table>
-      <tr><th></th><th>BLE (4.0+)</th><th>Clássico (SPP)</th></tr>
+      <tr><td></td><th>BLE (4.0+)</th><th>Clássico (SPP)</th></tr>
       <tr><td>Como reconhecer</td><td>Não pede PIN. Não aparece nas configurações de Bluetooth do celular, só dentro de apps.</td><td>Pareia pelo sistema com PIN <code>1234</code> ou <code>0000</code></td></tr>
       <tr><td>Botão aqui</td><td>Conectar → “Bluetooth BLE”</td><td>Conectar → “Bluetooth clássico ou USB” (parear no sistema antes)</td></tr>
       <tr><td>Chrome Android</td><td>Funciona</td><td>Depende da versão do Chrome</td></tr>
@@ -470,14 +471,14 @@
       <summary>＋ Adicionar veículo</summary>
       <div class="form">
         <label>Modelo<select id="pNewModel"></select></label>
-        <label>Nome<input id="pNewName" maxlength="40" placeholder="ex.: Mobi da Ana"></label>
+        <label>Nome<input id="pNewName" autocomplete="off" maxlength="40" placeholder="ex.: Mobi da Ana"></label>
       </div>
       <div class="row"><button id="btnPNew" class="primary">Adicionar e usar</button></div>
     </details>
 
     <h2 id="pHead">Veículo em uso</h2>
     <div class="form">
-      <label>Nome<input id="pName" maxlength="40"></label>
+      <label>Nome<input id="pName" autocomplete="off" maxlength="40"></label>
       <label>Modelo<select id="pModel"></select></label>
     </div>
     <p id="pMotor" class="small muted"></p>
@@ -643,7 +644,7 @@
     <details>
       <summary>O que funciona em cada aparelho</summary>
       <div class="tw"><table>
-        <tr><th></th><th>Android (Chrome)</th><th>Computador</th><th>iPhone</th></tr>
+        <tr><td></td><th>Android (Chrome)</th><th>Computador</th><th>iPhone</th></tr>
         <tr><td>Manter tela ligada</td><td>Sim</td><td>Sim</td><td>Bluefy: depende</td></tr>
         <tr><td>Janela flutuante</td><td>Sim, por cima de outros apps</td><td>Sim</td><td>Não</td></tr>
         <tr><td>Tela bloqueada (mídia)</td><td>Sim, no player da tela bloqueada</td><td>Aparece no controle de mídia</td><td>Não</td></tr>
@@ -662,7 +663,7 @@
     <p id="bkMsg" class="small muted" aria-live="polite"></p>
     <details>
       <summary>Colar backup</summary>
-      <textarea id="bkText" rows="4" placeholder="Cole aqui o texto do backup" aria-label="Texto do backup"></textarea>
+      <textarea id="bkText" autocomplete="off" spellcheck="false" rows="4" placeholder="Cole aqui o texto do backup" aria-label="Texto do backup"></textarea>
       <div class="row"><button id="btnBkPaste">Importar texto colado</button></div>
     </details>
     <div class="row">
@@ -721,7 +722,7 @@
     <p id="wNote" class="small muted"></p>
     <div class="lbl">Tipo</div>
     <div id="wType" class="seg"></div>
-    <label>Título<input id="wTitle" maxlength="40"></label>
+    <label>Título<input id="wTitle" autocomplete="off" maxlength="40"></label>
     <div class="form">
       <label>Escala mín.<input id="wLo" type="number" step="any" inputmode="decimal"></label>
       <label>Escala máx.<input id="wHi" type="number" step="any" inputmode="decimal"></label>
@@ -755,7 +756,7 @@
 </dialog>
 
 <dialog id="infoDlg" class="sheet" aria-labelledby="infoTitle">
-  <div id="infoBody" class="ibody" aria-live="polite"></div>
+  <div id="infoBody" class="ibody"></div>
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
