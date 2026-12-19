@@ -31,10 +31,11 @@
   const say = (text, bad) => { const el = $('ctMsg'); el.textContent = text; el.classList.toggle('c-bad', !!bad); if (text && open()) el.scrollIntoView({ block: 'nearest' }); };
   // Botão ocupado: não deixa mandar duas vezes e mostra o erro sem perder o que foi digitado
   async function busy(btn, fn, onError = e => say(errText(e), true)){
-    if (btn.disabled) return;
-    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    // aria-disabled e não disabled: desabilitar de verdade tira o foco de quem usa teclado
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    btn.setAttribute('aria-disabled', 'true');
     try { await fn(); } catch (e) { onError(e); }
-    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+    finally { btn.removeAttribute('aria-disabled'); }
   }
 
   /* ---- Estado ---- */
@@ -113,7 +114,7 @@
         '<p class="small muted">' + [KINDS[it.kind] || it.kind, it.carLabel, size(it.bytes)].filter(Boolean).map(x).join(' · ') + '</p>' +
         links.map(h => '<div class="lkrow"><p class="small">Link válido até ' + x(date(h.expiresAt)) + ' · ' +
           (h.hideVin && h.hideGps ? 'VIN e localização escondidos' : !h.hideVin && !h.hideGps ? 'mostra VIN e localização' : h.hideVin ? 'mostra a localização' : 'mostra o VIN') +
-          ' · aberto ' + h.views + (h.views === 1 ? ' vez' : ' vezes') + '</p><button class="mini danger" data-act="revoke" data-id="' + x(h.id) + '" data-k="v' + x(h.id) +
+          (h.views ? ' · aberto ' + h.views + (h.views === 1 ? ' vez' : ' vezes') : ' · ainda não foi aberto') + '</p><button class="mini danger" data-act="revoke" data-id="' + x(h.id) + '" data-k="v' + x(h.id) +
           '" aria-label="Revogar link de ' + x(it.title) + ', válido até ' + x(date(h.expiresAt)) + '">Revogar link</button></div>').join('') +
         '<div class="row">' + (q ? '' : '<button class="mini" data-act="share" data-id="' + x(it.id) + '" data-k="s' + x(it.id) + '" aria-label="Compartilhar ' + x(it.title) + '">Compartilhar</button>') +
         '<button class="mini danger" data-act="del" data-id="' + x(it.id) + '" data-k="x' + x(it.id) + '" aria-label="Apagar envio ' + x(it.title) + '">Apagar envio</button></div></div>';
@@ -173,7 +174,11 @@
     $('lkCopied').textContent = ok ? 'Link copiado.' : 'Não consegui copiar. Selecione o endereço e copie.';
   };
   $('lkClose').onclick = () => $('lkDlg').close();
-  $('lkDlg').addEventListener('close', () => { $('lkUrl').value = ''; });
+  $('lkDlg').addEventListener('close', () => {
+    $('lkUrl').value = '';
+    // A lista foi redesenhada com o link novo: o foco volta para o botão do mesmo envio
+    $('ctItems').querySelector('[data-k="' + CSS.escape('s' + shareId) + '"]')?.focus();
+  });
 
   /* ---- Entrar ---- */
   function codeStep(on){

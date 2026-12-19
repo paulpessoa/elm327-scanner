@@ -365,10 +365,12 @@ select.wide{width:100%;margin:6px 0}
 .lkrow{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
 .lkrow p{margin:0;overflow-wrap:anywhere}
 .lkrow button{flex:0 0 auto}
-#conta .mitem p{margin:6px 0}
+#conta .mitem p{margin:6px 0;overflow-wrap:anywhere}
+#share p,#share td{overflow-wrap:anywhere}
 #conta button.mini,.run button.mini{min-height:44px}
 #lkTitle{overflow-wrap:anywhere}
 .filebtn input:disabled+span{opacity:.4}
+button[aria-disabled="true"]{opacity:.4;cursor:progress}
 /* ---- Página do link e política de privacidade ---- */
 .doc{padding-bottom:0}
 .doc a{color:var(--blue)}

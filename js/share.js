@@ -36,7 +36,7 @@ const shareView = (() => {
       const s = stats.get(k) || { n: 0, min: n, max: n, sum: 0 };
       s.n++; s.sum += n; s.min = Math.min(s.min, n); s.max = Math.max(s.max, n); stats.set(k, s);
     }
-    const num = n => esc(+n.toFixed(2));
+    const num = n => esc(n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
     return '<p>Duração: ' + (t1 > t0 ? Math.round((t1 - t0) / 60000) : 0) + ' min · ' + events + ' evento(s) de direção · ' +
       (gps ? gps + ' pontos de GPS (no arquivo JSON)' : 'sem trajeto de GPS') + '</p>' +
       '<div class="tw"><table><tr><th>Sensor</th><th>mín.</th><th>média</th><th>máx.</th><th>leituras</th></tr>' +
