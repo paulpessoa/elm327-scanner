@@ -92,7 +92,7 @@ Regras de uso:
 | apagar.explica | Apagamos da nuvem seus envios, seus links, seu consentimento e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui. |
 | apagar.botao | Apagar conta e dados |
 | apagar.cancelar | Manter minha conta |
-| apagar.feito | Conta e dados apagados da nuvem. Os arquivos deste aparelho continuam aqui. |
+| apagar.feito | Seus dados foram apagados da nuvem e você saiu da conta. Os arquivos deste aparelho continuam aqui. |
 | local.exportar (2b) | Exportar gravações |
 | local.importar (2b) | Importar gravações |
 | local.mudou_endereco (3) | Este endereço não guarda sua conta nem seus envios. Eles ficam no endereço principal: {endereço}. Para levar suas gravações daqui, use Exportar gravações. |

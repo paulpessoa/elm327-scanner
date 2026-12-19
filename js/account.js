@@ -274,7 +274,7 @@
     try {
       await cloud.deleteAccount('APAGAR');
       $('ctKeep').click();
-      say('Conta e dados apagados da nuvem. Os arquivos deste aparelho continuam aqui.');
+      say('Seus dados foram apagados da nuvem e você saiu da conta. Os arquivos deste aparelho continuam aqui.');
       $('ctEmail').focus();
     } catch (err) { leaving = false; $('ctDel').disabled = false; say(errText(err), true); }
   };
