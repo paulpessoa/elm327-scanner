@@ -503,10 +503,27 @@ test('carLabel cortado em 60 não parte emoji, com e sem toWellFormed', async ()
   for (const old of [false, true]){
     const app = await signedIn();
     if (old) app.run('delete String.prototype.toWellFormed');
-    app.run("profName = () => 'a'.repeat(59) + '🚗'; log('oi')");
+    app.run("profOf().name = 'a'.repeat(59) + '🚗'; log('oi')");
     await app.cloud.sendLog();
     await settle(app);
     const [item] = await itemsOn(app);
     assert.equal(item.carLabel, 'a'.repeat(59) + '\uFFFD', 'sem toWellFormed: ' + old);
   }
+});
+
+test('banco travado por outra aba: aviso visível, some ao liberar e volta se a aba ficar antiga', async () => {
+  const app = await boot({ noApi: true });
+  const notice = {}, req = {}, db = { close(){} };
+  app.ctx.document = { getElementById: id => id === 'dbNotice' ? notice : stub() };
+  app.ctx.indexedDB = { open: () => req };
+  app.run('recDb = null');
+  const opened = app.run('recOpen()');
+  req.onblocked();
+  assert.match(notice.textContent, /Feche as outras abas/);
+  req.result = db;
+  req.onsuccess();
+  await opened;
+  assert.equal(notice.textContent, '');
+  db.onversionchange();
+  assert.match(notice.textContent, /Recarregue esta página/);
 });
