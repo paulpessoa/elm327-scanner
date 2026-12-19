@@ -14,6 +14,7 @@ export function createMemoryStore() {
   const mine = userId => [...items.values()].filter(e => e.userId === userId);
 
   return {
+    kind: 'memory',
     async getConsent(userId) { return consents.get(userId) ?? null; },
     async putConsent(userId, consent) { consents.set(userId, consent); },
 

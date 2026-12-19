@@ -20,6 +20,7 @@ export function createStubAuth({ now = Date.now } = {}) {
   }
 
   return {
+    kind: 'stub',
     sendOtp(email) {
       const last = otps.get(email);
       const wait = last ? last.sentAt + LIMITS.otpCooldownS * 1000 - now() : 0;

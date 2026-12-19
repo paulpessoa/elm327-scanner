@@ -45,3 +45,12 @@ test('stub ligado no localhost e no vercel dev', async () => {
     assert.equal(res.headers.get('cache-control'), 'no-store');
   }
 });
+
+test('o que foi injetado tem de ser o modo que o ambiente permite', async () => {
+  for (const deps of [{ auth: { kind: 'neon' } }, { store: { kind: 'neon' } }]) {
+    const { call } = setup({ AUTH_MODE: 'stub' }, deps);
+    assert.deepEqual((await call('GET', '/api/health')).body, { ok: false, auth: 'off', store: 'none' });
+    const res = await call('POST', '/api/auth/email-otp/send-verification-otp', { body: { email: 'a@b.co', type: 'sign-in' } });
+    assert.equal(res.status, 503);
+  }
+});

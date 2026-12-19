@@ -259,13 +259,14 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
         : url.pathname.replace(/^\/api\//, '');
       const host = req.headers.get('host') || url.host;
       const config = readConfig(env, host);
+      // O ambiente pedir um modo não basta: o que foi injetado tem de ser esse modo
+      const ready = config.auth !== 'off' && config.auth === auth.kind && config.store === store.kind;
 
       if (path === 'health') {
         if (req.method !== 'GET') throw notAllowed('GET');
-        const ok = config.auth !== 'off';
-        return json(ok ? 200 : 503, { ok, auth: config.auth, store: config.store });
+        return json(ready ? 200 : 503, { ok: ready, auth: ready ? auth.kind : 'off', store: ready ? store.kind : 'none' });
       }
-      if (config.auth === 'off') throw new ApiError(503, 'auth_unavailable', 'A nuvem não está disponível aqui.');
+      if (!ready) throw new ApiError(503, 'auth_unavailable', 'A nuvem não está disponível aqui.');
 
       for (const [pattern, methods] of routes) {
         const match = pattern.exec(path);

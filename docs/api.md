@@ -128,8 +128,9 @@ Um JWT já emitido segue válido até vencer (15 min), mas os dados já não exi
 Outros erros: `400 invalid_request`/`invalid_json`/`confirm_required`, `401 unauthorized`, `403 forbidden_origin`,
 `404 not_found`, `405 method_not_allowed`, `415 unsupported_media_type`, `500 internal_error`.
 
-Para o cliente: `413` e `422` são definitivos (marcar erro, não repetir); `401` renovar o token; `429`, `5xx` e falha de
-rede, tentar de novo com recuo.
+Para o cliente: `400`, `413` e `422` são definitivos (marcar erro, não repetir); `401` renovar o token; `403 consent_required`
+para a fila e mostra o termo; `404` ao enviar para um item apagado descarta a entrada; `503 auth_unavailable` esconde a
+nuvem e para de enviar; `429`, outros `5xx` e falha de rede, tentar de novo com recuo.
 
 ## Notas para as próximas fases
 
@@ -146,4 +147,5 @@ quando existe `DATABASE_URL`.
 - o que chega em `request.url` depois do rewrite (o roteador aceita o caminho original e `/api/router?path=`);
 - quem preenche `x-real-ip` (o limite por IP confia nele);
 - instalação de dependências a partir de `api/package.json`;
-- teto do corpo das Functions.
+- teto do corpo das Functions;
+- se o deploy pela CLI deixa `.env*` de fora (`outputDirectory: "."` serve a raiz); se não, criar `.vercelignore`.
