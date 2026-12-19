@@ -113,7 +113,7 @@ O app não precisa de nenhuma. A API opcional em `api/` lê as próprias variáv
 
 ### Build
 
-O front não tem build nem dependências. A raiz do repositório vai do jeito que está para o GitHub Pages (tem `.nojekyll`). Só `api/` tem `package.json` (o driver do Neon e o `jose`), usado pela API opcional na Vercel. Ao adicionar um arquivo JS, inclua também na lista `FILES` do `sw.js` e aumente o número em `CACHE`.
+O front não tem build nem dependências. A raiz do repositório vai do jeito que está para o GitHub Pages (tem `.nojekyll`). Só `api/` tem `package.json` (o driver do Neon e o `jose`), usado pela API opcional na Vercel. Ao adicionar um arquivo JS, inclua também na lista `FILES` do `sw.js` (sem `?v`). Toda mudança publicada em arquivo do app (HTML, CSS ou JS) aumenta juntos o `CACHE` do `sw.js` e o `?v=` do CSS e dos scripts em `index.html`, `share.html` e `privacidade.html`: os dois têm sempre o mesmo número, e o `test/pages.test.js` confere. Sem o `?v`, quem já usa o app pode receber o HTML novo com CSS e JS antigos do cache do navegador.
 
 ### Testes
 

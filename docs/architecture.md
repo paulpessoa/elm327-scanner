@@ -32,7 +32,7 @@ flowchart TD
 
   CFG --> LS[("localStorage: elm327.cfg.v1, connLast")]
   REC --> IDB[("IndexedDB: elm327-rec (trips, chunks)")]
-  SW --> CACHE[("Cache Storage: elm327-v10")]
+  SW --> CACHE[("Cache Storage: elm327-vN, same N as ?v=N")]
 
   HOST["GitHub Pages (static hosting)"] --> UI
   API["Optional API: api/ on Vercel + Neon (not deployed yet)"]
@@ -42,7 +42,7 @@ flowchart TD
   CONS -->|"Wake Lock, Picture-in-Picture, Media Session, Notifications"| OS["Phone OS surfaces (lock screen, floating window)"]
 ```
 
-Without an account there is no API call, database, login or analytics. The only outbound traffic is loading the page and font, and whatever the user explicitly shares. With an account, the user can also send logs, trips and reports to the API, after the consent step.
+Without an account no data is sent and there is no login or analytics. On GitHub Pages the only outbound traffic is loading the page and font, and whatever the user explicitly shares. Where the API is served (Vercel or `scripts/dev.mjs`), the app also asks `/api/health` at startup (and `/api/auth/get-session` if the API is on) to know whether the account can be offered; these calls carry no logs, trips or reports. With an account, the user can also send logs, trips and reports to the API, after the consent step.
 
 ### Layers (from `VISAO.md`)
 

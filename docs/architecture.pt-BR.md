@@ -32,7 +32,7 @@ flowchart TD
 
   CFG --> LS[("localStorage: elm327.cfg.v1, connLast")]
   REC --> IDB[("IndexedDB: elm327-rec (trips, chunks)")]
-  SW --> CACHE[("Cache Storage: elm327-v10")]
+  SW --> CACHE[("Cache Storage: elm327-vN, same N as ?v=N")]
 
   HOST["GitHub Pages (hospedagem estática)"] --> UI
   API["API opcional: api/ na Vercel + Neon (ainda não publicada)"]
@@ -42,7 +42,7 @@ flowchart TD
   CONS -->|"Wake Lock, Picture-in-Picture, Media Session, Notificações"| OS["Sistema do celular (tela bloqueada, janela flutuante)"]
 ```
 
-Sem conta não existe chamada de API, banco de dados, login nem analytics. O único tráfego de saída é carregar a página e a fonte, e o que o usuário decide compartilhar. Com conta, o usuário também pode enviar logs, viagens e relatórios para a API, depois do termo de consentimento.
+Sem conta nenhum dado é enviado e não existe login nem analytics. No GitHub Pages o único tráfego de saída é carregar a página e a fonte, e o que o usuário decide compartilhar. Onde a API é servida (Vercel ou `scripts/dev.mjs`), o app também consulta `/api/health` ao abrir (e `/api/auth/get-session` se a API estiver ligada), para saber se pode oferecer a conta; essas chamadas não levam logs, viagens nem relatórios. Com conta, o usuário também pode enviar logs, viagens e relatórios para a API, depois do termo de consentimento.
 
 ### Camadas (do `VISAO.md`)
 

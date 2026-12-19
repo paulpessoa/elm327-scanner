@@ -113,7 +113,7 @@ The app needs none. The optional API in `api/` reads its own variables, listed i
 
 ### Build
 
-The front end has no build step and no dependencies. The repository root is deployed as-is to GitHub Pages (`.nojekyll` is present). Only `api/` has a `package.json` (the Neon driver and `jose`), used by the optional API on Vercel. When adding a JS file, also add it to `FILES` in `sw.js` and bump `CACHE`.
+The front end has no build step and no dependencies. The repository root is deployed as-is to GitHub Pages (`.nojekyll` is present). Only `api/` has a `package.json` (the Neon driver and `jose`), used by the optional API on Vercel. When adding a JS file, also add it to `FILES` in `sw.js` (without `?v`). Every published change to an app file (HTML, CSS or JS) bumps `CACHE` in `sw.js` and the `?v=` on the CSS and scripts of `index.html`, `share.html` and `privacidade.html` together: they always carry the same number, and `test/pages.test.js` checks it. Without `?v`, returning users can get the new HTML with old CSS and JS from the browser cache.
 
 ### Test
 
