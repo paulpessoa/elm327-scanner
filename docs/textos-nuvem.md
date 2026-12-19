@@ -89,7 +89,7 @@ Regras de uso:
 | baixar.explica | Você recebe um arquivo com tudo que guardamos sobre a sua conta: envios, consentimentos e links. |
 | baixar.botao | Baixar arquivo |
 | apagar.titulo | Apagar minha conta e meus dados |
-| apagar.explica | Apagamos da nuvem seus envios, seus links e sua conta de login. Isso não pode ser desfeito. As gravações deste aparelho continuam aqui. |
+| apagar.explica | Apagamos da nuvem seus envios, seus links, seu consentimento e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui. |
 | apagar.botao | Apagar conta e dados |
 | apagar.cancelar | Manter minha conta |
 | apagar.feito | Conta e dados apagados da nuvem. Os arquivos deste aparelho continuam aqui. |
