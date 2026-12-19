@@ -10,6 +10,11 @@ const REC_GAP = { fast: 100, calc: 500, same: 2000 };   // ms entre amostras da 
 
 /* ---- Banco ---- */
 let recDb = null;
+// Aviso visível (o Log ninguém abre); elemento próprio para não disputar o #banner do envCheck
+function recNotice(msg){
+  $('dbNotice').textContent = msg;
+  if (msg) log('⚠ ' + msg);
+}
 function recOpen(){
   if (!recDb){
     recDb = new Promise((res, rej) => {
@@ -21,10 +26,14 @@ function recOpen(){
         if (!has('chunks')) db.createObjectStore('chunks', { keyPath: ['trip', 'seq'] });
         if (!has('outbox')) db.createObjectStore('outbox', { keyPath: ['owner', 'clientId', 'seq'] });   // fila da nuvem (cloud.js)
       };
-      r.onblocked = () => log('⚠ Feche as outras abas do app para atualizar as gravações.');
+      r.onblocked = () => recNotice('Feche as outras abas ou janelas do app para liberar as gravações desta versão.');
       r.onsuccess = () => {
+        recNotice('');
         // Uma versão mais nova em outra aba não pode ficar travada por esta conexão
-        r.result.onversionchange = () => { r.result.close(); recDb = null; };
+        r.result.onversionchange = () => {
+          r.result.close(); recDb = null;
+          recNotice('O app foi atualizado em outra aba. Recarregue esta página para continuar gravando.');
+        };
         res(r.result);
       };
       r.onerror = () => rej(r.error);
