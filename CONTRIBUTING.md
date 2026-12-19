@@ -35,7 +35,7 @@ Pontos importantes antes de mexer:
 - **O ELM327 processa um comando por vez.** Dois fluxos de comandos ao mesmo tempo (por exemplo, duas detecções de protocolo) funcionam no modo demonstração, que responde em ~50 ms, mas quebram no carro, onde a busca do protocolo leva segundos. Se a sua mudança manda comandos, pense no que acontece se o carro demorar.
 - **`js/config.js`** valida tudo que vem do armazenamento ou de um backup. Campo novo na configuração precisa ser incluído em `defaultCfg()` e em `sanitizeCfg()`.
 - **Segurança:** a página tem CSP com `script-src 'self'`. Nada de script inline, `eval` ou bibliotecas de CDN. Todo texto que vem do usuário passa por `esc()` antes de ir para `innerHTML`.
-- **Service worker:** se você adicionar um arquivo novo, inclua na lista `FILES` do `sw.js` e aumente o número em `CACHE`.
+- **Service worker:** se você adicionar um arquivo novo, inclua na lista `FILES` do `sw.js`. A cada mudança publicada em arquivo do app (HTML, CSS ou JS), aumente o número em `CACHE` e, junto, o `?v=` do CSS e dos scripts em `index.html`, `share.html` e `privacidade.html`: os dois têm sempre o mesmo número (o `test/pages.test.js` cobra isso). Sem o `?v`, quem já usa o app pode receber o HTML novo com CSS e JS antigos do cache do navegador. Em `FILES` os nomes ficam sem `?v`.
 
 ## Estilo
 
