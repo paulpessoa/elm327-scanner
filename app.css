@@ -3,7 +3,7 @@
   --text:#e9e6de; --muted:#93a1b1;
   --lcd:#ffb000; --ok:#4cc38a; --warn:#f0b429; --bad:#ef5350; --blue:#5aa9e6; --gray:#7d8b99;
   --bad-text:#ff7572;   /* vermelho só para texto: o --bad não chega a 4,5:1 sobre os painéis */
-  --bnav:62px; --top:68px;
+  --bnav:62px; --top:76px;
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
