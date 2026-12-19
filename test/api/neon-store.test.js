@@ -69,7 +69,7 @@ test('SQLSTATE vira o erro da API, sem a mensagem do banco', async () => {
   const cases = [
     ['QT001', 413, 'payload_too_large'], ['QT002', 413, 'item_too_large'], ['QT003', 413, 'account_quota'],
     ['QT004', 413, 'item_quota'], ['23503', 404, 'not_found'], ['42501', 404, 'not_found'], ['22P02', 404, 'not_found'],
-    ['23514', 422, 'invalid_request'],
+    ['23514', 422, 'invalid_request'], ['22P05', 422, 'invalid_request'], ['22021', 422, 'invalid_request'],
   ];
   for (const [code, status, api] of cases) {
     const dbError = Object.assign(new Error('falhou: VIN 9BWZZZ377VT004251'), { code });

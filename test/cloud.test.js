@@ -476,3 +476,19 @@ test('service worker: /api/ fora do cache e FILES só com arquivos que existem',
   assert.ok(files.includes('js/cloud.js') && files.includes('js/share.js'));
   for (const f of files) assert.ok(fs.existsSync(path.join(root, f === './' ? '.' : f)), f);
 });
+
+test('relatório medido como o banco mede e NUL do adaptador não trava a fila', async () => {
+  const app = await signedIn();
+  // ~360 KB compactos, mais de 512.000 no texto do jsonb: recusado já no aparelho, não depois na fila
+  app.run("EXPORTS.denso = ['Denso', () => ({ v: Array.from({ length: 180000 }, (_, i) => i % 10) })]");
+  await assert.rejects(app.cloud.sendReport('denso'), e => e.code === 'payload_too_large');
+  assert.equal(outboxRows(app).length, 0);
+
+  app.run("log('← 41 0C\\u000000'); log('ok')");
+  await app.cloud.sendLog();
+  await settle(app);
+  assert.equal(outboxRows(app).length, 0);
+  const [item] = await itemsOn(app);
+  const [body] = await bodies(app, item.id);
+  assert.ok(body.linhas.every(l => !l.includes('\0')));
+});

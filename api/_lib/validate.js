@@ -4,7 +4,7 @@ export const bad = (message, code = 'invalid_request') => new ApiError(400, code
 
 export function text(value, field, max, { optional = false } = {}) {
   if (optional && (value === undefined || value === null || value === '')) return null;
-  if (typeof value !== 'string' || !value.trim() || value.length > max) throw bad(`Campo "${field}" inválido.`);
+  if (typeof value !== 'string' || !value.trim() || value.length > max || value.includes('\0')) throw bad(`Campo "${field}" inválido.`);
   return value.trim();
 }
 

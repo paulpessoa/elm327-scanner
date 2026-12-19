@@ -36,7 +36,7 @@ const cloud = (() => {
   const OUT_KEY = KEY + '.out';               // saiu sem rede: falta encerrar a sessão no servidor
   const VERSION = 1;                          // versão do termo
   const BATCH = 400000;                       // bytes por envio (o servidor aceita 512 000)
-  const MAX_REPORT = 500000;
+  const MAX_REPORT = 500000;                  // medido como o banco mede (jsonbSize), não no JSON compacto
   const MAX_ITEM = 20 * 1024 * 1024;
   const MAX_CHUNKS = 2000;
   const LOG_LINES = 2000;
@@ -129,8 +129,11 @@ const cloud = (() => {
   const knownVins = () => [ficha?.veiculo?.['Chassi (VIN)'], typeof insp !== 'undefined' ? insp.data?.chassi : null]
     .filter(v => typeof v === 'string' && VIN_RE.test(v));
   const vinValue = v => v !== null && v !== '' && !(typeof v === 'string' && /^não informado/i.test(v));
+  // O Postgres recusa o caractere NUL (adaptadores clones às vezes mandam 0x00): sai sempre, com ou sem termo
+  const noNul = s => s.includes('\0') ? s.replace(/\0/g, '') : s;
   function scrub(value, consent, vins = knownVins()){
     if (typeof value === 'string'){
+      value = noNul(value);
       if (!consent.gps && value === 'g:pos') return null;
       if (consent.vin) return value;
       if (VIN_REPLY.test(value)) return '[resposta com VIN oculta]';
@@ -141,7 +144,7 @@ const cloud = (() => {
     if (value === null || typeof value !== 'object') return value;
     return Object.fromEntries(Object.entries(value)
       .filter(([k]) => consent.gps || !(GPS_KEY.test(k) || k === 'g:pos'))
-      .map(([k, v]) => [k, !consent.vin && VIN_KEY.test(k) && vinValue(v) ? null : scrub(v, consent, vins)]));
+      .map(([k, v]) => [noNul(k), !consent.vin && VIN_KEY.test(k) && vinValue(v) ? null : scrub(v, consent, vins)]));
   }
   function scrubMeta(meta, consent){
     const m = { ...meta, title: scrub(meta.title, consent) };
@@ -174,6 +177,19 @@ const cloud = (() => {
   };
 
   const size = v => enc.encode(JSON.stringify(v)).length;
+  // Bytes como o banco conta (octet_length do texto do jsonb, que põe espaço depois de cada , e : fora das
+  // strings). Um relatório de 500 KB compacto pode passar de 512 000 lá. Mesma conta de jsonbTextBytes na api.
+  function jsonbSize(v){
+    const text = JSON.stringify(v);
+    let extra = 0, inString = false;
+    for (let i = 0; i < text.length; i++){
+      const c = text.charCodeAt(i);
+      if (inString){ if (c === 92) i++; else if (c === 34) inString = false; }
+      else if (c === 34) inString = true;
+      else if (c === 44 || c === 58) extra++;
+    }
+    return enc.encode(text).length + extra;
+  }
   // Junta pedaços pequenos até BATCH bytes. Mede antes de retirar GPS/VIN: assim o número (seq) de
   // cada envio não muda se o termo mudar, e reenviar substitui em vez de duplicar.
   function batches(list){
@@ -201,7 +217,7 @@ const cloud = (() => {
     let total = 0;
     const entries = bodies.map((raw, seq) => {
       const body = scrub(raw, consent);
-      total += size(body);
+      total += jsonbSize(body);
       return { owner, clientId, seq, createdAt, meta: scrubMeta(meta, consent), body, itemId: null, tries: 0, nextAt: 0, error: null };
     });
     if (total > MAX_ITEM || entries.length > MAX_CHUNKS) throw fail(413, 'item_too_large', 'Este envio passou do tamanho máximo (20 MB).');
@@ -235,7 +251,7 @@ const cloud = (() => {
     if (key === 'log') return sendLog();
     if (!Object.hasOwn(EXPORTS, key)) throw fail(400, 'invalid_request', 'Relatório desconhecido.');
     const report = JSON.parse(JSON.stringify(pack(key))), now = Date.now();
-    if (size(report) > MAX_REPORT) throw fail(413, 'payload_too_large', 'Relatório grande demais para a nuvem. Envie uma tela por vez ou baixe o JSON.');
+    if (jsonbSize(scrub(report, st.consent)) > MAX_REPORT) throw fail(413, 'payload_too_large', 'Relatório grande demais para a nuvem. Envie uma tela por vez ou baixe o JSON.');
     return enqueue('report:' + key + ':' + now, { kind: 'report', title: (EXPORTS[key][0] + ' · ' + stamp(now)).slice(0, 120),
       carLabel: carName(), vin: currentVin(), startedAt: new Date(now).toISOString() }, [report]);
   }

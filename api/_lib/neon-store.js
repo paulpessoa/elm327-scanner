@@ -21,11 +21,14 @@ const SQLSTATE = {
   '22P02': notFound, // id em formato inválido (os formatos já são conferidos antes)
   23514: () => new ApiError(422, 'invalid_request', 'Dados recusados.'),
 };
+const dataRefused = () => new ApiError(422, 'invalid_request', 'Dados recusados.');
 
 export function mapDbError(e) {
   if (e instanceof ApiError) return e;
   const make = SQLSTATE[e?.code];
-  return make ? make() : e;
+  if (make) return make();
+  // Classe 22 (dado inválido: \u0000 no jsonb é 22P05, NUL em text é 22021): definitivo, não 500 (que o cliente repete)
+  return typeof e?.code === 'string' && e.code.startsWith('22') ? dataRefused() : e;
 }
 
 const iso = v => (v === null || v === undefined ? null : new Date(v).toISOString());

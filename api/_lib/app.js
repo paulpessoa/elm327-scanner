@@ -3,7 +3,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readConfig, isDeployed } from './config.js';
 import { ApiError, assertSameOrigin, errorResponse, json, readJson } from './http.js';
-import { CONSENT_VERSION, LIMITS } from './limits.js';
+import { CONSENT_VERSION, LIMITS, hasNul, jsonbTextBytes } from './limits.js';
 import { containsGps, containsVin, scrub } from './privacy.js';
 import { createMemoryStore } from './store.js';
 import { createStubAuth } from './stub-auth.js';
@@ -166,7 +166,9 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     const seq = Number(seqText);
     if (seq > LIMITS.maxSeq) throw bad('Número do pedaço inválido.');
     const item = await ownItem(user.id, id);
-    const { value, bytes } = await readJson(ctx.req, LIMITS.chunkBytes);
+    const { value } = await readJson(ctx.req, LIMITS.chunkBytes);
+    // O Postgres recusa NUL no jsonb: sem isto vira 500 e o cliente repetiria para sempre
+    if (hasNul(value)) throw new ApiError(422, 'invalid_request', 'Dados recusados (caractere nulo).');
     if (!consent.gps && containsGps(value)) throw new ApiError(422, 'gps_not_allowed', 'GPS sem consentimento.');
     if (!consent.vin && containsVin(value)) throw new ApiError(422, 'vin_not_allowed', 'VIN sem consentimento.');
 
@@ -176,6 +178,8 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
       const others = (await store.listChunks(user.id, id)).filter(c => c.seq !== seq);
       if (others.reduce((a, c) => a + c.lines, lines) > LIMITS.logLines) throw new ApiError(413, 'log_too_long', 'Log com linhas demais.');
     }
+    // Conta como o banco conta (texto do jsonb), para o store em memória recusar o mesmo que a produção
+    const bytes = jsonbTextBytes(JSON.stringify(value));
     const stored = await store.putChunk(user.id, id, seq, { body: value, bytes, lines });
     return json(200, { seq, bytes: stored });
   }

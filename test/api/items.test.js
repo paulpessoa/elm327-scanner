@@ -120,3 +120,25 @@ test('rota e método desconhecidos, e caminho vindo do rewrite', async () => {
   assert.equal((await call('GET', '/api/router?path=items', { token })).status, 200);
   assert.equal((await call('GET', '/api/router?path=account/export', { token })).status, 200);
 });
+
+test('pedaço conta bytes como o jsonb do Postgres e NUL é recusado sem virar 500', async () => {
+  const { jsonbTextBytes } = await import('../../api/_lib/limits.js');
+  // jsonb::text põe espaço depois de , e : fora das strings
+  assert.equal(jsonbTextBytes(JSON.stringify({ a: [1, 2, 3], 'b,c': 'x:y' })), JSON.stringify({ a: [1, 2, 3], 'b,c': 'x:y' }).length + 5);
+  assert.equal(jsonbTextBytes(JSON.stringify({ s: 'a\\"b,' })), JSON.stringify({ s: 'a\\"b,' }).length + 1);
+
+  const { call, login, newItem } = setup();
+  const { token } = await login();
+  const item = await newItem(token, { kind: 'report' });
+  const url = `/api/items/${item.id}/chunks/0`;
+  // ~360 KB compactos, mas passa de 512.000 no jsonb: a produção recusa, o stub também
+  const dense = { v: Array.from({ length: 180_000 }, (_, i) => i % 10) };
+  assert.ok(JSON.stringify(dense).length < 512_000);
+  const res = await call('PUT', url, { token, body: dense });
+  assert.deepEqual([res.status, res.body.error.code], [413, 'payload_too_large']);
+
+  const nul = await call('PUT', url, { token, body: { linhas: ['← 41 0C\u000000'] } });
+  assert.deepEqual([nul.status, nul.body.error.code], [422, 'invalid_request']);
+  const title = await call('POST', '/api/items', { token, body: { clientId: 'n1', kind: 'log', title: 'a\u0000b' } });
+  assert.equal(title.status, 400);
+});
