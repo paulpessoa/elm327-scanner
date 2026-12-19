@@ -498,3 +498,15 @@ test('no github.io nem pergunta pela API (sem 404 no console)', async () => {
   assert.equal(app.cloud.state().available, false);
   assert.deepEqual(app.net.calls, []);
 });
+
+test('carLabel cortado em 60 não parte emoji, com e sem toWellFormed', async () => {
+  for (const old of [false, true]){
+    const app = await signedIn();
+    if (old) app.run('delete String.prototype.toWellFormed');
+    app.run("profName = () => 'a'.repeat(59) + '🚗'; log('oi')");
+    await app.cloud.sendLog();
+    await settle(app);
+    const [item] = await itemsOn(app);
+    assert.equal(item.carLabel, 'a'.repeat(59) + '\uFFFD', 'sem toWellFormed: ' + old);
+  }
+});

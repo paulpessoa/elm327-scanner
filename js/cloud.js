@@ -202,7 +202,10 @@ const cloud = (() => {
     if (cur.length) out.push(cur);
     return out;
   }
-  const carName = id => profName(id).slice(0, 60);
+  // O corte em 60 pode partir um emoji ao meio: a metade solta vira U+FFFD (o tamanho não muda)
+  const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+  const wellFormed = s => s.toWellFormed ? s.toWellFormed() : s.replace(LONE, '\uFFFD');
+  const carName = id => wellFormed(profName(id).slice(0, 60));
   const stamp = t => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const currentVin = () => knownVins()[0];
   function needSend(){
