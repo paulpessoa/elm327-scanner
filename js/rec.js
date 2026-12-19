@@ -13,12 +13,20 @@ let recDb = null;
 function recOpen(){
   if (!recDb){
     recDb = new Promise((res, rej) => {
-      const r = indexedDB.open(REC_DB, 1);
+      const r = indexedDB.open(REC_DB, 2);
+      // Cria só o que falta: quem já tem a versão 1 mantém viagens e pedaços
       r.onupgradeneeded = () => {
-        r.result.createObjectStore('trips', { keyPath: 'id' });
-        r.result.createObjectStore('chunks', { keyPath: ['trip', 'seq'] });
+        const db = r.result, has = n => db.objectStoreNames.contains(n);
+        if (!has('trips')) db.createObjectStore('trips', { keyPath: 'id' });
+        if (!has('chunks')) db.createObjectStore('chunks', { keyPath: ['trip', 'seq'] });
+        if (!has('outbox')) db.createObjectStore('outbox', { keyPath: ['owner', 'clientId', 'seq'] });   // fila da nuvem (cloud.js)
       };
-      r.onsuccess = () => res(r.result);
+      r.onblocked = () => log('⚠ Feche as outras abas do app para atualizar as gravações.');
+      r.onsuccess = () => {
+        // Uma versão mais nova em outra aba não pode ficar travada por esta conexão
+        r.result.onversionchange = () => { r.result.close(); recDb = null; };
+        res(r.result);
+      };
       r.onerror = () => rej(r.error);
     });
     recDb.catch(() => { recDb = null; });
@@ -42,10 +50,20 @@ function recDelete(id){
   return recTx(['trips', 'chunks'], 'readwrite', tx => { tx.objectStore('trips').delete(id); tx.objectStore('chunks').delete(chunkRange(id)); })
     .catch(e => log('⚠ Apagar gravação: ' + e.message));
 }
+// Apaga também a fila da nuvem: o que ainda não subiu pode ter o trajeto do GPS
 function recClear(){
   recIds.clear();
-  return recTx(['trips', 'chunks'], 'readwrite', tx => { tx.objectStore('trips').clear(); tx.objectStore('chunks').clear(); })
+  return recTx(['trips', 'chunks', 'outbox'], 'readwrite', tx => { for (const s of ['trips', 'chunks', 'outbox']) tx.objectStore(s).clear(); })
     .catch(() => {});
+}
+// Tira da fila da nuvem uma gravação que o usuário apagou
+async function recUnqueue(id){
+  try {
+    const all = await recTx(['outbox'], 'readonly', tx => tx.objectStore('outbox').getAll());
+    await recTx(['outbox'], 'readwrite', tx => {
+      for (const e of all) if (e.clientId === 'trip:' + id) tx.objectStore('outbox').delete([e.owner, e.clientId, e.seq]);
+    });
+  } catch (e) { log('⚠ Fila de envio: ' + e.message); }
 }
 // Fica com as gravações das últimas REC_KEEP viagens do histórico; o resto (e viagem curta demais) sai
 async function recPrune(){
@@ -306,6 +324,73 @@ function rpCsv(){
   download('viagem-' + new Date(rp.meta.t0).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv', '﻿' + ['Hora;Sensor;Valor', ...body].join('\n'), 'text/csv');
 }
 
+/* ---- Levar as gravações para outro aparelho ou endereço ---- */
+const REC_FILE_MAX = 60e6, REC_SAMPLES_MAX = 1e6;
+
+async function recExport(){
+  const viagens = [];
+  for (const m of await recMetas()){
+    if (m.id === tripRec.id) continue;
+    const chunks = await recTx(['chunks'], 'readonly', tx => tx.objectStore('chunks').getAll(chunkRange(m.id)));
+    viagens.push({ t0: m.t0, t1: m.t1, car: m.car, sim: m.sim, run: cfg.runs.find(r => r.t0 === m.id) || null, s: chunks.flatMap(c => c.s) });
+  }
+  return { app: 'ELM327 Scanner', tipo: 'gravacoes', versao: 1, geradoEm: new Date().toISOString(), viagens };
+}
+async function recExportFile(){
+  const data = await recExport();
+  download('elm327-gravacoes-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data), 'application/json');
+  return data.viagens.length;
+}
+
+// O arquivo vem de fora: cada amostra é remontada campo a campo; o que não bate é descartado
+function recCleanSample(x, t0){
+  if (!Array.isArray(x) || x.length !== 3) return null;
+  const [t, k, v] = x, num = n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 1e9;
+  if (!num(t - t0) || t - t0 < -60000 || t - t0 > 7 * 86400000 || typeof k !== 'string') return null;
+  if (k === 'g:pos')
+    return Array.isArray(v) && v.length === 3 && v.every(num) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180 ? [t, k, [v[0], v[1], v[2]]] : null;
+  if (/^e:(acc|brk|crv)$/.test(k)) return num(v) || v === null ? [t, k, v] : null;
+  if (!KEY_RE.test(k)) return null;
+  if (num(v) || v === null) return [t, k, v];
+  // Texto vai para o CSV: nada que a planilha leia como fórmula
+  return typeof v === 'string' && !/^\s*([=+@]|-(?![\d.]))/.test(v) ? [t, k, str(v, 60)] : null;
+}
+function recCleanTrip(o){
+  if (!isObj(o) || !Number.isInteger(o.t0) || o.t0 < 1e12 || o.t0 > Date.now() + 86400000 || !Array.isArray(o.s) || o.s.length > REC_SAMPLES_MAX) return null;
+  const s = o.s.map(x => recCleanSample(x, o.t0)).filter(Boolean).sort((a, b) => a[0] - b[0]);
+  if (!s.length) return null;
+  const t1 = Math.max(o.t0, s[s.length - 1][0]), car = typeof o.car === 'string' && /^[a-z0-9]{2,12}$/.test(o.car) ? o.car : '';
+  const run = cleanRun({ ...(isObj(o.run) ? o.run : { t1, car, sim: o.sim === true }), t0: o.t0 });
+  const meta = { id: o.t0, t0: o.t0, t1, car, sim: o.sim === true, n: s.length, keys: [...new Set(s.map(x => x[1]))] };
+  return { meta, run, s, dropped: o.s.length - s.length };
+}
+// Devolve o resumo para a tela; lança Error com texto em pt-BR se o arquivo não serve
+async function recImport(text){
+  if (typeof text !== 'string' || text.length > REC_FILE_MAX) throw new Error('Arquivo grande demais (máx. 60 MB).');
+  let o;
+  try { o = JSON.parse(text); } catch { throw new Error('Arquivo inválido: não é um JSON.'); }
+  if (!isObj(o) || o.app !== 'ELM327 Scanner' || o.tipo !== 'gravacoes' || o.versao !== 1 || !Array.isArray(o.viagens) || o.viagens.length > 100)
+    throw new Error('Este arquivo não é uma exportação de gravações do ELM327 Scanner.');
+  const out = { importadas: 0, repetidas: 0, invalidas: 0, semEspaco: 0, amostrasDescartadas: 0 };
+  const have = new Set((await recMetas()).map(m => m.id));
+  const trips = o.viagens.map(recCleanTrip).filter(t => t || !++out.invalidas).sort((a, b) => b.meta.t0 - a.meta.t0);
+  for (const { meta, run, s, dropped } of trips){
+    if (have.has(meta.id)){ out.repetidas++; continue; }
+    // Só as REC_KEEP viagens mais novas ficam gravadas (recPrune): a importação não pode expulsar as daqui
+    const runs = cfg.runs.some(r => r.t0 === meta.id) ? cfg.runs.slice() : [...cfg.runs, run].sort((a, b) => a.t0 - b.t0).slice(-300);
+    const keep = new Set(runs.slice(-REC_KEEP).map(r => r.t0));
+    if (!keep.has(meta.id) || cfg.runs.slice(-REC_KEEP).some(r => have.has(r.t0) && !keep.has(r.t0))){ out.semEspaco++; continue; }
+    await recTx(['trips', 'chunks'], 'readwrite', tx => {
+      for (let i = 0, seq = 0; i < s.length; i += 500, seq++) tx.objectStore('chunks').put({ trip: meta.id, seq, s: s.slice(i, i + 500) });
+      tx.objectStore('trips').put(meta);
+    });
+    cfg.runs = runs; have.add(meta.id); recIds.add(meta.id);
+    out.importadas++; out.amostrasDescartadas += dropped;
+  }
+  if (out.importadas){ saveCfg(); renderRuns(); }
+  return out;
+}
+
 /* ---- Tela ---- */
 $('rpPlay').onclick = () => rp.playing ? rpPause() : rpPlay();
 $('rpPos').oninput = e => { if (rp.id) rpSeek(rp.meta.t0 + (rp.meta.t1 - rp.meta.t0) * e.target.value / 1000); };
@@ -321,7 +406,7 @@ $('rpLine').addEventListener('pointerdown', e => {
 $('rpCsv').onclick = () => rp.id && rpCsv();
 $('rpDel').onclick = async () => {
   if (!rp.id || !confirm('Apagar a gravação desta viagem? O resumo continua no histórico.')) return;
-  await recDelete(rp.id); rp.id = null; renderRuns(); go('viagens');
+  await recUnqueue(rp.id); await recDelete(rp.id); rp.id = null; renderRuns(); go('viagens');
 };
 new ResizeObserver(() => { if (rp.id && tabOpen('replay')){ rpSize(); layoutGrid($('rpGrid'), rpPageW(), false, () => rpDraw(true)); } }).observe($('rpBody'));
 addEventListener('tab', e => {
