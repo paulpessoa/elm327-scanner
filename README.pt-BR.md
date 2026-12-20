@@ -143,7 +143,8 @@ O `test/decode.test.js` carrega `js/config.js`, `js/engine.js` e `js/core.js` nu
 │   ├── cars.js, maint.js        # veículos, catálogo de modelos e linha de base, manutenção
 │   ├── settings.js, demo.js     # consumo e backup, simulador do ELM327
 │   ├── nav.js, main.js          # barra de baixo, conectar e compartilhar, inicialização
-│   └── cloud.js, account.js     # conta opcional: login, fila de envio, telas da conta
+│   ├── cloud.js, account.js     # conta opcional: login, fila de envio, telas da conta
+│   └── guide.js                 # guia do primeiro acesso (driver.js, em vendor/driver)
 ├── api/                         # API da conta opcional (Vercel Functions, Neon), ver docs/api.md
 ├── test/decode.test.js          # testes com node:test
 └── docs/                        # imagens, VISAO.md, arquitetura, system design e design system

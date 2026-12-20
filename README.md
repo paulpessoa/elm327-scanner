@@ -145,7 +145,8 @@ node --test    # PID and trouble code decoding
 │   ├── cars.js, maint.js        # vehicles, model catalog and baseline, maintenance
 │   ├── settings.js, demo.js     # consumption settings and backup, ELM327 simulator
 │   ├── nav.js, main.js          # bottom bar, connect and share, startup
-│   └── cloud.js, account.js     # optional account: sign-in, send queue, account screens
+│   ├── cloud.js, account.js     # optional account: sign-in, send queue, account screens
+│   └── guide.js                 # first-run guide (driver.js, in vendor/driver)
 ├── api/                         # optional account API (Vercel Functions, Neon), see docs/api.md
 ├── test/decode.test.js          # node:test unit tests
 └── docs/                        # screenshots, VISAO.md, architecture, system design and design system

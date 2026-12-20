@@ -13,7 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="vendor/driver/driver.css?v=12">
+<link rel="stylesheet" href="app.css?v=12">
 </head>
 <body>
 <header class="top">
@@ -685,6 +686,8 @@
 
     <h2>Sobre</h2>
     <p class="small">Painel do carro, sondas lambda, sensores, códigos de falha e consumo, tudo no navegador. O app só <b>lê</b> o que a central do motor informa pelo OBD-II; a única escrita é apagar códigos de falha, quando você confirma.</p>
+    <div class="row"><button id="btnGuide">Ver o guia de novo</button></div>
+    <p id="guideMsg" class="small muted" role="status"></p>
     <p class="small muted">Código aberto (licença MIT). Sugestões e contribuições: <a href="https://github.com/paulpessoa/elm327-scanner" target="_blank" rel="noopener">github.com/paulpessoa/elm327-scanner</a></p>
   </section>
 
@@ -884,28 +887,30 @@
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
-<script src="js/config.js?v=11"></script>
-<script src="js/engine.js?v=11"></script>
-<script src="js/core.js?v=11"></script>
-<script src="js/gauges.js?v=11"></script>
-<script src="js/dash.js?v=11"></script>
-<script src="js/alerts.js?v=11"></script>
-<script src="js/lambda.js?v=11"></script>
-<script src="js/outside.js?v=11"></script>
-<script src="js/explain.js?v=11"></script>
-<script src="js/gps.js?v=11"></script>
-<script src="js/cars.js?v=11"></script>
-<script src="js/trips.js?v=11"></script>
-<script src="js/health.js?v=11"></script>
-<script src="js/maint.js?v=11"></script>
-<script src="js/settings.js?v=11"></script>
-<script src="js/demo.js?v=11"></script>
-<script src="js/motion.js?v=11"></script>
-<script src="js/rec.js?v=11"></script>
-<script src="js/inspect.js?v=11"></script>
-<script src="js/nav.js?v=11"></script>
-<script src="js/main.js?v=11"></script>
-<script src="js/cloud.js?v=11"></script>
-<script src="js/account.js?v=11"></script>
+<script src="js/config.js?v=12"></script>
+<script src="js/engine.js?v=12"></script>
+<script src="js/core.js?v=12"></script>
+<script src="js/gauges.js?v=12"></script>
+<script src="js/dash.js?v=12"></script>
+<script src="js/alerts.js?v=12"></script>
+<script src="js/lambda.js?v=12"></script>
+<script src="js/outside.js?v=12"></script>
+<script src="js/explain.js?v=12"></script>
+<script src="js/gps.js?v=12"></script>
+<script src="js/cars.js?v=12"></script>
+<script src="js/trips.js?v=12"></script>
+<script src="js/health.js?v=12"></script>
+<script src="js/maint.js?v=12"></script>
+<script src="js/settings.js?v=12"></script>
+<script src="js/demo.js?v=12"></script>
+<script src="js/motion.js?v=12"></script>
+<script src="js/rec.js?v=12"></script>
+<script src="js/inspect.js?v=12"></script>
+<script src="js/nav.js?v=12"></script>
+<script src="js/main.js?v=12"></script>
+<script src="js/cloud.js?v=12"></script>
+<script src="js/account.js?v=12"></script>
+<script src="vendor/driver/driver.js.iife.js?v=12"></script>
+<script src="js/guide.js?v=12"></script>
 </body>
 </html>

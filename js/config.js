@@ -54,7 +54,8 @@ function defaultCfg(){
     base: {},
     runs: [], runCur: null, runOpt: { auto: true, motion: false },
     fills: [],
-    simple: true, dtcKnown: [], maint: {}
+    simple: true, dtcKnown: [], maint: {},
+    guide: false   // guia do primeiro acesso já visto
   };
 }
 
@@ -205,6 +206,7 @@ function sanitizeCfg(o){
   if (Array.isArray(o.runs)) d.runs = o.runs.slice(-300).map(cleanRun).filter(Boolean);
   d.runCur = cleanRun(o.runCur);
   d.simple = o.simple === true;   // configuração salva antes do modo simples continua no painel completo
+  d.guide = o.guide !== false;    // configuração salva antes do guia é de quem já usa o app: não mostrar
   if (Array.isArray(o.dtcKnown)) d.dtcKnown = o.dtcKnown.filter(c => typeof c === 'string' && /^[PCBU][0-9A-F]{4}$/.test(c)).slice(0, 50);
   if (isObj(o.runOpt)) d.runOpt = { auto: o.runOpt.auto !== false, motion: o.runOpt.motion === true };
   // Abastecimentos antigos (sem carro) ficam com o carro em uso
