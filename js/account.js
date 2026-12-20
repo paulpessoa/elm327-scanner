@@ -319,7 +319,7 @@
     el.textContent = '';
     return el;
   }
-  function send(btn, fn){
+  function send(btn, fn, retried = false){
     const out = note(btn);
     busy(btn, async () => {
       const { clientId } = await fn();
@@ -329,8 +329,10 @@
         : 'Na fila: sai quando a conexão permitir.') + ' <button type="button" class="link" data-clopen>Abrir Minha conta</button>';
     }, e => {
       // Falta o termo: pede ali mesmo e, aceito, envia. Falta entrar: a conta resolve
-      if (e.code === 'consent_required' && cloud.state().user){
-        askConsent().then(ok => { if (ok) send(btn, fn); else out.textContent = 'Sem aceitar o termo, nada é enviado.'; });
+      // Só uma nova tentativa, e só se o termo foi de fato pedido agora: se cliente e servidor discordam
+      // sobre o termo, o erro aparece em vez de reenviar sem parar
+      if (e.code === 'consent_required' && cloud.state().user && !retried && cloud.state().needsConsent){
+        askConsent().then(ok => { if (ok) send(btn, fn, true); else out.textContent = 'Sem aceitar o termo, nada é enviado.'; });
         return;
       }
       if (e.code === 'unauthorized' || e.code === 'consent_required'){

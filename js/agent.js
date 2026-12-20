@@ -22,6 +22,7 @@
     const off = !!s.user && typeof live !== 'undefined' && live.refused();
     $('agOff').hidden = !off;
     $('tkForm').hidden = !s.user || !!secret || off;
+    $('agIntro').hidden = !!secret;   // com o token na tela, só o que importa: copiar
     // A localização só pode ser oferecida a quem já aceitou mandar GPS no termo
     $('tkGpsRow').hidden = !s.consent?.gps || s.needsConsent;
     if (!s.user){ $('tkList').innerHTML = ''; return; }

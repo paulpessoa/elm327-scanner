@@ -54,7 +54,6 @@
     <div id="simpleView" hidden>
       <div id="sStatus" class="sstatus" aria-live="polite"></div>
       <div id="sCards" class="scards"></div>
-      <p class="small muted">Toque num cartão para saber mais.</p>
     </div>
     <div id="dashWrap" class="dashwrap">
       <div class="dashbar">
@@ -246,10 +245,10 @@
       <p id="rpTime" class="small rptime" aria-live="off"></p>
       <div class="row ctl">
         <label>Velocidade <select id="rpSpeed"><option value="1">1× (tempo real)</option><option value="4">4×</option><option value="16" selected>16×</option><option value="60">60×</option></select></label>
-        <label>Mostradores da página <select id="rpPage"></select></label>
+        <label>Mostradores <select id="rpPage"></select></label>
       </div>
       <canvas id="rpLine" class="rpline" role="img" aria-label="Velocidade e giro ao longo da viagem. Toque para ir até um momento."></canvas>
-      <p class="small muted rpleg"><span class="c-spd">━ velocidade</span> <span class="muted">━ giro</span> <span class="c-acc">▲ aceleração forte</span> <span class="c-brk">▼ frenagem forte</span> <span class="c-crv">◆ curva forte</span> · toque para ir até o momento</p>
+      <p class="small muted rpleg"><span class="c-spd">━ velocidade</span> <span class="muted">━ giro</span> <span class="c-acc">▲ aceleração forte</span> <span class="c-brk">▼ frenagem forte</span> <span class="c-crv">◆ curva forte</span></p>
       <div id="rpGrid" class="grid"></div>
       <p id="rpMiss" class="small muted"></p>
       <div id="rpMapBox" hidden>
@@ -264,7 +263,10 @@
         <button id="rpSend" class="cl">Enviar para a nuvem</button>
         <button id="rpDel" class="danger">Apagar gravação</button>
       </div>
-      <p class="small muted">A gravação fica neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup (para levar a outro aparelho, use “Exportar gravações” em Ajustes) e é apagada em “Apagar dados deste aparelho”.</p>
+      <details>
+        <summary>Onde fica a gravação?</summary>
+        <p class="small muted">Neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup (para levar a outro aparelho, use “Exportar gravações” em Ajustes › Backup) e é apagada em “Apagar dados deste aparelho”.</p>
+      </details>
     </div>
   </section>
 
@@ -321,7 +323,7 @@
 
   <!-- AO VIVO -->
   <section id="vivo" class="tab" role="region" aria-label="Sensores" data-parent="ferramentas" data-title="Sensores">
-    <p class="small muted">“n/s”: o carro não informa.</p>
+    <p class="small muted nsnote">“n/s”: o carro não informa.</p>
     <div class="row">
       <select id="liveMode" aria-label="Quais sensores ler">
         <option value="main">Principais (atualiza mais rápido)</option>
@@ -820,7 +822,7 @@
   <!-- CONECTAR AGENTE (MCP, só leitura) -->
   <section id="agente" class="tab" role="region" aria-label="Conectar agente" data-parent="ajustes" data-title="Conectar agente" tabindex="-1">
     <p class="small muted agsub">MCP · só leitura</p>
-    <p class="small">O Claude Code acompanha a viagem com o <b>Ao vivo</b> ligado.</p>
+    <p id="agIntro" class="small">O Claude Code acompanha a viagem com o <b>Ao vivo</b> ligado.</p>
     <div id="agLogin" hidden>
       <button id="agLoginBtn" class="primary" type="button">Entrar para criar o token</button>
     </div>

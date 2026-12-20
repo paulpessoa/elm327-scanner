@@ -118,7 +118,7 @@ function simpleStatus(){
   if (worst === 'bad') return ['bad', 'Procure um mecânico', /Superaquecendo/.test(why.join()) ? 'Pare em lugar seguro e desligue o motor.' : 'Veja abaixo o que o carro está dizendo.', why];
   if (worst === 'warn') return ['warn', 'Atenção', 'Nada urgente, mas vale ficar de olho.', why];
   const cold = (fresh('p05') ?? 99) < 80;
-  return ['ok', 'Tudo certo', (health.checked ? 'Nenhuma falha registrada. ' : '') + (cold ? 'O motor ainda está esquentando.' : 'Bateria e temperatura normais.'), why];
+  return ['ok', 'Tudo certo', (health.checked ? 'Sem falhas. ' : '') + (cold ? 'Motor esquentando.' : 'Bateria e temperatura normais.'), why];
 }
 function simpleRender(){
   if (!$('simpleView') || $('simpleView').hidden) return;

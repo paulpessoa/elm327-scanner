@@ -354,7 +354,7 @@ button.link{background:none;border:0;padding:0;color:var(--blue);font:inherit;fo
 .rows>button::after{content:'›';margin-left:auto;color:var(--muted);font-size:1.5rem;line-height:1}
 .rows>button:hover{background:var(--panel2)}
 /* Desconectado: só a ação principal de cada tela; as que dependem do adaptador aparecem ao conectar */
-body:not(.linked) [data-conn]:not(.primary),body:not(.linked) #painel .outrow{display:none}
+body:not(.linked) [data-conn]:not(.primary),body:not(.linked) #painel .outrow,body:not(.linked) #vivo .nsnote{display:none}
 /* ---- Nuvem: .cl só existe quando a API responde; .nocl é o texto de quem não tem ---- */
 body:not(.cloud) .cl,body.cloud .nocl{display:none!important}
 #conta:focus,#conta h2[tabindex]:focus{outline:none}
