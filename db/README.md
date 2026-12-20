@@ -175,20 +175,9 @@ drop role if exists app_maint;
 commit;
 ```
 
-Down for 002 only (keeps 001; destroys every live row and token). Short form; the full text, with the 001 body of `purge_stale()`, is at the end of `002_live_mcp.sql`:
-
-```sql
-begin;
-drop function if exists app.live_open(text, text, jsonb, int, int, int, int, int),
-  app.live_append(uuid, jsonb, int, text, int, int, int, int, int), app.live_count_minute(text),
-  app.live_over_quota(text, int, int), app.live_stale_reason(app.live_session, int, int);
-drop table if exists app.live_event, app.live_frame, app.live_session, app.live_usage, app.agent_token;
-drop function if exists app.agent_token_before_insert(), app.token_hash();
--- then recreate the 001 body of app.purge_stale() (see the end of 002_live_mcp.sql)
-drop function if exists app.purge_live();
-delete from app.schema_migrations where version = '002_live_mcp';
-commit;
-```
+Down for 002 only (keeps 001; destroys every live row and token): run the commented block at the end of
+`002_live_mcp.sql`, uncommented, as a whole. It also puts back the 001 body of `app.purge_stale()` before dropping
+`app.purge_live()`; skipping that part would leave the daily cron calling a function that no longer exists.
 
 ## How it was tested
 
