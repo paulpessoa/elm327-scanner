@@ -184,16 +184,20 @@ ordem abaixo importa. Doc: https://neon.com/docs/auth/guides/webhooks
    ```
    Se forem diferentes, cadastre `NEON_AUTH_WEBHOOK_JWKS_URL` com o primeiro.
 4. Deploy de produção (`npx vercel deploy --prod`). Use o **domínio de produção**: preview fica atrás da Deployment
-   Protection da Vercel, o Neon levaria `401` dela e todo código se perderia.
-5. Testar a rota sem ligar nada:
+   Protection da Vercel, o Neon levaria `401` dela e todo código se perderia. E o endereço **final**: o Neon não
+   segue redirecionamento (`3xx`), então se o domínio sem `www` redireciona para o com `www` (ou o contrário), use o
+   que responde direto.
+5. Testar a rota sem ligar nada (o `$APP` da seção 7 é o do preview: troque):
    ```bash
-   curl -s -X POST -H 'content-type: application/json' -d '{}' "$APP/api/webhooks/neon-auth"
+   export APP=https://<domínio de produção>
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'content-type: application/json' -d '{}' "$APP/api/webhooks/neon-auth"
    ```
-   Esperado: `401 invalid_signature` (rota no ar e configurada). `503 webhook_unavailable` = falta variável:
-   corrija antes de seguir.
+   Esperado: `401` (rota no ar e configurada, recusou por falta de assinatura). `503` = falta variável; `3xx` =
+   endereço redireciona, use o final; `401` com página HTML da Vercel = Deployment Protection. Corrija antes de seguir.
 6. Só agora ligar no Console: **Settings > Better Auth > Webhooks** da branch que o app usa (a configuração é por
-   branch), URL `https://<domínio de produção>/api/webhooks/neon-auth`, evento **só `send.otp`**, timeout 5 s
-   (pode subir até 10). Pela CLI: `neon neon-auth config webhook update --enabled --url <url> --enabled-events send.otp --timeout 5`.
+   branch), URL `https://<domínio de produção>/api/webhooks/neon-auth`, evento **só `send.otp`**, timeout 8 s
+   (máximo 10; com 5 s, JWKS frio + Brevo + Function fria ficam no limite). Pela CLI:
+   `neon neon-auth config webhook update --enabled --url <url> --enabled-events send.otp --timeout 8`.
 7. Login de verdade (passo 7, primeiro `curl`) com um e-mail seu. Tem de chegar o e-mail novo, em pt-BR. Nos logs da
    Function: `webhook: send.otp entregue ao brevo <event id>`. Se não chegar em 1 minuto, **desligue o webhook**
    (abaixo) e veja nos logs: `webhook: recusado invalid_signature` (JWKS errado, item 3), `webhook: brevo recusou 401`

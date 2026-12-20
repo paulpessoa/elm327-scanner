@@ -91,7 +91,7 @@ ${p(e(copy.intro), 'margin-bottom:20px;')}
 </td></tr>
 </table>
 ${p(`<strong style="color:${C.text};">${e(validity)}</strong>`, 'margin-top:16px;')}
-${p(e(ignore))}
+${p(e(ignore).replace('e-mail', '<span style="white-space:nowrap;">e-mail</span>'))}
 ${p(e(never), 'margin-bottom:0;')}
 </td></tr>
 <tr><td style="padding:16px 4px 0;font-family:${SANS};font-size:12px;line-height:1.5;color:${C.muted};">${e(footer)}</td></tr>
