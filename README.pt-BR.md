@@ -2,7 +2,7 @@
 
 # ELM327 Scanner
 
-Scanner OBD-II que roda no navegador e conversa com adaptadores ELM327 via **Web Bluetooth** (BLE) ou **Web Serial** (Bluetooth clássico/USB). Sem build e sem conta obrigatória: tudo fica no aparelho. Uma conta opcional pode enviar logs, viagens e relatórios para a nuvem. Essa parte já está no código, mas ainda não está no ar.
+Scanner OBD-II que roda no navegador e conversa com adaptadores ELM327 via **Web Bluetooth** (BLE) ou **Web Serial** (Bluetooth clássico/USB). Sem build e sem conta obrigatória: tudo fica no aparelho. Uma conta opcional pode enviar logs, viagens e relatórios para a nuvem; ela funciona em https://elm327-pi.vercel.app. Um modo ao vivo e um servidor MCP somente leitura para agentes de IA estão planejados (não implementados).
 
 [![Abrir o app](https://img.shields.io/badge/Abrir%20o%20app-ao%20vivo-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![testes](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml)
 ![JavaScript puro](https://img.shields.io/badge/JavaScript-puro-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![Front sem dependências](https://img.shields.io/badge/front--end%20depend%C3%AAncias-0-brightgreen) ![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
@@ -45,7 +45,8 @@ Adaptadores ELM327 baratos estão em todo lugar, mas a maioria dos apps que usam
 - **Falhas**: lê (`03`), pendentes (`07`), permanentes (`0A`), apaga (`04`), monitores de prontidão e congelamento (`02`).
 - **Compartilhar / perguntar à IA**: exporta a tela atual ou o relatório completo em JSON, ou abre ChatGPT, Claude ou Gemini com uma pergunta pronta de mecânico.
 - **Backup** (exporta e importa painéis, alertas, viagem e ajustes), funciona **offline** e instala como **PWA**.
-- **Conta opcional** (ainda não no ar): entra com um código enviado por e-mail para mandar logs, viagens e relatórios para a nuvem e criar um link de compartilhamento que expira. Sem conta, o app funciona como descrito acima. A API e o banco estão preparados para subir na Vercel e no Neon; nada foi publicado ainda.
+- **Conta opcional**: entra com um código enviado por e-mail para mandar logs, viagens e relatórios para a nuvem e criar um link de compartilhamento que expira. Sem conta, o app funciona como descrito acima. A API roda na Vercel com o Neon Postgres (https://elm327-pi.vercel.app); no GitHub Pages a conta não aparece.
+- **Ao vivo e MCP para agentes** (PLANEJADO, não implementado): acompanhar a viagem pelo Claude Code ou outro agente, por um servidor MCP somente leitura, com token pessoal. Desenho em [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md).
 - **Modo demonstração**: um ELM327 falso (CAN 11 bit 500k) que responde aos mesmos comandos AT e OBD, então o app inteiro roda sem carro.
 
 ### Compatibilidade
@@ -71,7 +72,7 @@ O Bluetooth exige HTTPS ou `localhost`, e não funciona se a página estiver den
 | APIs do aparelho | Geolocalização, DeviceMotion, Wake Lock, Picture-in-Picture, Media Session, Notificações | Distância pelo GPS, força lateral nas curvas, uso como painel no suporte. |
 | Segurança | CSP `script-src 'self'`, `esc()` em todo `innerHTML`, `sanitizeCfg()` nos backups | Backup importado é entrada externa; nenhum script inline ou de outro domínio. |
 | Testes / CI | `node:test` + `node:vm` (sem dependências), GitHub Actions com Node 22 | Testes da decodificação de PIDs e códigos de falha sem mexer no código do navegador. |
-| Nuvem opcional (ainda não no ar) | Vercel Functions em `api/`, Neon Postgres, Neon Auth (código por e-mail) | Só para a conta opcional. `api/` é a única pasta com `package.json`; o front não tem. |
+| Nuvem opcional | Vercel Functions em `api/`, Neon Postgres, Neon Auth (código por e-mail) | Só para a conta opcional. `api/` é a única pasta com `package.json`; o front não tem. |
 
 ## Arquitetura
 
@@ -88,7 +89,22 @@ flowchart LR
   UI -->|"need / release"| E
 ```
 
-Diagramas completos (componentes, fluxos de uso, sequência de conexão + pedidos de PID, modelo de dados, máquina de estados): [docs/architecture.pt-BR.md](docs/architecture.pt-BR.md).
+A nuvem opcional fica ao lado desse pipeline: o `cloud.js` mantém uma fila de envio no IndexedDB e manda viagens terminadas, logs e relatórios para a `api/` (Vercel Functions, Neon Postgres em gru1, RLS em todas as tabelas).
+
+**PLANEJADO, não implementado: modo ao vivo e MCP somente leitura.** Hoje o app é tempo real só no aparelho (valores na memória na hora, viagem gravada no IndexedDB a cada 5 s); a nuvem recebe a viagem depois que ela termina. O plano acrescenta um modo ao vivo opcional, que manda a cada 2 s só os valores que mudaram, envia na hora os eventos urgentes (alerta, código de falha novo, queda do adaptador, frenagem forte) e desliga sozinho, e um endpoint MCP Streamable HTTP sem estado (`POST /api/mcp`) com ferramentas só de leitura e token pessoal. Sem WebSocket na v1: nos planos grátis da Vercel e do Neon, pedidos curtos custam bem menos que conexões abertas, e nenhuma ferramenta manda comando ao carro porque o servidor não tem caminho até o adaptador.
+
+```mermaid
+flowchart LR
+  E["valores do engine.js"] --> L["PLANEJADO live.js: lotes de 2 s, urgente na hora"]
+  L -->|"POST quadros (JWT)"| A["api/ na Vercel"]
+  R["rec.js + fila do cloud.js (já existe)"] -->|"viagem inteira no fim"| A
+  A --> D[("Neon gru1, RLS")]
+  G["PLANEJADO: Claude Code ou outro agente"] -->|"POST /api/mcp, só leitura"| A
+```
+
+Desenho, contrato, migration, contas do plano grátis e fases: [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md).
+
+Diagramas completos (componentes, fluxos de uso, sequência de conexão + pedidos de PID, modelo de dados, máquina de estados, modo ao vivo planejado): [docs/architecture.pt-BR.md](docs/architecture.pt-BR.md).
 
 ## Como rodar
 
@@ -154,7 +170,8 @@ O `test/decode.test.js` carrega `js/config.js`, `js/engine.js` e `js/core.js` nu
 - [docs/architecture.pt-BR.md](docs/architecture.pt-BR.md) - componentes, fluxos, diagrama de sequência da conexão + laço AT/OBD, modelo de dados, decisões ([EN](docs/architecture.md))
 - [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) - desenho do sistema, decisões e limites conhecidos (em inglês)
 - [docs/api.md](docs/api.md) - contrato HTTP da API da conta opcional
-- [docs/fase0.md](docs/fase0.md) - passo a passo para provisionar Neon e Vercel (ainda não executado)
+- [docs/fase0.md](docs/fase0.md) - passo a passo usado para provisionar Neon e Vercel
+- [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md) - PLANEJADO: modo ao vivo e servidor MCP somente leitura (desenho, contrato, limites, fases)
 - [docs/design-system.pt-BR.md](docs/design-system.pt-BR.md) - cores, tipografia, componentes, acessibilidade ([EN](docs/design-system.md))
 - [docs/VISAO.md](docs/VISAO.md) - documento de visão: padrões que o app usa, limites atuais, ideias de produto e o que já foi feito
 - [CONTRIBUTING.md](CONTRIBUTING.md) - como rodar, por onde começar e regras do código
@@ -176,7 +193,8 @@ Dos "próximos passos" do [docs/VISAO.md](docs/VISAO.md):
 - [ ] Mapa com fundo (MapLibre ou Leaflet) por baixo do trajeto gravado (primeira dependência externa, exige mudar a CSP)
 - [ ] Migrar para ES modules, começando por `rec.js`, `motion.js` e `inspect.js`
 - [ ] Testes automatizados de ponta a ponta contra o simulador (Chrome sem janela no modo demonstração)
-- [ ] Depois: telemetria ao vivo e, por último, o módulo de atenção do motorista com câmera
+- [ ] Modo ao vivo e MCP somente leitura para agentes (planejado em [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md))
+- [ ] Depois: o módulo de atenção do motorista com câmera
 
 ## Contribuir
 

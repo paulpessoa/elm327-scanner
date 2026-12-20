@@ -26,7 +26,7 @@ A conta é opcional. Sem ela o app é local, como sempre foi, e você não preci
 node scripts/dev.mjs --stub    # http://localhost:3000, qualquer e-mail, código 000000
 ```
 
-Os dados ficam em memória e somem ao reiniciar. `node scripts/dev.mjs` sem `--stub` roda sem login, como no GitHub Pages. A nuvem real ainda não está no ar: o roteiro de provisionamento está em `docs/fase0.md` e o contrato HTTP em `docs/api.md`.
+Os dados ficam em memória e somem ao reiniciar. `node scripts/dev.mjs` sem `--stub` roda sem login, como no GitHub Pages. A nuvem real está no ar em https://elm327-pi.vercel.app: o roteiro usado para provisionar está em `docs/fase0.md` e o contrato HTTP em `docs/api.md`.
 
 ## Por onde começar
 

@@ -158,6 +158,12 @@ Para o cliente: `400`, `413` e `422` são definitivos (marcar erro, não repetir
 para a fila e mostra o termo; `404` ao enviar para um item apagado descarta a entrada; `503 auth_unavailable` esconde a
 nuvem e para de enviar; `429`, outros `5xx` e falha de rede, tentar de novo com recuo.
 
+## Planejado: ao vivo, tokens pessoais e MCP
+
+Nada disto existe ainda. Rotas `/api/live/*`, `/api/tokens` e `POST /api/mcp`, com erros novos (`live_disabled`,
+`live_ended`, `live_quota`) e um balde de limite próprio para os lotes: contrato em [ao-vivo-mcp.md](ao-vivo-mcp.md),
+seção 4. Quando a fase 2 entrar, o contrato passa para este arquivo.
+
 ## Notas para as próximas fases
 
 **Cliente (2b):** o `sw.js` atual guarda em cache todo `GET` da mesma origem; precisa ignorar `/api/` antes de qualquer

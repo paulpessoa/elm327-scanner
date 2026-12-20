@@ -93,7 +93,7 @@ Metade já existe: `trips.js` conta acelerações e frenagens fortes (`ST.acc`, 
 
 É o primeiro recurso que tira dados do aparelho, e isso muda a natureza do projeto:
 
-- Passa a ter **servidor, conta, custo mensal e LGPD**. Parte disso já existe no código: a conta opcional por código de e-mail, a API em `api/` (Vercel e Neon) e o envio de logs, viagens e relatórios (`js/cloud.js`). Ainda não está no ar. A telemetria ao vivo não foi feita; Supabase Realtime ou um WebSocket simples (Cloudflare Durable Objects, por exemplo) continuam como opções.
+- Passa a ter **servidor, conta, custo mensal e LGPD**. Parte disso já existe no código: a conta opcional por código de e-mail, a API em `api/` (Vercel e Neon) e o envio de logs, viagens e relatórios (`js/cloud.js`). Isso já está no ar (https://elm327-pi.vercel.app). A telemetria ao vivo não foi feita, mas está **planejada** em [ao-vivo-mcp.md](ao-vivo-mcp.md): lotes curtos por HTTP a cada 2 s e um servidor MCP somente leitura para agentes. WebSocket, Supabase Realtime, Durable Objects e Neon Realtime foram avaliados e ficaram fora da v1 (motivos na seção 8 de lá).
 - Padrão **outbox**: a amostra vai primeiro para o IndexedDB (2.1) e um enviador sobe o que falta quando houver sinal. A gravação local é a mesma; o envio é só um consumidor a mais. No envio para a nuvem isso já acontece: a fila fica no IndexedDB (store `outbox`) e `js/cloud.js` sobe o que falta.
 - O link precisa ter um token, expirar e ser compartilhado de propósito pelo usuário. Os links de compartilhamento já fazem isso: token de 32 bytes guardado só como hash, validade de 1, 7 ou 30 dias e revogação.
 
