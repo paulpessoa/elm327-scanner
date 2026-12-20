@@ -11,7 +11,7 @@ export const quotaError = {
   item: () => new ApiError(413, 'item_too_large', 'Este envio passou do tamanho máximo.'),
   account: () => new ApiError(413, 'account_quota', 'Sua conta está cheia.'),
   items: () => new ApiError(413, 'item_quota', 'Limite de envios da conta atingido.'),
-  tokens: () => new ApiError(422, 'token_quota', 'Limite de tokens ativos atingido.'),
+  tokens: () => new ApiError(409, 'token_limit', `Você já tem ${TOKENS.maxActive} acessos ativos. Revogue um para criar outro.`),
 };
 
 /** Erros do ao vivo. O mesmo status do banco (app.live_open / app.live_append) vira o mesmo erro nos dois stores. */
