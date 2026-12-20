@@ -77,7 +77,8 @@ neon neon-auth domain list
 - `NEON_AUTH_BASE_URL`: a URL do Auth da branch (inclui o caminho, termina em `/auth`).
 - `NEON_AUTH_JWKS_URL`: a URL do JWKS mostrada no Console (Auth > Configuration). Não adivinhe o caminho.
 - [ ] Email OTP habilitado na branch. Para testar, o SMTP compartilhado do Neon basta; para produção, SMTP próprio
-      (Brevo) pelo checklist: https://neon.com/docs/auth/production-checklist.md
+      (Brevo) pelo checklist: https://neon.com/docs/auth/production-checklist.md, ou o webhook da seção 9, que
+      troca o e-mail padrão (em inglês, não editável) pelo nosso, em pt-BR.
 - [ ] Toda origem que vai chamar o login está nos trusted domains. A API manda `Origin: https://<host da requisição>`;
       URL de preview muda a cada deploy: use um alias fixo de preview ou cadastre a URL antes de testar.
 
@@ -159,6 +160,53 @@ Conferir (nada disso foi verificado ainda):
 Repetir os passos 3 a 6 na branch principal (não na `dev`), com senhas próprias, `NEON_AUTH_BASE_URL`/JWKS da
 principal, trusted domain do endereço final e as variáveis no ambiente `production`. Depois `npx vercel deploy --prod`
 e o mesmo roteiro do passo 7. SMTP próprio antes de abrir para usuários.
+
+## 9. E-mail do código pelo webhook (opcional)
+
+No Managed Better Auth o texto do e-mail não é editável. Assinando o evento `send.otp`, o Neon **para de mandar o
+e-mail dele** e chama `POST /api/webhooks/neon-auth`, que manda o nosso pelo Brevo. Cuidado: se a rota falhar nas 3
+tentativas, o app continua recebendo `200` do Neon e **ninguém recebe o código**, sem erro nenhum na tela. Por isso a
+ordem abaixo importa. Doc: https://neon.com/docs/auth/guides/webhooks
+
+**Ligar, nesta ordem:**
+
+1. No Brevo: remetente ou domínio verificado (Senders, Domains, com SPF e DKIM) e uma chave de API
+   (SMTP & API > API Keys).
+2. Na Vercel, ambiente `production`: `BREVO_API_KEY`, `MAIL_FROM_EMAIL` (o remetente verificado) e, se quiser,
+   `MAIL_FROM_NAME` (padrão `ELM327 Scanner`). `NEON_AUTH_JWKS_URL` já existe (seção 5).
+   ```bash
+   for name in BREVO_API_KEY MAIL_FROM_EMAIL; do npx vercel env add "$name" production; done
+   ```
+3. Conferir que o JWKS do login é o mesmo das chaves do webhook. A doc do webhook usa
+   `<NEON_AUTH_BASE_URL>/.well-known/jwks.json`; compare com `NEON_AUTH_JWKS_URL`:
+   ```bash
+   diff <(curl -s "$NEON_AUTH_BASE_URL/.well-known/jwks.json") <(curl -s "$NEON_AUTH_JWKS_URL") && echo mesmo JWKS
+   ```
+   Se forem diferentes, cadastre `NEON_AUTH_WEBHOOK_JWKS_URL` com o primeiro.
+4. Deploy de produção (`npx vercel deploy --prod`). Use o **domínio de produção**: preview fica atrás da Deployment
+   Protection da Vercel, o Neon levaria `401` dela e todo código se perderia.
+5. Testar a rota sem ligar nada:
+   ```bash
+   curl -s -X POST -H 'content-type: application/json' -d '{}' "$APP/api/webhooks/neon-auth"
+   ```
+   Esperado: `401 invalid_signature` (rota no ar e configurada). `503 webhook_unavailable` = falta variável:
+   corrija antes de seguir.
+6. Só agora ligar no Console: **Settings > Better Auth > Webhooks** da branch que o app usa (a configuração é por
+   branch), URL `https://<domínio de produção>/api/webhooks/neon-auth`, evento **só `send.otp`**, timeout 5 s
+   (pode subir até 10). Pela CLI: `neon neon-auth config webhook update --enabled --url <url> --enabled-events send.otp --timeout 5`.
+7. Login de verdade (passo 7, primeiro `curl`) com um e-mail seu. Tem de chegar o e-mail novo, em pt-BR. Nos logs da
+   Function: `webhook: send.otp entregue ao brevo <event id>`. Se não chegar em 1 minuto, **desligue o webhook**
+   (abaixo) e veja nos logs: `webhook: recusado invalid_signature` (JWKS errado, item 3), `webhook: brevo recusou 401`
+   (chave) ou `400` (remetente não verificado).
+
+**Desligar** (ou ao trocar chave, remetente ou JWKS): primeiro desligue o webhook no Console (mesma tela, desmarque
+`send.otp` ou desative; pela API, `PUT .../projects/{project_id}/branches/{branch_id}/auth/webhooks` com
+`"enabled": false`), e o Neon volta a mandar o e-mail padrão dele. Confira com `neon neon-auth config webhook get`. Só depois mexa nas variáveis ou faça
+deploy. Apagar as variáveis com o webhook ligado faz a rota responder `503` e ninguém recebe o código.
+
+Monitorar: o Neon não avisa o app quando a entrega falha. Vale um alerta nos logs da Vercel para `webhook: brevo` e
+`webhook: recusado`, e olhar o painel de transacionais do Brevo (bounces, bloqueios) de vez em quando. O Brevo grátis
+tem limite diário de envios; cada pedido de código é um e-mail.
 
 ## Testar o SQL sem a nuvem
 

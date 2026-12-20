@@ -59,6 +59,29 @@ do Neon Auth dentro do `elm_session` (o token de lá nunca vai no corpo). Se o N
 `get-session` e `token` devolvem o `elm_session` novo ou apagado. O JWT é conferido pelo JWKS (EdDSA, emissor =
 origem de `NEON_AUTH_BASE_URL`).
 
+### E-mail do código (webhook do Neon Auth)
+
+`POST /api/webhooks/neon-auth` recebe o evento `send.otp` do Neon Auth e manda o código pelo Brevo, com o template
+de `api/_lib/otp-email.js` (HTML e texto puro, pt-BR, sem imagem nem nada externo). Não é chamada pelo app, só
+pelo Neon. Fica fora do roteador principal (`instance.js`), porque precisa do corpo cru e não depende do banco.
+
+| Situação | Resposta |
+|---|---|
+| Falta `BREVO_API_KEY`, `MAIL_FROM_EMAIL` ou JWKS em https | `503 webhook_unavailable` |
+| Sem cabeçalhos `Neon-Better-Auth-*`, assinatura errada, kid desconhecido, timestamp com mais de 5 min (ou mais de 1 min no futuro) | `401 invalid_signature` |
+| Assinado, mas id/tipo do cabeçalho diferente do corpo, sem e-mail ou código válido | `400 invalid_event` |
+| Corpo acima de 64 KB | `413` |
+| Outro evento, ou código por SMS | `200 {ignored:true}` |
+| Mesmo `Neon-Better-Auth-Event-Id` já entregue | `200 {duplicate:true}` |
+| JWKS ou Brevo fora do ar, lento (3 s) ou recusando | `502 delivery_failed` (o Neon repete) |
+| Entregue ao Brevo | `200 {success:true}` |
+
+Assinatura: JWS destacado EdDSA (`header..assinatura`), chave pelo `Neon-Better-Auth-Signature-Kid` no JWKS
+(`NEON_AUTH_WEBHOOK_JWKS_URL` ou, sem ela, `NEON_AUTH_JWKS_URL`), entrada assinada
+`header + "." + b64url(timestamp + "." + b64url(corpo cru))`, conforme https://neon.com/docs/auth/guides/webhooks.
+A idempotência é por instância (memória): se uma repetição cair em outra instância, sai um segundo e-mail com o mesmo
+código, o que não abre nada. O log nunca leva código, e-mail, IP nem user agent; leva o status do Brevo e o event id.
+
 ## Consentimento
 
 | Rota | Corpo | Resposta |
