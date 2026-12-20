@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/driver/driver.css?v=12">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="vendor/driver/driver.css?v=13">
+<link rel="stylesheet" href="app.css?v=13">
 </head>
 <body>
 <header class="top">
@@ -28,6 +28,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>
     </button>
     <button id="btnConn" class="primary">Conectar</button>
+  </div>
+  <div id="liveBar" class="livebar" hidden>
+    <button id="liveBtn" type="button" aria-pressed="false" aria-describedby="liveTxt"><span class="livedot" aria-hidden="true"></span>Ao vivo</button>
+    <p id="liveTxt" role="status"></p>
   </div>
   <div id="alertBar" class="alertbar" role="alert" hidden></div>
 </header>
@@ -721,7 +725,9 @@
 
     <div id="ctTerms" hidden>
       <h2 id="ctTermsHead" tabindex="-1">Antes de enviar</h2>
+      <p id="ctTermNew" class="small" hidden><b>O termo mudou:</b> agora ele inclui o ao vivo e o acesso por um agente.</p>
       <p>O que você enviar fica guardado na sua conta, para rever e compartilhar por link. Só sobe o que você mandar.</p>
+      <p class="small">Se você ligar o <b>Ao vivo</b>, as leituras sobem enquanto você dirige. O servidor apaga as leituras em 48 horas e os eventos em 30 dias. O VIN nunca vai no ao vivo. Um agente de IA só lê isso se você criar um acesso para ele.</p>
       <form id="ctTermsForm" class="ctform">
         <label class="opt"><input type="checkbox" id="ctTermVin" aria-describedby="ctTermVinH"> <span>Incluir o VIN (número do chassi)</span></label>
         <p id="ctTermVinH" class="small muted opthelp">Identifica o seu carro.</p>
@@ -747,6 +753,32 @@
       <h2 id="ctItemsHead" tabindex="-1">Meus envios</h2>
       <p id="ctUsage" class="small muted"></p>
       <div id="ctItems"></div>
+
+      <details id="ctAgent" class="ctdata">
+        <summary id="ctAgentSum">Conectar um agente (MCP)</summary>
+        <p class="small">O Claude Code, ou outro agente, acompanha a viagem enquanto o <b>Ao vivo</b> está ligado. Ele só lê: não manda nada ao carro.</p>
+        <p id="tkNeed" class="small muted" hidden>Para criar um acesso, aceite o termo.</p>
+        <form id="tkForm" class="ctform">
+          <label for="tkName">Nome do acesso</label>
+          <input id="tkName" autocomplete="off" maxlength="60" value="Claude Code">
+          <label for="tkDays">Vale por</label>
+          <select id="tkDays" class="wide"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select>
+          <label id="tkGpsRow" class="opt" hidden><input type="checkbox" id="tkGps"> <span>Deixar o agente ver a localização</span></label>
+          <button id="tkCreate" class="primary">Criar token</button>
+        </form>
+        <div id="tkDone" hidden>
+          <p id="tkWarn" class="small"><b>Copie agora, aparece só uma vez.</b> Cole este comando no terminal do computador onde está o agente.</p>
+          <textarea id="tkCmd" rows="6" readonly spellcheck="false" aria-label="Comando para conectar o agente" aria-describedby="tkWarn"></textarea>
+          <div class="row">
+            <button id="tkCopy" type="button" class="primary">Copiar comando</button>
+            <button id="tkCopyToken" type="button">Copiar só o token</button>
+            <button id="tkOk" type="button">Já copiei</button>
+          </div>
+          <p id="tkCopied" class="small muted" role="status"></p>
+        </div>
+        <p id="tkErr" class="small c-bad" role="alert"></p>
+        <div id="tkList"></div>
+      </details>
 
       <details id="ctData" class="ctdata">
         <summary>Privacidade, dados e saída</summary>
@@ -887,30 +919,32 @@
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
-<script src="js/config.js?v=12"></script>
-<script src="js/engine.js?v=12"></script>
-<script src="js/core.js?v=12"></script>
-<script src="js/gauges.js?v=12"></script>
-<script src="js/dash.js?v=12"></script>
-<script src="js/alerts.js?v=12"></script>
-<script src="js/lambda.js?v=12"></script>
-<script src="js/outside.js?v=12"></script>
-<script src="js/explain.js?v=12"></script>
-<script src="js/gps.js?v=12"></script>
-<script src="js/cars.js?v=12"></script>
-<script src="js/trips.js?v=12"></script>
-<script src="js/health.js?v=12"></script>
-<script src="js/maint.js?v=12"></script>
-<script src="js/settings.js?v=12"></script>
-<script src="js/demo.js?v=12"></script>
-<script src="js/motion.js?v=12"></script>
-<script src="js/rec.js?v=12"></script>
-<script src="js/inspect.js?v=12"></script>
-<script src="js/nav.js?v=12"></script>
-<script src="js/main.js?v=12"></script>
-<script src="js/cloud.js?v=12"></script>
-<script src="js/account.js?v=12"></script>
-<script src="vendor/driver/driver.js.iife.js?v=12"></script>
-<script src="js/guide.js?v=12"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/engine.js?v=13"></script>
+<script src="js/core.js?v=13"></script>
+<script src="js/gauges.js?v=13"></script>
+<script src="js/dash.js?v=13"></script>
+<script src="js/alerts.js?v=13"></script>
+<script src="js/lambda.js?v=13"></script>
+<script src="js/outside.js?v=13"></script>
+<script src="js/explain.js?v=13"></script>
+<script src="js/gps.js?v=13"></script>
+<script src="js/cars.js?v=13"></script>
+<script src="js/trips.js?v=13"></script>
+<script src="js/health.js?v=13"></script>
+<script src="js/maint.js?v=13"></script>
+<script src="js/settings.js?v=13"></script>
+<script src="js/demo.js?v=13"></script>
+<script src="js/motion.js?v=13"></script>
+<script src="js/rec.js?v=13"></script>
+<script src="js/inspect.js?v=13"></script>
+<script src="js/nav.js?v=13"></script>
+<script src="js/main.js?v=13"></script>
+<script src="js/cloud.js?v=13"></script>
+<script src="js/account.js?v=13"></script>
+<script src="js/live.js?v=13"></script>
+<script src="js/agent.js?v=13"></script>
+<script src="vendor/driver/driver.js.iife.js?v=13"></script>
+<script src="js/guide.js?v=13"></script>
 </body>
 </html>
