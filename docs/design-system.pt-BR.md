@@ -113,6 +113,7 @@ Números usam `font-variant-numeric: tabular-nums` em tudo que muda ao vivo, par
 | Diálogo / folha | `dialog`, `dialog.sheet` | diálogo central ou folha de baixo (`max-height: 85dvh`), fecha ao tocar fora |
 | Barra de baixo | `.bnav` | `[aria-current=page]` em âmbar com barrinha no topo, `.badge` ponto vermelho (falha nova) |
 | Cabeçalho de subtela | `.subhead` | botão voltar `‹` + título, inserido nas telas com `data-parent` |
+| Lista de linhas | `.rows` + `button` | linhas de 58 px com título, subtítulo `small` em `--muted` e `›`; cada linha abre uma subtela (`data-go`). Usada em Ajustes, Viagens e Minha conta |
 | Linha de viagem | `details.run` | resumo expansível com lista de números |
 | Guia do primeiro acesso | `.driver-popover.guide` (driver.js) | `--panel` com borda `--line`, botões de 44 px, "Próximo" em âmbar; sem animação com `prefers-reduced-motion` |
 | Controles do replay | `.rpbar`, `.rpline`, `.rpmap` | botão play, controle deslizante âmbar, linha do tempo e trajeto em canvas |

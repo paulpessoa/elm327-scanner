@@ -11,16 +11,17 @@ lê. Nenhum agente consegue mandar comando ao carro.
 
 - Uma conta na nuvem (entrar com o seu e-mail), liberada no servidor para o ao vivo, com o termo aceito.
 - O botão Ao vivo ligado no app, com o ELM327 conectado.
-- Um token criado em Minha conta.
+- Um token criado em Ajustes > Conectar agente.
 - O Claude Code instalado.
 
 ## 1. Criar o token
 
-1. Abra Minha conta e toque em Conectar um agente (MCP).
-2. Em Nome do acesso, dê um nome, por exemplo, o aparelho onde o agente roda.
+1. Abra Ajustes e toque em Conectar agente. A linha aparece mesmo sem conta: sem login, o botão leva para entrar e volta.
+2. Em Nome, dê um nome, por exemplo, o aparelho onde o agente roda.
 3. Em Vale por, escolha 7, 30 ou 90 dias.
 4. A localização (GPS) vem desligada. A opção só aparece se o seu termo permite GPS.
-5. Toque em Criar token e copie o comando. Ele aparece uma vez só. Cabem no máximo 5 tokens ativos.
+5. Toque em Gerar token. Se o termo ainda não foi aceito, ele aparece numa folha curta; aceito, o token sai em seguida.
+6. Toque em Copiar (copia só o token) ou em Copiar comando. Ele aparece uma vez só. Cabem no máximo 5 tokens ativos.
 
 Trate o token como uma senha. Não cole em e-mail, print ou conversa.
 
@@ -79,5 +80,5 @@ dados de identificação: o resumo da viagem (km, consumo) ainda vem vazio.
 
 ## Revogar o acesso
 
-Em Minha conta, na lista de tokens, toque em Revogar no token. O agente perde o acesso em até 1 minuto. Os seus envios
+Em Ajustes > Conectar agente, na lista de tokens, toque em Revogar no token. O agente perde o acesso em até 1 minuto. Os seus envios
 não são apagados. O token só vale em `/api/mcp`.

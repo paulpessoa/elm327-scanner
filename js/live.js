@@ -13,7 +13,8 @@ const live = (() => {
   let s = null;            // transmissão em andamento
   let starting = false, linked = false, note = '', noteTimer = null;
   const used = new Set();  // viagens já transmitidas: religar na mesma abre outra sessão
-  const allowed = new Map();   // id da conta → o servidor tem ao vivo para ela?
+  const allowed = new Map();   // id da conta → true (liberada) ou a hora da última recusa
+  const REPROBE = 60000;       // recusado: pergunta de novo, no máximo uma vez por minuto
   let probing = null;
 
   const consent = () => cloud.state().consent;
@@ -126,14 +127,16 @@ const live = (() => {
   }
 
   /* ---- Quem não pode transmitir não vê o botão ---- */
+  // Uma conta liberada depois de a página abrir passa a ver o botão sem recarregar: a recusa vale só
+  // REPROBE ms, e voltar para a aba, conectar o adaptador ou abrir a conta pergunta de novo.
   const available = () => allowed.get(cloud.state().user?.id) === true;
   function probe(){
-    const id = cloud.state().user?.id;
-    if (!id || allowed.has(id) || probing) return probing;
+    const id = cloud.state().user?.id, was = allowed.get(id);
+    if (!id || probing || was === true || (typeof was === 'number' && Date.now() - was < REPROBE)) return probing;
     probing = cloud.live('GET', 'live').then(() => allowed.set(id, true), e => {
       // 403 live_disabled, 404 (servidor sem a rota): fica escondido. Sem rede: pergunta de novo depois
       if (e.code === 'consent_required') allowed.set(id, true);
-      else if (e.status === 403 || e.status === 404) allowed.set(id, false);
+      else if (e.status === 403 || e.status === 404) allowed.set(id, Date.now());
     }).finally(() => { probing = null; paint(); });
     return probing;
   }
@@ -148,11 +151,12 @@ const live = (() => {
     if (s || starting) return;
     const st = cloud.state();
     if (!st.available || !st.user || !available()) return;
-    if (st.needsConsent) return void go('conta');
-    if (!linked) return say('Conecte o adaptador para ligar.');
+    if (!linked) return say('Conecte o adaptador primeiro.');
+    // Falta o termo: pede aqui mesmo e, aceito, liga
+    if (st.needsConsent && !await askConsent()) return say('Sem aceitar o termo, o ao vivo não liga.');
     starting = true; say('');
     try {
-      if (!run) runStart(true);   // o mesmo que “Começar viagem agora”
+      if (!run) runStart(true);   // o mesmo que “Começar viagem”
       let t0 = run?.t0 || Date.now();
       if (used.has(t0)) t0 = Date.now();
       need('aovivo', EXTRA);
@@ -205,7 +209,7 @@ const live = (() => {
   addEventListener('gpsfix', e => { const p = e.detail; if (s && consent()?.gps) s.gps = [p.lat, p.lon, Math.round(p.acc)]; });
   addEventListener('runend', () => { event('trip', 'end'); stop('trip_end'); });
   addEventListener('connected', () => {
-    linked = true;
+    linked = true; probe();
     if (s){ s.lostAt = 0; need('aovivo', EXTRA); event('link', 'up'); }
     say('');
   });
@@ -217,6 +221,8 @@ const live = (() => {
     if (lost) s.lostAt = Date.now(); else stop('disconnected');
     paint();
   });
+  addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') probe(); });
+  addEventListener('tab', e => { if (e.detail === 'conta' || e.detail === 'agente') probe(); });
   addEventListener('online', () => { probe(); if (s){ s.waitUntil = 0; tick(); paint(); } });
   addEventListener('offline', () => paint());
   addEventListener('pagehide', () => {
@@ -243,8 +249,8 @@ const live = (() => {
     if (bar.hidden) return;
     const waiting = s && (s.fails > 0 || navigator.onLine === false);
     const text = starting ? 'Ligando…'
-      : s ? (waiting ? 'Ligado, sem conexão. Tentando de novo.' : s.lostAt ? 'Ligado, adaptador desconectado. Para em 2 min.' : 'Ligado: enviando para a sua conta.')
-      : note || (st.needsConsent ? 'Desligado. Falta aceitar o termo.' : linked ? 'Desligado. Os dados ficam neste aparelho.' : 'Desligado. Conecte o adaptador para ligar.');
+      : s ? (waiting ? 'Sem conexão, tentando' : s.lostAt ? 'Adaptador caiu, para em 2 min' : 'Enviando')
+      : note || (linked ? 'Desligado' : 'Desligado, conecte o adaptador');
     if ($('liveTxt').textContent !== text) $('liveTxt').textContent = text;   // leitor de tela só ouve mudança
     bar.className = 'livebar' + (s ? waiting || s.lostAt ? ' on wait' : ' on' : '');
     $('liveBtn').setAttribute('aria-pressed', !!s);
@@ -254,5 +260,6 @@ const live = (() => {
   $('liveBtn').onclick = () => s ? stop('user') : start();
   cloud.ready.then(() => { probe(); paint(); recover(); });
 
-  return { start, stop, tick, probe, available, active: () => !!s, flushed: () => s?.flight };
+  const refused = () => typeof allowed.get(cloud.state().user?.id) === 'number';
+  return { start, stop, tick, probe, available, refused, active: () => !!s, flushed: () => s?.flight };
 })();

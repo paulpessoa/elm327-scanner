@@ -188,12 +188,12 @@ function fuelCompare(){
 /* ---- Tela ---- */
 function runUi(){
   const el = $('runNow'); if (!el) return;
-  el.innerHTML = run && runGrace ? '⏸ A conexão caiu. Se o adaptador voltar em até ' + RUN_GRACE / 60000 + ' min, esta viagem continua; senão, ela vai para a lista.'
-    : run ? '● Gravando esta viagem desde ' + new Date(run.t0).toLocaleTimeString() + '.'
-    : link?.kind === 'Demo' ? 'Modo demonstração: as viagens não começam sozinhas. Toque em “Começar viagem agora” para gravar uma de teste.'
-    : !link ? (cfg.runOpt.auto ? 'Conecte o adaptador: a viagem começa a ser gravada sozinha.' : 'Gravação automática desligada.')
-    : 'Nenhuma viagem em andamento.';
-  $('btnRunGo').textContent = run ? '■ Encerrar esta viagem' : '● Começar viagem agora';
+  el.innerHTML = run && runGrace ? '⏸ Conexão caiu. Se voltar em ' + RUN_GRACE / 60000 + ' min, a viagem continua.'
+    : run ? '● Gravando desde ' + new Date(run.t0).toLocaleTimeString() + '.'
+    : link?.kind === 'Demo' ? 'Demonstração: toque em “Começar viagem” para gravar uma de teste.'
+    : !link ? (cfg.runOpt.auto ? 'Ao conectar, a viagem grava sozinha.' : '')
+    : '';
+  $('btnRunGo').textContent = run ? '■ Encerrar esta viagem' : '● Começar viagem';
   $('btnRunGo').classList.toggle('primary', !run);
   $('runMotion').checked = cfg.runOpt.motion;
 }
@@ -222,7 +222,7 @@ function renderRuns(){
       (profOf(r.car) ? ' · ' + esc(profName(r.car)) : '') + '</p>' +
       '<ul class="small">' + tipsOf(r).map(t => '<li>' + t + '</li>').join('') + '</ul>' +
       (recHas(r.t0) ? '<div class="row"><button class="mini" data-replay="' + r.t0 + '">▶ Rever esta viagem</button><button class="mini cl" data-send="' + r.t0 + '">Enviar para a nuvem</button></div>' : '') + '</details>';
-  }).join('') : '<p class="empty">Nenhuma viagem ainda. Conecte o adaptador no carro e dirija: ao desconectar, a viagem aparece aqui.</p>';
+  }).join('') : '<p class="empty">Nenhuma viagem ainda. Conecte e dirija.</p>';
   const fc = fuelCompare();
   $('fuelCmp').innerHTML = fc.html; $('fuelVerdict').innerHTML = fc.verdict;
   $('fillList').innerHTML = carFills().length ? '<tr><th>data</th><th>hodômetro</th><th>litros</th><th>R$/L</th><th></th><th></th></tr>' +
@@ -258,7 +258,7 @@ function bindRuns(){
   };
   renderRuns();
 }
-addEventListener('tab', e => { if (e.detail === 'viagens') renderRuns(); });
+addEventListener('tab', e => { if (e.detail === 'viagens' || e.detail === 'abast') renderRuns(); });
 addEventListener('connected', runUi);
 
 EXPORTS.viagens = ['Histórico de viagens e abastecimentos', () => {

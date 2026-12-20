@@ -26,7 +26,7 @@ Resposta curta:
   mudou; eventos urgentes (alerta, código de falha novo, queda do adaptador, frenagem forte) vão na hora. Sem
   rede, guarda pouco e manda o mais recente quando voltar. Desliga sozinho. O servidor guarda o estado atual e
   as últimas horas. Um **servidor MCP somente leitura** em `api/` deixa o agente ler esse estado com um token
-  pessoal que o usuário cria e revoga em "Minha conta".
+  pessoal que o usuário cria e revoga em "Ajustes > Conectar agente".
 - **Nenhuma ferramenta manda comando ao carro.** Não é uma regra de permissão: o servidor não tem caminho até o
   adaptador. Quem fala com o ELM327 é só o navegador do celular, e o celular só empurra dados para cima.
 
