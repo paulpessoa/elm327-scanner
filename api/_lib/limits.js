@@ -49,7 +49,7 @@ export const TOKENS = {
   touchEveryS: 60,            // last_used_at no máximo 1 vez por minuto
 };
 
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 
 /**
  * Quem pode transmitir ao vivo. Falha fechado: `LIVE_ENABLED` diferente de "1" ou lista vazia, malformada ou

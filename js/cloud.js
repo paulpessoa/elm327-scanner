@@ -34,7 +34,7 @@
 const cloud = (() => {
   const KEY = 'elm327.cloud';                 // só id, e-mail e termo aceito; o token fica na memória
   const OUT_KEY = KEY + '.out';               // saiu sem rede: falta encerrar a sessão no servidor
-  const VERSION = 1;                          // versão do termo
+  const VERSION = 2;                          // versão do termo (igual a CONSENT_VERSION em api/_lib/limits.js)
   const BATCH = 400000;                       // bytes por envio (o servidor aceita 512 000)
   const MAX_REPORT = 500000;                  // medido como o banco mede (jsonbSize), não no JSON compacto
   const MAX_ITEM = 20 * 1024 * 1024;

@@ -14,6 +14,7 @@ import { createNeonStore } from '../../api/_lib/neon-store.js';
 import { createPurge } from '../../api/_lib/purge.js';
 import { setup } from './helpers.js';
 import { pgSql } from './sqldouble.js';
+import { CONSENT_VERSION } from '../../api/_lib/limits.js';
 
 const { ELM_PG_APP, ELM_PG_MAINT, ELM_PG_OWNER, ELM_DEPS_DIR } = process.env;
 const skip = !(ELM_PG_APP && ELM_PG_MAINT && ELM_PG_OWNER && ELM_DEPS_DIR) && 'sem ELM_PG_* (Postgres local)';
@@ -68,7 +69,7 @@ test('neon + Postgres: consentimento, item idempotente, pedaço e isolamento ent
   const { call } = await world();
   const a = 'u:a-' + run, b = 'u:b-' + run;
   assert.equal((await call('POST', '/api/items', { token: a, body: { clientId: 'c1', kind: 'trip', title: 't' } })).body.error.code, 'consent_required');
-  const consent = await call('PUT', '/api/consent', { token: a, body: { vin: true, gps: true, version: 1 } });
+  const consent = await call('PUT', '/api/consent', { token: a, body: { vin: true, gps: true, version: CONSENT_VERSION } });
   assert.equal(consent.status, 200);
   assert.equal(consent.body.consent.vin, true);
 
@@ -87,7 +88,7 @@ test('neon + Postgres: consentimento, item idempotente, pedaço e isolamento ent
   assert.equal((await call('GET', `/api/items/${id}/chunks/0`, { token: a })).body.body.s[0][2], 950);
   assert.equal((await call('GET', '/api/account', { token: a })).body.usage.items, 1);
 
-  await call('PUT', '/api/consent', { token: b, body: { vin: false, gps: false, version: 1 } });
+  await call('PUT', '/api/consent', { token: b, body: { vin: false, gps: false, version: CONSENT_VERSION } });
   for (const [method, path, body] of [
     ['GET', `/api/items/${id}`], ['DELETE', `/api/items/${id}`], ['PUT', `/api/items/${id}/chunks/1`, {}],
     ['GET', `/api/items/${id}/chunks/0`], ['POST', `/api/items/${id}/shares`, { days: 1 }],
@@ -110,7 +111,7 @@ test('neon + Postgres: consentimento, item idempotente, pedaço e isolamento ent
 test('neon + Postgres: bytes do jsonb, QT001, QT002, QT003, QT004 e linhas de log', { skip }, async t => {
   const { call } = await world();
   const u = 'u:q-' + run, uid = u.slice(2);
-  await call('PUT', '/api/consent', { token: u, body: { vin: false, gps: false, version: 1 } });
+  await call('PUT', '/api/consent', { token: u, body: { vin: false, gps: false, version: CONSENT_VERSION } });
   const item = async (clientId, kind = 'trip') =>
     (await call('POST', '/api/items', { token: u, body: { clientId, kind, title: clientId } })).body.item.id;
 
@@ -163,7 +164,7 @@ test('neon + Postgres: limite de escritas por minuto é do banco', { skip }, asy
   const { call } = await world();
   const u = 'u:r-' + run;
   let res;
-  for (let i = 0; i < 61; i++) res = await call('PUT', '/api/consent', { token: u, body: { vin: false, gps: false, version: 1 } });
+  for (let i = 0; i < 61; i++) res = await call('PUT', '/api/consent', { token: u, body: { vin: false, gps: false, version: CONSENT_VERSION } });
   assert.equal(res.status, 429);
   const retry = Number(res.headers.get('retry-after'));
   assert.ok(retry >= 1 && retry <= 60, String(retry));
@@ -177,7 +178,7 @@ test('neon + Postgres: limite de escritas por minuto é do banco', { skip }, asy
 test('neon + Postgres: link compartilhado, visitas, GPS/VIN escondidos, revogado e vencido', { skip }, async () => {
   const { call } = await world();
   const u = 'u:s-' + run;
-  await call('PUT', '/api/consent', { token: u, body: { vin: true, gps: true, version: 1 } });
+  await call('PUT', '/api/consent', { token: u, body: { vin: true, gps: true, version: CONSENT_VERSION } });
   const id = (await call('POST', '/api/items', { token: u, body: { clientId: 's1', kind: 'trip', title: 'Carro ' + VIN, vin: VIN } })).body.item.id;
   await call('PUT', `/api/items/${id}/chunks/0`, { token: u, body: { s: [[1, 'p0c', 900], [2, 'g:pos', [-8, -34, 5]]], chassi: VIN } });
 
@@ -220,7 +221,7 @@ test('neon + Postgres: link compartilhado, visitas, GPS/VIN escondidos, revogado
 test('neon + Postgres: apagar a conta leva tudo e o cron (app_maint) apaga o que venceu', { skip }, async () => {
   const { call } = await world();
   const u = 'u:d-' + run, old = 'u:o-' + run;
-  await call('PUT', '/api/consent', { token: u, body: { vin: false, gps: false, version: 1 } });
+  await call('PUT', '/api/consent', { token: u, body: { vin: false, gps: false, version: CONSENT_VERSION } });
   const id = (await call('POST', '/api/items', { token: u, body: { clientId: 'd1', kind: 'log', title: 't' } })).body.item.id;
   await call('PUT', `/api/items/${id}/chunks/0`, { token: u, body: { linhas: ['a'] } });
   await call('POST', `/api/items/${id}/shares`, { token: u, body: { days: 1 } });
@@ -234,7 +235,7 @@ test('neon + Postgres: apagar a conta leva tudo e o cron (app_maint) apaga o que
   const orphan = await ownerRead(['chunk'], 'select count(*)::int as n from app.chunk where item_id = $1', [id]);
   assert.equal(orphan[0].n, 0);
 
-  await call('PUT', '/api/consent', { token: old, body: { vin: false, gps: false, version: 1 } });
+  await call('PUT', '/api/consent', { token: old, body: { vin: false, gps: false, version: CONSENT_VERSION } });
   const stale = (await call('POST', '/api/items', { token: old, body: { clientId: 'velho', kind: 'log', title: 't' } })).body.item.id;
   await call('PUT', `/api/items/${stale}/chunks/0`, { token: old, body: { linhas: ['a'] } });
   await asOwnerNoForce(['item'], `update app.item set last_access_at = now() - interval '13 months' where id = '${stale}';`);
