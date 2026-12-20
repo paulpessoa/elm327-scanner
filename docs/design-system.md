@@ -113,6 +113,7 @@ Numbers use `font-variant-numeric: tabular-nums` everywhere values change live, 
 | Dialog / bottom sheet | `dialog`, `dialog.sheet` | centered dialog or bottom sheet (`max-height: 85dvh`), closes on backdrop tap |
 | Bottom nav | `.bnav` | `[aria-current=page]` amber with top indicator bar, `.badge` red dot (new faults) |
 | Sub-screen header | `.subhead` | back button `‹` + title, injected for screens with `data-parent` |
+| Row list | `.rows` + `button` | 58 px rows with a title, a `--muted` `small` subtitle and `›`; each row opens a subscreen (`data-go`). Used in Settings, Trips and My account |
 | Trip row | `details.run` | expandable summary with stats list |
 | First-run guide | `.driver-popover.guide` (driver.js) | `--panel` with a `--line` border, 44 px buttons, amber "Próximo"; no animation under `prefers-reduced-motion` |
 | Replay controls | `.rpbar`, `.rpline`, `.rpmap` | play button, range slider with amber accent, canvas timeline and track |

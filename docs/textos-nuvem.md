@@ -8,34 +8,39 @@ Regras de uso:
 - Termos fixos: "conta", "nuvem", "envio" (o que sobe), "Meus envios", "Fila de envio", "compartilhar", "link".
 - Os textos entre chaves (`{nome}`, `{e-mail}`) são preenchidos pelo app.
 - Textos marcados com (2a), (2b), (3) ou (4) indicam a fase do plano a que pertencem. (3) é o modo ao vivo (`docs/ao-vivo-mcp.md`, fase 3); (4) é o token para agentes e a tela de tokens (fase 4). As fases 3 e 4 já estão implementadas.
-- Textos do modo ao vivo e de tokens usam "modo ao vivo", "token" e "agente". Nunca "streaming", "API" ou "MCP" nas telas.
+- Textos do modo ao vivo e de tokens usam "Ao vivo", "token" e "agente". Nunca "streaming" ou "API" nas telas. "MCP" só aparece como subtítulo de Conectar agente, para quem já conhece o termo.
+- O termo é pedido na hora da ação que precisa dele (enviar, ligar o Ao vivo, gerar token), numa folha curta, e a ação segue sozinha depois do aceite. VIN e GPS começam sempre desmarcados.
 - O aviso de retenção (12 meses) só vai ao ar depois que o cron da fase 2a existir.
 
 | Chave | Texto para |
 |---|---|
-| entrar.titulo | Entrar para guardar na nuvem |
-| entrar.explica | Com conta, você guarda suas gravações e compartilha o que quiser. Sem conta, o app funciona como sempre, e tudo fica só neste aparelho. |
+| entrar.titulo | (sem título: a tela já se chama Minha conta) |
+| entrar.explica | Sem conta, tudo fica só neste aparelho. |
 | entrar.email.rotulo | Seu e-mail |
 | entrar.email.enviar | Enviar código |
-| entrar.codigo.titulo | Digite o código |
-| entrar.codigo.explica | Enviamos um código para {e-mail}. Se não chegar, confira a caixa de spam. |
+| entrar.codigo.titulo | (sem título) |
+| entrar.codigo.explica | Código enviado para {e-mail}. Veja também o spam. |
 | entrar.codigo.errado | Código incorreto. Confira os números e tente de novo. |
 | entrar.codigo.reenviar | Reenviar código |
 | entrar.codigo.reenviado | Código enviado de novo. Use sempre o último que chegou. |
-| entrar.sucesso | Você entrou. Seus envios aparecem em Meus envios. |
+| entrar.sucesso | (sem recado: a tela mostra "Entrou como {e-mail}". Vindo de Conectar agente, volta para lá.) |
 | sair | Sair da conta |
-| consentimento.titulo | Antes de enviar |
-| consentimento.finalidade | O que você enviar fica guardado na sua conta, para rever e compartilhar por link. Só sobe o que você mandar. |
-| consentimento.vin.rotulo | Incluir o VIN (número do chassi) |
-| consentimento.vin.ajuda | Identifica o seu carro. |
+| consentimento.titulo | Antes de continuar |
+| consentimento.finalidade | O que você enviar fica na sua conta, para rever e compartilhar por link. |
+| consentimento.vin.rotulo | Incluir o VIN (identifica o carro) |
+| consentimento.vin.ajuda | (dentro do rótulo) |
 | consentimento.gps.rotulo | Incluir a localização (GPS) |
-| consentimento.gps.ajuda | Mostra por onde você passou. |
-| consentimento.mudar | Os dois vêm desligados e, assim, não saem do aparelho. Você muda quando quiser. |
+| consentimento.gps.ajuda | (sem ajuda: o rótulo basta) |
+| consentimento.mudar | Desmarcados, não saem do aparelho. Dá para mudar depois. |
 | consentimento.retencao (2a) | Envios sem acesso por 12 meses são apagados. Você pode apagar tudo antes, em Minha conta. |
 | consentimento.aceitar | Aceitar e continuar |
 | consentimento.agora_nao | Agora não |
-| consentimento.sem_aceitar | Sem aceitar, você ainda pode ver, baixar e apagar seus dados. |
-| consentimento.pendente | Para enviar à nuvem, falta aceitar o termo. Botão: "Ver o termo". |
+| consentimento.sem_aceitar | (sem texto: ver, baixar e apagar os dados ficam sempre disponíveis em Minha conta) |
+| consentimento.itens | Lista de três: "O que você enviar fica na sua conta, para rever e compartilhar por link." / "Ao vivo: as leituras sobem enquanto você dirige e o servidor apaga em 48 horas. O VIN nunca vai." / "Um agente só lê se você criar um token para ele." |
+| consentimento.recusado.enviar | Sem aceitar o termo, nada é enviado. |
+| consentimento.recusado.token (4) | Sem aceitar o termo, não dá para gerar o token. |
+| consentimento.recusado.ao_vivo (3) | Sem aceitar o termo, o ao vivo não liga. |
+| consentimento.pendente | Falta aceitar o termo para enviar. Botão: "Ver o termo". |
 | enviar.botao | Enviar para a nuvem |
 | enviar.titulo | Enviar {nome} |
 | enviar.explica | Uma cópia vai para a nuvem. O original continua neste aparelho. |
@@ -113,19 +118,21 @@ Regras de uso:
 | ao_vivo.motivo.parado (3) | O aparelho ficou sem dados por um tempo. |
 | ao_vivo.motivo.limite (3) | Chegou ao limite de 4 horas. Ligue de novo se quiser continuar. |
 | ao_vivo.vin.aviso (3) | O VIN não entra no modo ao vivo. Ele só vai para a nuvem em envios, se você ligar a opção. |
-| tokens.titulo (4) | Tokens para agentes |
+| tokens.titulo (4) | Conectar agente (subtítulo: MCP · só leitura) |
 | tokens.explica (4) | Um token deixa um agente, como o Claude Code, ler o seu carro. Ele só lê. Você escolhe a validade e pode revogar quando quiser. |
-| tokens.criar (4) | Criar token |
-| tokens.nome.rotulo (4) | Nome do token |
-| tokens.validade.rotulo (4) | Válido por |
+| tokens.criar (4) | Gerar token |
+| tokens.nome.rotulo (4) | Nome |
+| tokens.validade.rotulo (4) | Vale por |
 | tokens.validade.7 (4) | 7 dias |
 | tokens.validade.30 (4) | 30 dias |
 | tokens.validade.90 (4) | 90 dias |
 | tokens.gps.rotulo (4) | Permitir a localização (GPS) para este agente |
 | tokens.gps.ajuda (4) | Desligado por padrão. Só tem efeito se você também aceitou a localização no termo. |
 | tokens.limite (4) | Você já tem 5 tokens ativos. Revogue um antes de criar outro. |
-| tokens.copiar (4) | Copiar token |
-| tokens.aviso (4) | Copie o token agora. Ele aparece só uma vez. Depois disso, guardamos só um resumo dele. |
+| tokens.copiar (4) | Copiar (copia só o token). Segundo botão: Copiar comando |
+| tokens.aviso (4) | Copie agora: aparece só uma vez. Trate como senha. |
+| tokens.nao_liberado (4) | O ao vivo ainda não foi liberado para esta conta. |
+| ao_vivo.faixa (3) | Botão "Ao vivo" no topo, com o estado ao lado: "Desligado", "Desligado, conecte o adaptador", "Ligando…", "Enviando", "Sem conexão, tentando", "Adaptador caiu, para em 2 min". |
 | tokens.lista.ativo (4) | Válido até {data}. Último uso: {tempo}. |
 | tokens.lista.nunca (4) | Ainda não foi usado. |
 | tokens.lista.expirado (4) | Venceu em {data}. |
@@ -137,7 +144,7 @@ Regras de uso:
 | termo.v2.titulo (4) | Termo atualizado (versão 2) |
 | termo.v2.explica (4) | O termo agora cobre o modo ao vivo e o acesso de agentes por token. Para enviar à nuvem ou ligar o modo ao vivo, aceite de novo. |
 | termo.v2.aceitar (4) | Aceitar a versão 2 |
-| termo.v2.recusar (4) | Agora não. Você continua vendo, baixando e apagando seus dados. |
+| termo.v2.recusar (4) | Agora não |
 | erro.live_disabled (3) | O modo ao vivo não está disponível para a sua conta agora. Seus envios continuam funcionando. |
 | erro.live_quota (3) | Você usou o tempo de modo ao vivo de hoje. Ele volta amanhã. |
 | erro.gps_not_allowed (3) | A localização não está liberada no seu termo. Aceite o termo com localização para enviar. |

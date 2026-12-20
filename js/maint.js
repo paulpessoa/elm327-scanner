@@ -24,7 +24,7 @@ function odoNow(car = cfg.vehicle.car){
 }
 // Situação de um item: [nível, texto]
 function itemStatus(i, now){
-  if (!i.every) return ['na', 'Defina o intervalo'];
+  if (!i.every) return ['na', 'Sem intervalo'];
   if (i.last == null) return ['na', 'Informe a última troca'];
   if (now == null) return ['na', 'Informe a quilometragem do carro'];
   const left = i.last + i.every - now;
@@ -42,16 +42,16 @@ function maintDue(){
 function renderMaint(){
   if (!$('mList')) return;
   const m = maintOf(), o = odoNow();
-  $('mCar').textContent = 'Veículo: ' + profName() + '. Para trocar, toque no nome do carro no topo.';
-  $('mOdo').placeholder = o ? String(o.km) : 'ex.: 85400';
-  $('mOdoInfo').innerHTML = !o ? 'Informe o km do painel para o app acompanhar as trocas.'
+  $('mCar').textContent = profName();
+  $('mOdo').placeholder = o ? String(o.km) : 'km do painel';
+  $('mOdoInfo').innerHTML = !o ? ''
     : 'Agora: <b>' + fmtKm(o.km) + '</b> · ' + (o.base.fill ? 'do abastecimento' : 'informado') + ' em ' + new Date(o.base.t).toLocaleDateString() +
       (o.extra >= 0.5 ? ' + ' + fmtKm(o.extra) + ' rodados com o app depois' : '') + '.';
   $('mList').innerHTML = m.items.map(i => {
     const [lvl, txt] = itemStatus(i, o?.km);
     return '<div class="mitem" data-id="' + esc(i.id) + '"><div class="mhead"><b>' + esc(i.name) + '</b><span class="lvl lvl-' + lvl + '">' + txt + '</span></div>' +
       '<div class="mrow"><label>A cada<input type="number" inputmode="numeric" min="0" step="500" data-f="every" value="' + (i.every ?? '') + '" placeholder="km do manual"></label>' +
-      '<label>Última troca no km<input type="number" inputmode="numeric" min="0" step="1" data-f="last" value="' + (i.last ?? '') + '" placeholder="ex.: 80000"></label></div>' +
+      '<label>Última troca (km)<input type="number" inputmode="numeric" min="0" step="1" data-f="last" value="' + (i.last ?? '') + '" placeholder="ex.: 80000"></label></div>' +
       '<div class="row"><button class="mini" data-done>✓ Troquei hoje</button>' + (i.lastT ? '<span class="small muted hint">em ' + new Date(i.lastT).toLocaleDateString() + '</span>' : '') +
       '<button class="mini danger" data-del aria-label="Remover ' + esc(i.name) + '">✕</button></div></div>';
   }).join('');
@@ -87,7 +87,7 @@ function bindMaint(){
   };
   renderMaint();
 }
-addEventListener('tab', e => { if (e.detail === 'viagens') renderMaint(); });
+addEventListener('tab', e => { if (e.detail === 'viagens' || e.detail === 'manut') renderMaint(); });
 
 const maintData = () => {
   const o = odoNow();

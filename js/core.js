@@ -219,6 +219,7 @@ function log(s){
 function setStatus(kind, txt){ $('dot').className = 'dot ' + kind; $('statusTxt').textContent = txt; }
 function setConnected(on){
   document.querySelectorAll('[data-conn]').forEach(b => b.disabled = !on);
+  document.body.classList.toggle('linked', on);   // desconectado, só o botão principal de cada tela aparece
   $('btnConn').textContent = on ? 'Desconectar' : 'Conectar';
   $('btnConn').classList.toggle('primary', !on);
   $('btnBle').disabled = !env.ble; $('btnSerial').disabled = !env.serial;
@@ -568,7 +569,7 @@ function renderFicha(){
     html += '<h3>Serviços Bluetooth (GATT)</h3><pre>' + esc(ficha.gatt.map(s =>
       s.servico + '\n' + s.caracteristicas.map(c => '  └ ' + c.uuid + '  [' + c.props + ']').join('\n')).join('\n\n')) + '</pre>';
   }
-  $('fichaOut').innerHTML = html || '<div class="empty">Conecte e toque em “Gerar ficha completa”.</div>';
+  $('fichaOut').innerHTML = html || '<div class="empty">Chave ligada, conecte e gere a ficha.</div>';
 }
 $('btnFicha').onclick = gerarFicha;
 
@@ -850,7 +851,7 @@ async function exportAction(k, action, out){
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
   if (action === 'dl'){ download('elm327-' + k + '-' + stamp + '.json', JSON.stringify(pack(k), null, 2), 'application/json'); return; }
   if (action === 'copy'){
-    out.textContent = await copyText(JSON.stringify(pack(k))) ? 'JSON copiado.' : 'Não consegui copiar. Use “Baixar JSON”.';
+    out.textContent = await copyText(JSON.stringify(pack(k))) ? 'Dados copiados.' : 'Não consegui copiar. Use “Baixar arquivo”.';
     return;
   }
   const text = aiPrompt(k);

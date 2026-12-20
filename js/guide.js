@@ -10,13 +10,14 @@
 
   function steps(){
     const account = typeof cloud !== 'undefined' && cloud.state().available;
+    const live = !$('liveBar').hidden;
     return [
-      step('#btnConn', 'bottom', 'end', 'Comece por aqui', 'Ponha o adaptador na tomada OBD, ligue a chave e toque em <b>Conectar</b>. Sem adaptador, escolha <b>Modo demonstração</b>.'),
-      step(nav('painel'), 'top', 'start', 'Painel', 'Os valores do carro ao vivo. <b>Simples</b> mostra o essencial, <b>Completo</b> traz os mostradores.'),
-      step(nav('viagens'), 'top', 'start', 'Viagens', 'Cada conexão vira uma viagem, com distância, consumo e dicas sobre o pé no acelerador.'),
-      step(nav('falhas'), 'top', 'center', 'Falhas', 'Luz de injeção acesa? Aqui você lê o que a central registrou, em linguagem simples.'),
-      step(nav('ajustes'), 'top', 'end', account ? 'Ajustes e conta' : 'Ajustes', 'Alertas, backup e este guia, se quiser rever.' +
-        (account ? ' Em <b>Minha conta</b> você guarda e compartilha viagens. É opcional.' : ''))
+      step('#btnConn', 'bottom', 'end', 'Comece aqui', 'Encaixe o adaptador, ligue a chave e toque em <b>Conectar</b>. Sem carro, use <b>Modo demonstração</b>.'),
+      step(nav('painel'), 'top', 'start', 'Painel', 'Os números do carro agora.'),
+      step(nav('viagens'), 'top', 'start', 'Viagens', 'Distância, consumo e como foi o pé.'),
+      step(nav('falhas'), 'top', 'center', 'Falhas', 'Luz de injeção acesa? Veja o motivo aqui.'),
+      ...(live ? [step('#liveBtn', 'bottom', 'start', 'Ao vivo', 'Liga o envio da viagem para a sua conta, em tempo real.')] : []),
+      step(nav('ajustes'), 'top', 'end', 'Ajustes', account ? 'Conta, <b>Conectar agente</b>, alertas e backup.' : 'Alertas, backup e este guia.')
     ];
   }
 

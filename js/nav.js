@@ -28,6 +28,8 @@ $('connDlg').addEventListener('click', e => {
   connect(CONN[lastConn]);   // ainda dentro do toque: o Chrome exige isso para abrir a lista de Bluetooth
 });
 $('connClose').onclick = () => $('connDlg').close();
+// "Testar sem carro" no Painel: vai direto para a demonstração, sem a folha
+$('btnTryDemo').onclick = () => connect(CONN.demo);
 
 /* ---- Compartilhar: o JSON da tela atual ou o relatório completo, e "Perguntar à IA" ---- */
 const SHARE = { painel: 'painel', viagens: 'viagens', replay: 'viagens', falhas: 'falhas', sondas: 'sondas', vivo: 'sensores', tensao: 'tensao', ficha: 'ficha', log: 'log', vistoria: 'vistoria' };

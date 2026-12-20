@@ -102,7 +102,7 @@ function setMode(simple){
   if (!simple) layoutDash();
 }
 function simpleStatus(){
-  if (!link) return ['na', 'Conecte o adaptador', 'Coloque o adaptador na tomada do carro, ligue a chave e toque em “Conectar”.', []];
+  if (!link) return ['na', 'Desconectado', '', []];
   const why = [];
   let worst = 'ok';
   const up = l => { const o = { na: 0, info: 0, ok: 0, warn: 1, bad: 2 }; if (o[l] > o[worst]) worst = l; };
@@ -118,20 +118,22 @@ function simpleStatus(){
   if (worst === 'bad') return ['bad', 'Procure um mecânico', /Superaquecendo/.test(why.join()) ? 'Pare em lugar seguro e desligue o motor.' : 'Veja abaixo o que o carro está dizendo.', why];
   if (worst === 'warn') return ['warn', 'Atenção', 'Nada urgente, mas vale ficar de olho.', why];
   const cold = (fresh('p05') ?? 99) < 80;
-  return ['ok', 'Tudo certo', (health.checked ? 'Nenhuma falha registrada. ' : '') + (cold ? 'O motor ainda está esquentando.' : 'Bateria e temperatura normais.'), why];
+  return ['ok', 'Tudo certo', (health.checked ? 'Sem falhas. ' : '') + (cold ? 'Motor esquentando.' : 'Bateria e temperatura normais.'), why];
 }
 function simpleRender(){
   if (!$('simpleView') || $('simpleView').hidden) return;
   const [lvl, title, sub, why] = simpleStatus();
   const icon = { ok: '✓', warn: '!', bad: '✕', na: '…' }[lvl];
   $('sStatus').className = 'sstatus s-' + lvl;
-  $('sStatus').innerHTML = '<div class="sicon" aria-hidden="true">' + icon + '</div><div><b>' + title + '</b><p>' + sub + '</p>' +
+  $('sStatus').innerHTML = '<div class="sicon" aria-hidden="true">' + icon + '</div><div><b>' + title + '</b>' + (sub ? '<p>' + sub + '</p>' : '') +
     (why.length ? '<ul>' + why.map(w => '<li>' + w + '</li>').join('') + '</ul>' : '') + '</div>';
   $('sCards').innerHTML = SIMPLE.map(([k, label]) => {
-    const x = explain(k), [cls, txt] = LVL[x.lvl];
+    // Desconectado, a última leitura não vale mais: mostra como sem leitura
+    const e = explain(k), x = link ? e : { v: '--', unit: e.unit, lvl: 'na' }, [cls, txt] = LVL[x.lvl];
     return '<button class="scard" data-k="' + k + '" aria-label="' + label + ': o que significa"><span class="sl">' + label + '</span>' +
       '<b>' + esc(String(x.v)) + '<small> ' + esc(x.unit || '') + '</small></b><span class="lvl lvl-' + cls + '">' + txt + '</span>' +
-      '<span class="sm">' + (x.lvl === 'na' ? (link ? 'Aguardando leitura' : '') : x.msg.replace(/<[^>]+>/g, '').split('. ')[0].replace(/\.$/, '') + '.') + '</span><i class="sinfo" aria-hidden="true">i</i></button>';
+      // Só o que pede atenção ganha frase; o resto fica na pílula e no "i"
+      (x.lvl === 'warn' || x.lvl === 'bad' ? '<span class="sm">' + x.msg.replace(/<[^>]+>/g, '').split('. ')[0].replace(/\.$/, '') + '.</span>' : '') + '<i class="sinfo" aria-hidden="true">i</i></button>';
   }).join('');
 }
 $('sCards').onclick = e => { const b = e.target.closest('[data-k]'); if (b) openInfo(b.dataset.k); };

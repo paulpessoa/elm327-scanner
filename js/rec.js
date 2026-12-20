@@ -297,7 +297,7 @@ function rpEvents(){
   $('rpEvents').innerHTML = evs.length ? evs.map(e => { const [ic, name, unit] = EV_INFO[e.k];
     return '<button class="rpev" data-t="' + e.t + '"><b>' + ic + '</b> ' + fmtClock((e.t - rp.meta.t0) / 1000) + ' · ' + name +
       (typeof e.v === 'number' ? ' (' + String(Math.abs(e.v)).replace('.', ',') + ' ' + unit + ')' : '') + '</button>'; }).join('')
-    : '<p class="small muted">Nenhuma aceleração, frenagem ou curva forte nesta viagem.</p>';
+    : '<p class="small muted">Nenhum momento marcado.</p>';
 }
 
 /* ---- Tocar ---- */

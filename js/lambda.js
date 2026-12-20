@@ -287,6 +287,8 @@ let lastDiag = [];
 function lamPanel(now){
   const pre = lamCh(cfg.lambda.pre), post = lamCh(cfg.lambda.post), win = cfg.lambda.win * 1000;
   const mp = lamMetrics(pre, win, now), mq = lamMetrics(post, win, now);
+  // Sem nenhuma amostra, os cartões e o diagnóstico só teriam traços: ficam escondidos
+  $('lamStats').hidden = !((mp?.n || 0) + (mq?.n || 0));
   lamCard('lamPreCard', pre, mp, PRE_C);
   lamCard('lamPostCard', post, mq, POST_C);
   // Índice do catalisador: trocas da pós ÷ trocas da pré (0 = ótimo, perto de 1 = gasto)

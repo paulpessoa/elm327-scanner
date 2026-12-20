@@ -317,10 +317,9 @@ details.run li{margin:4px 0;line-height:1.45}
 .intro{background:var(--panel);border-radius:14px;padding:12px 14px;margin:0 0 12px}
 .intro p{margin:4px 0}
 .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0}
-.tools button,.tools1,.conn button,.pitem{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:14px}
-.tools button span,.tools1 span,.conn button span,.pitem span{color:var(--muted);font-weight:500;font-size:.84rem;line-height:1.35}
-.tools button b,.tools1 b,.conn button b{font-size:1.02rem}
-.tools1{width:100%;margin:4px 0 8px}
+.tools button,.conn button,.pitem{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:14px}
+.tools button span,.conn button span,.pitem span{color:var(--muted);font-weight:500;font-size:.84rem;line-height:1.35}
+.tools button b,.conn button b{font-size:1.02rem}
 .conn{display:grid;gap:8px;margin:12px 0}
 .conn button.primary span{color:#3a2a00}
 button.link{background:none;border:0;padding:0;color:var(--blue);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
@@ -345,6 +344,17 @@ button.link{background:none;border:0;padding:0;color:var(--blue);font:inherit;fo
 .rpevs{display:flex;flex-wrap:wrap;gap:6px}
 .rpev{padding:7px 10px;font-size:.85rem;border-radius:8px;font-weight:500;font-variant-numeric:tabular-nums}
 #rpGrid{margin-top:4px}
+/* ---- Lista de linhas (Ajustes, Viagens): cada linha abre uma subtela ---- */
+.rows{display:flex;flex-direction:column;margin:10px 0 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rows>button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left}
+.rows>button:first-child{border-top:0}
+.rows>button>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rows>button b{font-size:1rem}
+.rows>button small{color:var(--muted);font-weight:500;font-size:.84rem;overflow-wrap:anywhere}
+.rows>button::after{content:'›';margin-left:auto;color:var(--muted);font-size:1.5rem;line-height:1}
+.rows>button:hover{background:var(--panel2)}
+/* Desconectado: só a ação principal de cada tela; as que dependem do adaptador aparecem ao conectar */
+body:not(.linked) [data-conn]:not(.primary),body:not(.linked) #painel .outrow,body:not(.linked) #vivo .nsnote{display:none}
 /* ---- Nuvem: .cl só existe quando a API responde; .nocl é o texto de quem não tem ---- */
 body:not(.cloud) .cl,body.cloud .nocl{display:none!important}
 #conta:focus,#conta h2[tabindex]:focus{outline:none}
@@ -392,6 +402,13 @@ html:has(#liveBar:not([hidden])){--top:130px}
 .ctform select{flex:none}
 #tkCmd{resize:none;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
 #tkCreate,#tkDone button{min-height:44px}
+.tktok{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;margin:4px 0 10px}
+button.big{display:block;width:100%;max-width:420px;min-height:52px;font-size:1.05rem;margin:0 0 10px}
+.agsub{margin:-2px 0 8px}
+#termDlg .terms{margin:8px 0 10px;padding-left:20px}
+#termDlg .terms li{margin:4px 0;line-height:1.45}
+#ctTermErr:empty,#tkErr:empty,#tkCopied:empty{margin:0}
+#agente:focus{outline:none}
 @media (prefers-reduced-motion:reduce){ .livebar.on .livedot{animation:none} }
 @media (orientation:landscape) and (max-height:520px){ .livebar{padding-bottom:4px} .livebar button{min-height:36px} html:has(#liveBar:not([hidden])){--top:96px} }
 @media print{ .livebar{display:none} }

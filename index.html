@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/driver/driver.css?v=13">
-<link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="vendor/driver/driver.css?v=14">
+<link rel="stylesheet" href="app.css?v=14">
 </head>
 <body>
 <header class="top">
@@ -44,8 +44,8 @@
   <!-- PAINEL -->
   <section id="painel" class="tab on" role="region" aria-label="Painel">
     <div id="intro" class="intro">
-      <p><b>Painel do carro, falhas, consumo e sondas lambda</b>, direto no navegador. Sem instalar nada e sem conta: <span class="nocl">seus dados ficam só neste aparelho.</span><span class="cl">seus dados ficam neste aparelho, a não ser que você entre e envie para a nuvem.</span></p>
-      <p class="small muted">Coloque o adaptador ELM327 na tomada OBD do carro, ligue a chave e toque em <b>Conectar</b>. Sem adaptador, escolha <b>Modo demonstração</b>.</p>
+      <p>Ligue a chave e toque em <b>Conectar</b>.</p>
+      <button id="btnTryDemo" class="link" type="button">Testar sem carro</button>
     </div>
     <div id="modeChips" class="chips modes" role="tablist" aria-label="Tipo de painel">
       <button class="chip" role="tab" data-mode="simple" aria-selected="false">Simples</button>
@@ -54,7 +54,6 @@
     <div id="simpleView" hidden>
       <div id="sStatus" class="sstatus" aria-live="polite"></div>
       <div id="sCards" class="scards"></div>
-      <p class="small muted">Toque em um cartão para entender o que o valor quer dizer. Ao conectar, o app também confere se o carro registrou alguma falha.</p>
     </div>
     <div id="dashWrap" class="dashwrap">
       <div class="dashbar">
@@ -68,36 +67,34 @@
       <div id="pageEdit" class="row small" hidden>
         <button id="btnPgRename" class="mini">Renomear página</button>
         <button id="btnPgDel" class="mini danger">Apagar página</button>
-        <span class="muted hint">Use ◀ ▶ para reordenar e ⚙ para configurar cada mostrador.</span>
+        <span class="muted hint">◀ ▶ muda a ordem, ⚙ configura.</span>
       </div>
       <p id="dashInfo" class="small muted dinfo"></p>
       <div id="grid" class="grid"></div>
     </div>
-    <p id="dashHint" class="small muted">Toque e segure um mostrador (ou clique duas vezes) para escolher o sensor, o tipo de mostrador, a escala, a cor, o histórico e os alertas.</p>
+    <p id="dashHint" class="small muted">Segure um mostrador para configurar.</p>
     <div class="row outrow">
       <button id="btnWake">☀ Manter tela ligada</button>
-      <button data-go="ajustes" data-at="fora">Ver fora do app…</button>
+      <button data-go="fora">Ver fora do app</button>
     </div>
   </section>
 
   <!-- VIAGENS -->
   <section id="viagens" class="tab" role="region" aria-label="Viagens">
-    <p class="small">Cada vez que você conecta o adaptador, o app grava uma viagem: distância, consumo, quanto tempo ficou parado e como foi o pé no acelerador. Ao desconectar, ela aparece aqui com dicas, e dá para <b>rever a viagem</b> momento a momento.</p>
     <p id="runNow" class="small muted" aria-live="polite"></p>
-    <div class="row"><button id="btnRunGo" data-conn disabled>● Começar viagem agora</button></div>
-    <label class="small chk"><input type="checkbox" id="runAuto"> Gravar viagens automaticamente ao conectar</label>
-    <label class="small chk"><input type="checkbox" id="runMotion"> Medir as curvas com o sensor de movimento (celular preso no suporte)</label>
+    <div class="row"><button id="btnRunGo" class="primary" data-conn disabled>● Começar viagem</button></div>
+    <label class="small chk"><input type="checkbox" id="runAuto"> Gravar sozinho ao conectar</label>
+    <label class="small chk"><input type="checkbox" id="runMotion"> Medir curvas (celular preso no suporte)</label>
     <p id="motMsg" class="small muted" aria-live="polite"></p>
 
     <h2>Resumo</h2>
     <div id="runSum" class="stats four"></div>
     <div class="tw"><table id="runStyle"></table></div>
-    <p class="small muted">O km/L das viagens usa litros <b>calculados</b> (veja Veículos). Como todas usam o mesmo cálculo, a comparação entre elas é justa: dá para ver quanto o pé pesado custa no <i>seu</i> carro.</p>
 
     <h2>Viagens</h2>
     <div id="runList"></div>
     <details>
-      <summary>Como o app avalia o jeito de dirigir</summary>
+      <summary>Como o app avalia</summary>
       <div class="tw"><table>
         <tr><td>Aceleração forte</td><td>Ganhar velocidade a mais de 2,5 m/s² (ex.: de 0 a 36 km/h em 4 s). Saindo de menos de 20 km/h conta como arrancada.</td></tr>
         <tr><td>Frenagem forte</td><td>Perder velocidade a mais de 3,5 m/s² (ex.: de 60 a 0 em menos de 5 s).</td></tr>
@@ -106,29 +103,41 @@
         <tr><td><span class="lvl lvl-ok">Pé leve</span></td><td>Menos de 1,5 acelerações, frenagens ou curvas fortes a cada 10 km e menos de 5% do tempo em giro alto.</td></tr>
         <tr><td><span class="lvl lvl-bad">Pé pesado</span></td><td>Mais de 4 a cada 10 km ou mais de 15% do tempo em giro alto.</td></tr>
       </table></div>
+      <p class="small muted">O km/L das viagens usa litros <b>calculados</b> (veja Veículos). Como todas usam o mesmo cálculo, dá para comparar uma com a outra.</p>
       <p class="small muted">Critérios do app, pensados para carros 1.0 a 2.0 de passeio. A velocidade vem do OBD (ou do GPS), lida algumas vezes por segundo: eventos muito curtos podem escapar.</p>
       <p class="small muted">Curvas: o celular mede a aceleração no plano do chão e o app desconta a parte de frente e trás (que a velocidade do OBD já dá). O que sobra é a força lateral. Funciona em qualquer posição do suporte, desde que o celular fique firme.</p>
     </details>
+
+    <div class="rows">
+      <button data-go="manut"><span><b>Manutenção</b><small>Quilometragem e trocas</small></span></button>
+      <button data-go="abast"><span><b>Abastecimentos</b><small>Consumo real no posto</small></span></button>
+    </div>
     <div class="row">
       <button id="btnRunClr" class="danger">Apagar histórico de viagens</button>
     </div>
+  </section>
 
-    <h2>Quilometragem e trocas</h2>
+  <!-- MANUTENÇÃO -->
+  <section id="manut" class="tab" role="region" aria-label="Manutenção" data-parent="viagens" data-title="Manutenção">
     <p id="mCar" class="small muted"></p>
     <div class="row">
-      <input id="mOdo" type="number" inputmode="numeric" min="0" step="1" style="flex:1 1 160px" aria-label="Quilometragem atual do carro">
-      <button id="btnOdo" class="primary">Salvar km atual</button>
+      <input id="mOdo" type="number" inputmode="numeric" min="0" step="1" style="flex:1 1 160px" aria-label="Quilometragem atual do carro" placeholder="km do painel">
+      <button id="btnOdo" class="primary">Salvar km</button>
     </div>
     <p id="mOdoInfo" class="small"></p>
     <div id="mList"></div>
     <div class="row">
-      <input id="mNewName" autocomplete="off" maxlength="40" placeholder="Outro item (ex.: bateria)" style="flex:1 1 160px" aria-label="Nome do novo item">
+      <input id="mNewName" autocomplete="off" maxlength="40" placeholder="Outro item" style="flex:1 1 160px" aria-label="Nome do novo item">
       <button id="btnMNew">Adicionar item</button>
     </div>
-    <p class="small muted">Os intervalos mudam de carro para carro: copie do manual ou do plano de revisão. Quem roda muito em trânsito pesado, poeira ou trajetos curtos costuma ter que trocar antes (o manual chama de “uso severo”). Ao registrar um abastecimento, o km do hodômetro também atualiza aqui.</p>
+    <details>
+      <summary>De onde vêm os intervalos?</summary>
+      <p class="small muted">Os intervalos mudam de carro para carro: copie do manual ou do plano de revisão. Quem roda muito em trânsito pesado, poeira ou trajetos curtos costuma ter que trocar antes (o manual chama de “uso severo”). Ao registrar um abastecimento, o km do hodômetro também atualiza aqui.</p>
+    </details>
+  </section>
 
-    <h2>Abastecimentos</h2>
-    <p class="small">O jeito mais confiável de saber o consumo real: no posto, anote o <b>hodômetro</b> (km total do painel) e os litros. Com dois tanques cheios seguidos, o app calcula o km/L de verdade, sem estimativa.</p>
+  <!-- ABASTECIMENTOS -->
+  <section id="abast" class="tab" role="region" aria-label="Abastecimentos" data-parent="viagens" data-title="Abastecimentos">
     <div class="form">
       <label>Hodômetro (km)<input id="fOdo" type="number" step="1" min="0" inputmode="numeric" placeholder="ex.: 45210"></label>
       <label>Litros<input id="fL" type="number" step="0.01" min="0" inputmode="decimal" placeholder="ex.: 38,5"></label>
@@ -139,6 +148,10 @@
       <label class="small chk"><input type="checkbox" id="fFull" checked> Enchi o tanque</label>
       <button id="btnFill" class="primary">Registrar abastecimento</button>
     </div>
+    <details>
+      <summary>Como funciona?</summary>
+      <p class="small">No posto, anote o <b>hodômetro</b> (km total do painel) e os litros. Com dois tanques cheios seguidos, o app calcula o km/L de verdade, sem estimativa.</p>
+    </details>
     <h3>Gasolina × etanol no seu carro</h3>
     <div id="fuelCmp" class="stats"></div>
     <p id="fuelVerdict" class="small"></p>
@@ -146,15 +159,16 @@
       <summary>Abastecimentos registrados</summary>
       <div class="tw"><table id="fillList"></table></div>
     </details>
-
-    <h2>Dicas gerais de economia</h2>
-    <ul class="small">
-      <li><b>Pneus calibrados</b> com a pressão da etiqueta da porta ou do manual. Pneu murcho aumenta o consumo e gasta o pneu.</li>
-      <li><b>Peso:</b> não carregue peso à toa no porta-malas.</li>
-      <li><b>Ar-condicionado</b> gasta mais na cidade; na estrada, janela aberta aumenta a resistência do ar.</li>
-      <li><b>Banguela não economiza:</b> em ponto morto o motor precisa de combustível para ficar ligado; engatado e sem acelerar, a injeção corta.</li>
-      <li><b>Manutenção</b> em dia (filtro de ar, velas, óleo). Luz de injeção acesa quase sempre aumenta o consumo.</li>
-    </ul>
+    <details>
+      <summary>Dicas de economia</summary>
+      <ul class="small">
+        <li><b>Pneus calibrados</b> com a pressão da etiqueta da porta ou do manual. Pneu murcho aumenta o consumo e gasta o pneu.</li>
+        <li><b>Peso:</b> não carregue peso à toa no porta-malas.</li>
+        <li><b>Ar-condicionado</b> gasta mais na cidade; na estrada, janela aberta aumenta a resistência do ar.</li>
+        <li><b>Banguela não economiza:</b> em ponto morto o motor precisa de combustível para ficar ligado; engatado e sem acelerar, a injeção corta.</li>
+        <li><b>Manutenção</b> em dia (filtro de ar, velas, óleo). Luz de injeção acesa quase sempre aumenta o consumo.</li>
+      </ul>
+    </details>
   </section>
 
   <!-- FALHAS -->
@@ -166,12 +180,12 @@
       <button id="btnMon" data-conn disabled>Monitores de prontidão</button>
       <button id="btnFreeze" data-conn disabled>Retrato da falha</button>
     </div>
-    <div id="dtcOut"><div class="empty">Conecte o adaptador e toque em “Verificar falhas”. O app lê as falhas confirmadas, as em observação e as permanentes de uma vez.</div></div>
+    <div id="dtcOut"><div class="empty">Conecte para ler as falhas.</div></div>
     <div class="row">
       <button id="btnDtcClear" class="danger" data-conn disabled>Apagar falhas</button>
     </div>
     <details>
-      <summary>Como ler um código (ex.: P0301)</summary>
+      <summary>Como ler um código</summary>
       <div class="tw"><table>
         <tr><td><code>P</code>/<code>C</code>/<code>B</code>/<code>U</code></td><td>Motor e câmbio / Chassi / Carroceria / Rede de comunicação</td></tr>
         <tr><td>2º dígito</td><td><code>0</code> genérico (igual em todas as marcas) · <code>1</code> específico da montadora</td></tr>
@@ -183,26 +197,20 @@
 
   <!-- FERRAMENTAS -->
   <section id="ferramentas" class="tab" role="region" aria-label="Ferramentas">
-    <p class="small muted">Diagnóstico mais detalhado. No dia a dia, o Painel e as Falhas bastam.</p>
     <div class="tools">
-      <button data-go="vistoria"><b>Vistoria de usado</b><span>Laudo em 2 minutos para quem vai comprar um carro: falhas e sinais de códigos apagados</span></button>
-      <button data-go="sondas"><b>Sondas lambda</b><span>Osciloscópio, índice do catalisador e teste de resposta</span></button>
-      <button data-go="vivo"><b>Sensores</b><span>Tudo o que a central informa, ao vivo, com gravação em CSV</span></button>
-      <button data-go="tensao"><b>Tensão</b><span>Bateria e alternador, com gráfico e calibração</span></button>
-      <button data-go="ficha"><b>Ficha</b><span>Adaptador, protocolo, sensores suportados e chassi</span></button>
-      <button data-go="log"><b>Log</b><span>Conversa com o adaptador e comando manual</span></button>
-      <button data-go="ref"><b>Referência</b><span>Conector, protocolos, comandos e problemas comuns</span></button>
+      <button data-go="vistoria"><b>Vistoria de usado</b><span>Antes de comprar</span></button>
+      <button data-go="sondas"><b>Sondas lambda</b><span>Catalisador</span></button>
+      <button data-go="vivo"><b>Sensores</b><span>Todos os valores</span></button>
+      <button data-go="tensao"><b>Tensão</b><span>Bateria e alternador</span></button>
+      <button data-go="ficha"><b>Ficha</b><span>Carro e adaptador</span></button>
+      <button data-go="log"><b>Log</b><span>Comandos do adaptador</span></button>
+      <button data-go="ref"><b>Referência</b><span>Problemas comuns</span></button>
     </div>
   </section>
 
   <!-- VISTORIA -->
   <section id="vistoria" class="tab" role="region" aria-label="Vistoria de usado" data-parent="ferramentas" data-title="Vistoria de usado">
-    <p class="small">Para levar na hora de comprar um carro usado. O app confere o que a central do motor guarda: falhas (inclusive as <b>permanentes</b>, que não saem com scanner), sinais de que os códigos foram <b>apagados há pouco</b> para esconder um defeito, bateria, temperatura e mistura.</p>
-    <ol class="steps small">
-      <li>Peça para ligar o carro <b>frio</b>, se puder: é quando os defeitos aparecem.</li>
-      <li>Com o motor ligado e parado, conecte o adaptador e toque em <b>Fazer vistoria</b>. Leva uns 40 segundos; não acelere nem desligue o carro até terminar.</li>
-      <li>Depois de uns 10 minutos (motor quente), faça de novo: mistura e marcha lenta só valem com o motor quente.</li>
-    </ol>
+    <p class="small">Motor ligado e parado. Leva uns 40 s.</p>
     <div class="row"><button id="btnInsp" class="primary" data-conn disabled>Fazer vistoria</button></div>
     <p id="inspStep" class="small muted" aria-live="polite"></p>
     <div id="inspOut"></div>
@@ -211,7 +219,15 @@
       <button id="btnInspShare">Compartilhar ou perguntar à IA</button>
     </div>
     <details>
-      <summary>Como o app percebe que os códigos foram apagados</summary>
+      <summary>Passo a passo</summary>
+      <ol class="steps small">
+        <li>Peça para ligar o carro <b>frio</b>, se puder: é quando os defeitos aparecem.</li>
+        <li>Com o motor ligado e parado, conecte o adaptador e toque em <b>Fazer vistoria</b>. Leva uns 40 segundos; não acelere nem desligue o carro até terminar.</li>
+        <li>Depois de uns 10 minutos (motor quente), faça de novo: mistura e marcha lenta só valem com o motor quente.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Como o app percebe códigos apagados</summary>
       <p class="small">Ao apagar os códigos, a central zera três contadores: <b>km desde a limpeza</b>, <b>partidas a frio desde a limpeza</b> e <b>tempo desde a limpeza</b>. Ela também volta os <b>monitores de prontidão</b> para “incompleto” até refazer os testes, o que leva alguns dias rodando. Com menos de 200 km ou menos de 10 partidas a frio, o app avisa.</p>
       <p class="small">Já as <b>falhas permanentes</b> (modo 0A) só saem quando a própria central confirma, rodando, que o defeito foi resolvido. Uma permanente sem nenhuma armazenada quer dizer que alguém apagou sem consertar.</p>
       <p class="small muted">É indício, não prova: trocar ou desligar a bateria tem o mesmo efeito. Nem todo carro informa esses contadores (os mais antigos e muitos K-line, não).</p>
@@ -229,10 +245,10 @@
       <p id="rpTime" class="small rptime" aria-live="off"></p>
       <div class="row ctl">
         <label>Velocidade <select id="rpSpeed"><option value="1">1× (tempo real)</option><option value="4">4×</option><option value="16" selected>16×</option><option value="60">60×</option></select></label>
-        <label>Mostradores da página <select id="rpPage"></select></label>
+        <label>Mostradores <select id="rpPage"></select></label>
       </div>
       <canvas id="rpLine" class="rpline" role="img" aria-label="Velocidade e giro ao longo da viagem. Toque para ir até um momento."></canvas>
-      <p class="small muted rpleg"><span class="c-spd">━ velocidade</span> <span class="muted">━ giro</span> <span class="c-acc">▲ aceleração forte</span> <span class="c-brk">▼ frenagem forte</span> <span class="c-crv">◆ curva forte</span> · toque para ir até o momento</p>
+      <p class="small muted rpleg"><span class="c-spd">━ velocidade</span> <span class="muted">━ giro</span> <span class="c-acc">▲ aceleração forte</span> <span class="c-brk">▼ frenagem forte</span> <span class="c-crv">◆ curva forte</span></p>
       <div id="rpGrid" class="grid"></div>
       <p id="rpMiss" class="small muted"></p>
       <div id="rpMapBox" hidden>
@@ -247,13 +263,15 @@
         <button id="rpSend" class="cl">Enviar para a nuvem</button>
         <button id="rpDel" class="danger">Apagar gravação</button>
       </div>
-      <p class="small muted">A gravação fica neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup (para levar a outro aparelho, use “Exportar gravações” em Ajustes) e é apagada em “Apagar dados deste aparelho”.</p>
+      <details>
+        <summary>Onde fica a gravação?</summary>
+        <p class="small muted">Neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup (para levar a outro aparelho, use “Exportar gravações” em Ajustes › Backup) e é apagada em “Apagar dados deste aparelho”.</p>
+      </details>
     </div>
   </section>
 
   <!-- SONDAS -->
   <section id="sondas" class="tab" role="region" aria-label="Sondas lambda" data-parent="ferramentas" data-title="Sondas lambda">
-    <p class="small muted">Osciloscópio das sondas lambda antes (pré) e depois (pós) do catalisador. As duas são lidas com prioridade, em toda volta da leitura, para mostrar a oscilação em tempo real.</p>
     <div class="row">
       <button id="btnLam" class="primary" data-conn disabled>▶ Iniciar leitura das sondas</button>
       <button id="btnLamPause">⏸ Congelar</button>
@@ -273,22 +291,25 @@
         <button id="btnLamPng" class="mini">Salvar imagem</button>
       </div>
     </div>
-    <p id="lamCond" class="small muted"></p>
-    <div class="lamcards">
-      <div id="lamPreCard" class="lcard"></div>
-      <div id="lamPostCard" class="lcard"></div>
+    <div id="lamStats" hidden>
+      <p id="lamCond" class="small muted"></p>
+      <div class="lamcards">
+        <div id="lamPreCard" class="lcard"></div>
+        <div id="lamPostCard" class="lcard"></div>
+      </div>
+      <h3>Índice do catalisador</h3>
+      <div class="catbar"><i id="lamCatFill"></i></div>
+      <p id="lamCatTxt" class="small muted"></p>
+      <h3>Diagnóstico</h3>
+      <div id="lamDiag"></div>
     </div>
-    <h3>Índice do catalisador</h3>
-    <div class="catbar"><i id="lamCatFill"></i></div>
-    <p id="lamCatTxt" class="small muted"></p>
-    <h3>Diagnóstico</h3>
-    <div id="lamDiag"></div>
     <h3>Teste de resposta</h3>
-    <p class="small">Motor quente em marcha lenta: toque no botão, acelere fundo até ~3.000 rpm e solte. A sonda boa vai acima de 0,8 V ao acelerar e abaixo de 0,15 V no corte de combustível.</p>
+    <p class="small muted">Motor quente: toque, acelere até ~3.000 rpm e solte.</p>
     <div class="row"><button id="btnLamSnap">Iniciar teste de resposta (10 s)</button></div>
     <div id="lamSnapOut"></div>
     <details>
       <summary>Como ler o osciloscópio</summary>
+      <p class="small">Sondas lambda antes (pré) e depois (pós) do catalisador. No teste de resposta, a sonda boa vai acima de 0,8 V ao acelerar e abaixo de 0,15 V no corte de combustível.</p>
       <div class="tw"><table>
         <tr><td><b class="c-pre">Pré (B1S1)</b></td><td>Deve subir e descer entre ~0,1 e ~0,9 V, cruzando a linha de 0,45 V várias vezes. A ECU corrige a mistura olhando essa sonda.</td></tr>
         <tr><td><b class="c-post">Pós (B1S2)</b></td><td>Deve ficar quase parada entre 0,5 e 0,8 V. O catalisador “alisa” o oxigênio do escape.</td></tr>
@@ -302,7 +323,7 @@
 
   <!-- AO VIVO -->
   <section id="vivo" class="tab" role="region" aria-label="Sensores" data-parent="ferramentas" data-title="Sensores">
-    <p class="small muted">Lê pelo modo 01 do OBD-II os sensores que a central do motor disponibiliza. “n/s” = o carro não fornece esse dado. As referências valem para motor quente em marcha lenta.</p>
+    <p class="small muted nsnote">“n/s”: o carro não informa.</p>
     <div class="row">
       <select id="liveMode" aria-label="Quais sensores ler">
         <option value="main">Principais (atualiza mais rápido)</option>
@@ -322,7 +343,7 @@
   <section id="tensao" class="tab" role="region" aria-label="Tensão" data-parent="ferramentas" data-title="Tensão">
     <div class="gauge">
       <div class="volt"><span id="v">--.-</span><small>V</small></div>
-      <div id="verdict" class="verdict" aria-live="polite">Conecte o scanner para começar</div>
+      <div id="verdict" class="verdict" aria-live="polite"></div>
       <canvas id="chart" role="img" aria-label="Histórico de leituras de tensão"></canvas>
     </div>
     <div class="stats">
@@ -349,7 +370,7 @@
     </details>
 
     <details>
-      <summary>Calibrar com multímetro (ATCV)</summary>
+      <summary>Calibrar com multímetro</summary>
       <p class="small">Meça a bateria com um multímetro e digite o valor. O adaptador grava o ajuste na memória dele. Muitos clones não aceitam esse comando e respondem <code>?</code>.</p>
       <div class="row">
         <input id="calVal" type="number" step="0.01" min="5" max="20" placeholder="12.62" aria-label="Tensão medida no multímetro">
@@ -361,12 +382,11 @@
 
   <!-- FICHA -->
   <section id="ficha" class="tab" role="region" aria-label="Ficha" data-parent="ferramentas" data-title="Ficha">
-    <p class="small muted">Consulta o adaptador e o carro e monta a ficha técnica. Para ter os dados do veículo, a chave precisa estar em ON (ou o motor ligado).</p>
     <div class="row">
-      <button id="btnFicha" class="primary" data-conn disabled>Gerar ficha completa</button>
+      <button id="btnFicha" class="primary" data-conn disabled>Gerar ficha</button>
     </div>
     <p id="fichaStep" class="small muted" aria-live="polite"></p>
-    <div id="fichaOut"><div class="empty">Conecte e toque em “Gerar ficha completa”.</div></div>
+    <div id="fichaOut"><div class="empty">Chave ligada, conecte e gere a ficha.</div></div>
   </section>
 
   <!-- LOG -->
@@ -386,94 +406,100 @@
 
   <!-- REFERÊNCIA -->
   <section id="ref" class="tab" role="region" aria-label="Referência" data-parent="ferramentas" data-title="Referência">
-    <h2>Conector OBD-II (SAE J1962, 16 pinos)</h2>
-    <p class="small muted">Tomada do carro vista de frente, normalmente embaixo do volante.</p>
-    <svg class="pin-svg" viewBox="0 0 380 170" role="img" aria-label="Conector OBD-II de 16 pinos visto de frente">
-      <path d="M10 20 H370 L335 150 H45 Z" fill="var(--panel2)" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>
-      <g id="pins"></g>
-    </svg>
-    <div class="legend">
-      <span><i style="background:var(--bad)"></i>+12 V</span>
-      <span><i style="background:var(--gray)"></i>Terra</span>
-      <span><i style="background:var(--lcd)"></i>CAN</span>
-      <span><i style="background:var(--ok)"></i>K/L (ISO/KWP)</span>
-      <span><i style="background:var(--blue)"></i>J1850</span>
-      <span><i style="background:var(--panel)"></i>Livre para a montadora</span>
-    </div>
-    <div class="tw"><table id="pinTable"></table></div>
-
-    <h2>BLE ou Bluetooth clássico?</h2>
-    <div class="tw"><table>
-      <tr><td></td><th>BLE (4.0+)</th><th>Clássico (SPP)</th></tr>
-      <tr><td>Como reconhecer</td><td>Não pede PIN. Não aparece nas configurações de Bluetooth do celular, só dentro de apps.</td><td>Pareia pelo sistema com PIN <code>1234</code> ou <code>0000</code></td></tr>
-      <tr><td>Botão aqui</td><td>Conectar → “Bluetooth BLE”</td><td>Conectar → “Bluetooth clássico ou USB” (parear no sistema antes)</td></tr>
-      <tr><td>Chrome Android</td><td>Funciona</td><td>Depende da versão do Chrome</td></tr>
-      <tr><td>Chrome Windows/Mac</td><td>Funciona</td><td>Funciona (Chrome 117+)</td></tr>
-      <tr><td>iPhone</td><td>Só pelo navegador Bluefy</td><td>Não funciona</td></tr>
-    </table></div>
-    <p class="small muted">No Linux, o Web Bluetooth do Chrome pode exigir ativar uma flag em <code>chrome://flags</code>.</p>
-
-    <h2>Protocolos (número usado pelo ELM)</h2>
-    <div class="tw"><table>
-      <tr><th>#</th><th>Protocolo</th><th>Velocidade</th><th>Onde aparece</th></tr>
-      <tr><td>1</td><td>SAE J1850 PWM</td><td>41,6 kbps</td><td>Ford antigos (EUA)</td></tr>
-      <tr><td>2</td><td>SAE J1850 VPW</td><td>10,4 kbps</td><td>GM antigos (EUA)</td></tr>
-      <tr><td>3</td><td>ISO 9141-2</td><td>10,4 kbps</td><td>Europeus e asiáticos antigos</td></tr>
-      <tr><td>4</td><td>ISO 14230-4 KWP (5 baud)</td><td>10,4 kbps</td><td>KWP2000, inicialização lenta</td></tr>
-      <tr><td>5</td><td>ISO 14230-4 KWP (rápido)</td><td>10,4 kbps</td><td>Muitos nacionais anteriores ao CAN</td></tr>
-      <tr><td>6</td><td>ISO 15765-4 CAN 11 bit</td><td>500 kbps</td><td>A maioria dos carros recentes</td></tr>
-      <tr><td>7</td><td>ISO 15765-4 CAN 29 bit</td><td>500 kbps</td><td>Alguns modelos (ex.: grupo VW, Nissan)</td></tr>
-      <tr><td>8</td><td>ISO 15765-4 CAN 11 bit</td><td>250 kbps</td><td>Raro</td></tr>
-      <tr><td>9</td><td>ISO 15765-4 CAN 29 bit</td><td>250 kbps</td><td>Raro</td></tr>
-      <tr><td>A</td><td>SAE J1939 CAN 29 bit</td><td>250 kbps</td><td>Caminhões e diesel pesado</td></tr>
-    </table></div>
-
-    <h2>Comandos AT úteis</h2>
-    <div class="tw"><table>
-      <tr><th>Comando</th><th>O que faz</th></tr>
-      <tr><td><code>ATZ</code></td><td>Reinicia o chip e responde a versão (ex.: <code>ELM327 v1.5</code>)</td></tr>
-      <tr><td><code>ATI</code></td><td>Mostra a versão do firmware</td></tr>
-      <tr><td><code>AT@1</code></td><td>Descrição gravada no chip</td></tr>
-      <tr><td><code>ATRV</code></td><td>Tensão no pino 16</td></tr>
-      <tr><td><code>ATCV 1262</code></td><td>Calibra a tensão para 12,62 V (<code>ATCV 0000</code> volta ao padrão)</td></tr>
-      <tr><td><code>ATE0</code> / <code>ATL0</code> / <code>ATS0</code> / <code>ATH0</code></td><td>Desliga eco, quebras de linha extras, espaços e cabeçalhos da resposta</td></tr>
-      <tr><td><code>ATSP0</code></td><td>Detecta o protocolo automaticamente</td></tr>
-      <tr><td><code>ATDP</code> / <code>ATDPN</code></td><td>Mostra o protocolo em uso (nome / número)</td></tr>
-      <tr><td><code>STI</code></td><td>Só responde em chips STN (OBDLink); ELM e clones respondem <code>?</code></td></tr>
-    </table></div>
-
-    <h2>Modos OBD-II e fórmulas</h2>
-    <div class="tw"><table>
-      <tr><th>Envio</th><th>Significado</th><th>Cálculo (A, B = bytes da resposta)</th></tr>
-      <tr><td><code>0100</code></td><td>PIDs que o carro suporta</td><td>Mapa de 32 bits</td></tr>
-      <tr><td><code>010C</code></td><td>RPM</td><td>(256·A + B) / 4</td></tr>
-      <tr><td><code>010D</code></td><td>Velocidade</td><td>A km/h</td></tr>
-      <tr><td><code>0105</code></td><td>Temperatura do motor</td><td>A − 40 °C</td></tr>
-      <tr><td><code>0104</code></td><td>Carga do motor</td><td>A · 100 / 255 %</td></tr>
-      <tr><td><code>0142</code></td><td>Tensão da ECU</td><td>(256·A + B) / 1000 V</td></tr>
-      <tr><td><code>03</code> / <code>07</code></td><td>Códigos armazenados / pendentes</td><td>2 bytes por código</td></tr>
-      <tr><td><code>04</code></td><td>Apaga os códigos e a luz de injeção</td><td>—</td></tr>
-      <tr><td><code>0902</code></td><td>Número do chassi (VIN)</td><td>17 caracteres ASCII</td></tr>
-    </table></div>
-
-    <h2>Problemas comuns</h2>
-    <div class="tw"><table>
-      <tr><th>Sintoma</th><th>O que fazer</th></tr>
-      <tr><td>O adaptador não aparece no BLE</td><td>Provavelmente é Bluetooth clássico. Pareie no sistema e use “Bluetooth clássico ou USB”.</td></tr>
-      <tr><td>Samsung (S24 etc.): opções de conectar apagadas</td><td>Está no Samsung Internet, que não tem Bluetooth na web. Abra no <b>Chrome</b>.</td></tr>
-      <tr><td>Lista de dispositivos vazia no Android</td><td>Ligue a Localização e permita “Dispositivos próximos” para o Chrome (Configurações → Apps → Chrome → Permissões).</td></tr>
-      <tr><td>Funciona num celular e não no outro</td><td>O adaptador atende um aparelho por vez. Desligue o Bluetooth do outro celular e feche apps como Torque ou Car Scanner. Tire e recoloque o adaptador.</td></tr>
-      <tr><td>Erro “permissions policy”</td><td>A página está dentro de outra (iframe). Abra o link direto no Chrome.</td></tr>
-      <tr><td><code>UNABLE TO CONNECT</code></td><td>Chave desligada, ou o carro usa um protocolo que o clone não suporta</td></tr>
-      <tr><td><code>NO DATA</code></td><td>O carro não tem esse dado, ou a ECU demorou a responder</td></tr>
-      <tr><td>Timeouts frequentes</td><td>Clone com firmware ruim, ou o Bluetooth está longe. Tente reconectar.</td></tr>
-    </table></div>
+    <details class="refblk">
+      <summary>Problemas comuns</summary>
+      <div class="tw"><table>
+        <tr><th>Sintoma</th><th>O que fazer</th></tr>
+        <tr><td>O adaptador não aparece no BLE</td><td>Provavelmente é Bluetooth clássico. Pareie no sistema e use “Bluetooth clássico ou USB”.</td></tr>
+        <tr><td>Samsung (S24 etc.): opções de conectar apagadas</td><td>Está no Samsung Internet, que não tem Bluetooth na web. Abra no <b>Chrome</b>.</td></tr>
+        <tr><td>Lista de dispositivos vazia no Android</td><td>Ligue a Localização e permita “Dispositivos próximos” para o Chrome (Configurações → Apps → Chrome → Permissões).</td></tr>
+        <tr><td>Funciona num celular e não no outro</td><td>O adaptador atende um aparelho por vez. Desligue o Bluetooth do outro celular e feche apps como Torque ou Car Scanner. Tire e recoloque o adaptador.</td></tr>
+        <tr><td>Erro “permissions policy”</td><td>A página está dentro de outra (iframe). Abra o link direto no Chrome.</td></tr>
+        <tr><td><code>UNABLE TO CONNECT</code></td><td>Chave desligada, ou o carro usa um protocolo que o clone não suporta</td></tr>
+        <tr><td><code>NO DATA</code></td><td>O carro não tem esse dado, ou a ECU demorou a responder</td></tr>
+        <tr><td>Timeouts frequentes</td><td>Clone com firmware ruim, ou o Bluetooth está longe. Tente reconectar.</td></tr>
+      </table></div>
+    </details>
+    <details class="refblk">
+      <summary>Conector OBD-II (SAE J1962, 16 pinos)</summary>
+      <p class="small muted">Tomada do carro vista de frente, normalmente embaixo do volante.</p>
+      <svg class="pin-svg" viewBox="0 0 380 170" role="img" aria-label="Conector OBD-II de 16 pinos visto de frente">
+        <path d="M10 20 H370 L335 150 H45 Z" fill="var(--panel2)" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>
+        <g id="pins"></g>
+      </svg>
+      <div class="legend">
+        <span><i style="background:var(--bad)"></i>+12 V</span>
+        <span><i style="background:var(--gray)"></i>Terra</span>
+        <span><i style="background:var(--lcd)"></i>CAN</span>
+        <span><i style="background:var(--ok)"></i>K/L (ISO/KWP)</span>
+        <span><i style="background:var(--blue)"></i>J1850</span>
+        <span><i style="background:var(--panel)"></i>Livre para a montadora</span>
+      </div>
+      <div class="tw"><table id="pinTable"></table></div>
+    </details>
+    <details class="refblk">
+      <summary>BLE ou Bluetooth clássico?</summary>
+      <div class="tw"><table>
+        <tr><td></td><th>BLE (4.0+)</th><th>Clássico (SPP)</th></tr>
+        <tr><td>Como reconhecer</td><td>Não pede PIN. Não aparece nas configurações de Bluetooth do celular, só dentro de apps.</td><td>Pareia pelo sistema com PIN <code>1234</code> ou <code>0000</code></td></tr>
+        <tr><td>Botão aqui</td><td>Conectar → “Bluetooth BLE”</td><td>Conectar → “Bluetooth clássico ou USB” (parear no sistema antes)</td></tr>
+        <tr><td>Chrome Android</td><td>Funciona</td><td>Depende da versão do Chrome</td></tr>
+        <tr><td>Chrome Windows/Mac</td><td>Funciona</td><td>Funciona (Chrome 117+)</td></tr>
+        <tr><td>iPhone</td><td>Só pelo navegador Bluefy</td><td>Não funciona</td></tr>
+      </table></div>
+      <p class="small muted">No Linux, o Web Bluetooth do Chrome pode exigir ativar uma flag em <code>chrome://flags</code>.</p>
+    </details>
+    <details class="refblk">
+      <summary>Protocolos (número usado pelo ELM)</summary>
+      <div class="tw"><table>
+        <tr><th>#</th><th>Protocolo</th><th>Velocidade</th><th>Onde aparece</th></tr>
+        <tr><td>1</td><td>SAE J1850 PWM</td><td>41,6 kbps</td><td>Ford antigos (EUA)</td></tr>
+        <tr><td>2</td><td>SAE J1850 VPW</td><td>10,4 kbps</td><td>GM antigos (EUA)</td></tr>
+        <tr><td>3</td><td>ISO 9141-2</td><td>10,4 kbps</td><td>Europeus e asiáticos antigos</td></tr>
+        <tr><td>4</td><td>ISO 14230-4 KWP (5 baud)</td><td>10,4 kbps</td><td>KWP2000, inicialização lenta</td></tr>
+        <tr><td>5</td><td>ISO 14230-4 KWP (rápido)</td><td>10,4 kbps</td><td>Muitos nacionais anteriores ao CAN</td></tr>
+        <tr><td>6</td><td>ISO 15765-4 CAN 11 bit</td><td>500 kbps</td><td>A maioria dos carros recentes</td></tr>
+        <tr><td>7</td><td>ISO 15765-4 CAN 29 bit</td><td>500 kbps</td><td>Alguns modelos (ex.: grupo VW, Nissan)</td></tr>
+        <tr><td>8</td><td>ISO 15765-4 CAN 11 bit</td><td>250 kbps</td><td>Raro</td></tr>
+        <tr><td>9</td><td>ISO 15765-4 CAN 29 bit</td><td>250 kbps</td><td>Raro</td></tr>
+        <tr><td>A</td><td>SAE J1939 CAN 29 bit</td><td>250 kbps</td><td>Caminhões e diesel pesado</td></tr>
+      </table></div>
+    </details>
+    <details class="refblk">
+      <summary>Comandos AT úteis</summary>
+      <div class="tw"><table>
+        <tr><th>Comando</th><th>O que faz</th></tr>
+        <tr><td><code>ATZ</code></td><td>Reinicia o chip e responde a versão (ex.: <code>ELM327 v1.5</code>)</td></tr>
+        <tr><td><code>ATI</code></td><td>Mostra a versão do firmware</td></tr>
+        <tr><td><code>AT@1</code></td><td>Descrição gravada no chip</td></tr>
+        <tr><td><code>ATRV</code></td><td>Tensão no pino 16</td></tr>
+        <tr><td><code>ATCV 1262</code></td><td>Calibra a tensão para 12,62 V (<code>ATCV 0000</code> volta ao padrão)</td></tr>
+        <tr><td><code>ATE0</code> / <code>ATL0</code> / <code>ATS0</code> / <code>ATH0</code></td><td>Desliga eco, quebras de linha extras, espaços e cabeçalhos da resposta</td></tr>
+        <tr><td><code>ATSP0</code></td><td>Detecta o protocolo automaticamente</td></tr>
+        <tr><td><code>ATDP</code> / <code>ATDPN</code></td><td>Mostra o protocolo em uso (nome / número)</td></tr>
+        <tr><td><code>STI</code></td><td>Só responde em chips STN (OBDLink); ELM e clones respondem <code>?</code></td></tr>
+      </table></div>
+    </details>
+    <details class="refblk">
+      <summary>Modos OBD-II e fórmulas</summary>
+      <div class="tw"><table>
+        <tr><th>Envio</th><th>Significado</th><th>Cálculo (A, B = bytes da resposta)</th></tr>
+        <tr><td><code>0100</code></td><td>PIDs que o carro suporta</td><td>Mapa de 32 bits</td></tr>
+        <tr><td><code>010C</code></td><td>RPM</td><td>(256·A + B) / 4</td></tr>
+        <tr><td><code>010D</code></td><td>Velocidade</td><td>A km/h</td></tr>
+        <tr><td><code>0105</code></td><td>Temperatura do motor</td><td>A − 40 °C</td></tr>
+        <tr><td><code>0104</code></td><td>Carga do motor</td><td>A · 100 / 255 %</td></tr>
+        <tr><td><code>0142</code></td><td>Tensão da ECU</td><td>(256·A + B) / 1000 V</td></tr>
+        <tr><td><code>03</code> / <code>07</code></td><td>Códigos armazenados / pendentes</td><td>2 bytes por código</td></tr>
+        <tr><td><code>04</code></td><td>Apaga os códigos e a luz de injeção</td><td>—</td></tr>
+        <tr><td><code>0902</code></td><td>Número do chassi (VIN)</td><td>17 caracteres ASCII</td></tr>
+      </table></div>
+    </details>
   </section>
 
   <!-- VEÍCULOS -->
   <section id="perfis" class="tab" role="region" aria-label="Veículos">
     <h2>Veículos</h2>
-    <p class="small muted">Cada veículo guarda os próprios dados: consumo, alertas, viagem, linha de base, manutenção e abastecimentos. O painel é o mesmo para todos.</p>
     <div id="profList" class="plist" role="radiogroup" aria-label="Veículo em uso"></div>
     <details id="profNew">
       <summary>＋ Adicionar veículo</summary>
@@ -491,8 +517,8 @@
     </div>
     <p id="pMotor" class="small muted"></p>
 
-    <h3>Consumo e combustível</h3>
-    <p class="small muted">Nenhum destes carros mede o combustível que passa pelo bico: os litros são <b>calculados</b> a partir do ar admitido (sensor MAF ou, sem ele, pela pressão do coletor, giro e temperatura do ar). A eficiência volumétrica é um chute inicial; o que deixa o número confiável é a <b>calibração pelo posto</b>, logo abaixo.</p>
+    <details>
+    <summary>Consumo e combustível</summary>
     <div class="form">
       <label>Cilindrada (L)<input id="vDisp" type="number" step="0.01" min="0.5" max="8" inputmode="decimal"></label>
       <label>Eficiência volumétrica (%)<input id="vVe" type="number" step="1" min="40" max="120" inputmode="numeric"></label>
@@ -503,12 +529,15 @@
       <label>Distância pela<select id="vDist"><option value="obd">Velocidade do carro (OBD)</option><option value="gps">GPS do celular</option></select></label>
     </div>
     <div class="row"><button id="btnGps2">📍 Ligar GPS</button><span id="gpsMsg" class="small muted hint" aria-live="polite"></span></div>
-    <p class="small muted">O velocímetro e a velocidade do OBD costumam marcar um pouco a mais que o real. Com o GPS, a distância (e as médias por km) vem do caminho medido pelo celular. Os dois hodômetros correm juntos para você comparar. O GPS gasta bateria e o Android pausa a localização com a tela apagada: use “Manter tela ligada” e deixe o celular no carregador.</p>
     <p id="fuelSrc" class="small muted"></p>
+    <h3>Calibrar pelo posto</h3>
+    <p class="small">Encha o tanque, zere a viagem e rode. No posto, encha de novo e digite os litros.</p>
+    <div class="row"><input id="vReal" type="number" step="0.01" min="0" placeholder="litros no posto" aria-label="Litros que entraram no posto" inputmode="decimal"><button id="btnCalib">Calibrar</button></div>
     <details>
-      <summary>Calibrar o consumo pelo posto</summary>
-      <p class="small">Encha o tanque, zere a viagem e rode normalmente (quanto mais, melhor). No posto, encha de novo e digite quantos litros entraram. O app ajusta o fator de correção.</p>
-      <div class="row"><input id="vReal" type="number" step="0.01" min="0" placeholder="litros no posto" aria-label="Litros que entraram no posto" inputmode="decimal"><button id="btnCalib">Calibrar</button></div>
+      <summary>Como o consumo é calculado?</summary>
+      <p class="small muted">Nenhum destes carros mede o combustível que passa pelo bico: os litros são <b>calculados</b> a partir do ar admitido (sensor MAF ou, sem ele, pela pressão do coletor, giro e temperatura do ar). A eficiência volumétrica é um chute inicial; o que deixa o número confiável é a <b>calibração pelo posto</b>. O app ajusta o fator de correção.</p>
+      <p class="small muted">O velocímetro e a velocidade do OBD costumam marcar um pouco a mais que o real. Com o GPS, a distância (e as médias por km) vem do caminho medido pelo celular. Os dois hodômetros correm juntos para você comparar. O GPS gasta bateria e o Android pausa a localização com a tela apagada: use “Manter tela ligada” e deixe o celular no carregador.</p>
+    </details>
     </details>
 
     <h3>Viagem atual</h3>
@@ -522,7 +551,7 @@
     </details>
 
     <h3>Alertas deste veículo</h3>
-    <p class="small muted">Quando um sensor passa do limite, o mostrador fica vermelho, o celular apita e vibra e, se permitido, aparece uma notificação. Som, vibração e notificação se ajustam em <button class="link" data-go="ajustes">Ajustes</button>.</p>
+    <p class="small muted">Como avisar: <button class="link" data-go="alertas">Ajustes › Alertas</button></p>
     <div id="alertList"></div>
     <div class="row">
       <select id="aNewSensor" aria-label="Sensor do novo alerta"></select>
@@ -531,8 +560,10 @@
       <button id="btnANew">Adicionar alerta</button>
     </div>
 
-    <h3>Linha de base</h3>
-    <div id="baseBox" class="carbox"></div>
+    <details>
+      <summary>Linha de base</summary>
+      <div id="baseBox" class="carbox"></div>
+    </details>
 
     <details id="guide" hidden>
       <summary>Guia do modelo</summary>
@@ -568,13 +599,13 @@
       <h3>Roteiro do teste</h3>
       <ol class="steps small">
         <li><b>Chave em ON, motor desligado:</b> conecte e, em <b>Ferramentas → Tensão</b>, confira a bateria (≥ 12,4 V).</li>
-        <li><b>Ferramentas → Ficha</b> → <b>Gerar ficha completa</b>. A primeira detecção de protocolo pode levar até 15 s.</li>
+        <li><b>Ferramentas → Ficha</b> → <b>Gerar ficha</b>. A primeira detecção de protocolo pode levar até 15 s.</li>
         <li>Em <b>Falhas</b>: leia os códigos, os monitores e o congelamento <i>antes</i> de apagar qualquer coisa.</li>
         <li><b>Ligue o motor</b> e espere a temperatura passar de 85 °C (<b>Ferramentas → Sensores</b>, modo Principais).</li>
         <li>Troque para <b>Todos os suportados</b>, toque em <b>Gravar CSV</b> e deixe 2 min em marcha lenta.</li>
         <li>Segure em ~2.500 rpm por 30 s e solte. Pare a gravação e toque em <b>Baixar CSV</b>.</li>
         <li><b>Ferramentas → Sondas</b> → <b>Iniciar leitura das sondas</b>. Veja a pré oscilar e a pós ficar estável; faça o <b>teste de resposta</b>.</li>
-        <li>Toque em <b>⤴</b> no topo → <b>Relatório completo</b> → <b>Perguntar à IA</b> (ou <b>Baixar JSON</b> para guardar).</li>
+        <li>Toque em <b>⤴</b> no topo → <b>Relatório completo</b> → <b>Perguntar à IA</b> (ou <b>Baixar arquivo</b> para guardar).</li>
       </ol>
       <p class="small muted">Não use o app com o carro em movimento. Se precisar testar rodando, deixe outra pessoa dirigir.</p>
       </div>
@@ -618,13 +649,22 @@
     <div class="row"><button id="btnPDel" class="danger">Apagar este veículo</button></div>
   </section>
 
-  <!-- AJUSTES -->
+  <!-- AJUSTES: lista curta; cada linha abre uma subtela -->
   <section id="ajustes" class="tab" role="region" aria-label="Ajustes">
-    <button class="tools1" data-go="perfis"><b>Veículos</b><span>Trocar de carro, consumo, alertas e linha de base de cada um</span></button>
-    <button class="tools1 cl" data-go="conta"><b>Minha conta</b><span id="contaResumo">Entrar para guardar e compartilhar</span></button>
+    <div class="rows">
+      <button data-go="perfis"><span><b>Veículos</b><small>Trocar ou configurar o carro</small></span></button>
+      <button class="cl" data-go="conta"><span><b>Minha conta</b><small id="contaResumo">Entrar</small></span></button>
+      <button class="cl" id="rowAgente" data-go="agente"><span><b>Conectar agente</b><small>Ao vivo no Claude Code (MCP)</small></span></button>
+      <button data-go="alertas"><span><b>Alertas</b><small>Som, vibração e notificação</small></span></button>
+      <button data-go="fora"><span><b>Ver fora do app</b><small>Janela flutuante e tela bloqueada</small></span></button>
+      <button data-go="backup"><span><b>Backup</b><small>Levar para outro aparelho</small></span></button>
+      <button data-go="sobre"><span><b>Sobre</b><small>Guia, segurança e código</small></span></button>
+    </div>
+    <div class="row"><button id="btnInstall" class="primary" hidden>Instalar como app</button></div>
+  </section>
 
-    <h2>Alertas</h2>
-    <p class="small muted">Os limites de cada sensor ficam em <button class="link" data-go="perfis">Veículos</button>, porque mudam de carro para carro. Aqui fica como o celular avisa. Os alertas só valem enquanto o app está lendo.</p>
+  <!-- ALERTAS -->
+  <section id="alertas" class="tab" role="region" aria-label="Alertas" data-parent="ajustes" data-title="Alertas">
     <div class="checks">
       <label><input type="checkbox" id="ao_sound"> Som</label>
       <label><input type="checkbox" id="ao_vibrate"> Vibração</label>
@@ -632,26 +672,29 @@
       <label>Disparar após <input type="number" id="ao_delay" min="0" max="30" step="1" class="num"> s fora do limite</label>
     </div>
     <p class="small">Notificações: <b id="notifPerm"></b> <button id="btnNotifPerm" class="mini">Permitir</button> <button id="btnATest" class="mini">Testar alerta</button></p>
+    <p class="small muted">Limites de cada sensor: <button class="link" data-go="perfis">Veículos</button>. Só avisa enquanto o app lê.</p>
     <details>
       <summary>Alertas disparados</summary>
       <div id="alertLogOut"></div>
       <div class="row"><button id="btnALogClr" class="mini">Limpar lista</button></div>
     </details>
+  </section>
 
-    <h2 id="fora">Ver fora do app</h2>
+  <!-- VER FORA DO APP -->
+  <section id="fora" class="tab" role="region" aria-label="Ver fora do app" data-parent="ajustes" data-title="Ver fora do app">
     <div class="row outrow">
       <button id="btnPip">◳ Janela flutuante</button>
       <button id="btnLock">🔒 Tela bloqueada</button>
       <button id="btnNotif">🔔 Notificação fixa</button>
     </div>
-    <p class="small muted">A janela flutuante fica por cima de outros apps (mapas, música). “Tela bloqueada” usa o controle de mídia do Android para mostrar os valores sem desbloquear. “Manter tela ligada” fica no Painel.</p>
-    <p class="small">Até 4 sensores para a janela flutuante, a tela bloqueada e a notificação fixa:</p>
+    <h3>Sensores mostrados</h3>
     <div class="form">
       <label>1º<select id="out0"></select></label><label>2º<select id="out1"></select></label>
       <label>3º<select id="out2"></select></label><label>4º<select id="out3"></select></label>
     </div>
     <details>
       <summary>O que funciona em cada aparelho</summary>
+      <p class="small muted">A janela flutuante fica por cima de outros apps (mapas, música). “Tela bloqueada” usa o controle de mídia do Android para mostrar os valores sem desbloquear. “Manter tela ligada” fica no Painel.</p>
       <div class="tw"><table>
         <tr><td></td><th>Android (Chrome)</th><th>Computador</th><th>iPhone</th></tr>
         <tr><td>Manter tela ligada</td><td>Sim</td><td>Sim</td><td>Bluefy: depende</td></tr>
@@ -661,11 +704,13 @@
       </table></div>
       <p class="small muted">Com a tela apagada o Android pode desacelerar a página. Para leitura contínua e confiável no carro, prefira “Manter tela ligada” com o celular no suporte.</p>
     </details>
+  </section>
 
-    <h2>Backup e outro aparelho</h2>
-    <p class="small"><span class="nocl">Não há conta nem servidor: painéis, alertas, viagem e ajustes ficam só neste navegador.</span><span class="cl">Painéis, alertas, viagem e ajustes ficam neste navegador.</span> Para levar a outro celular, exporte o backup e importe lá. As gravações das viagens (com o trajeto do GPS) ficam de fora do backup e têm arquivo próprio, logo abaixo.</p>
+  <!-- BACKUP -->
+  <section id="backup" class="tab" role="region" aria-label="Backup" data-parent="ajustes" data-title="Backup">
+    <p class="small muted"><span class="nocl">Painéis, alertas e ajustes ficam só neste navegador.</span><span class="cl">Painéis, alertas e ajustes ficam neste navegador.</span> Leve para outro aparelho pelo arquivo.</p>
     <div class="row">
-      <button id="btnBkDl">Baixar backup (.json)</button>
+      <button id="btnBkDl" class="primary">Baixar backup</button>
       <button id="btnBkCopy">Copiar backup</button>
       <label class="filebtn">Importar arquivo<input id="bkFile" type="file" accept="application/json,.json"></label>
     </div>
@@ -676,40 +721,40 @@
       <div class="row"><button id="btnBkPaste">Importar texto colado</button></div>
     </details>
     <h3>Gravações das viagens</h3>
-    <p class="small muted">O arquivo leva as leituras e, se o GPS estava ligado, o trajeto. Guarde como um dado pessoal.</p>
+    <p class="small muted">Ficam fora do backup. Têm o trajeto do GPS: guarde como dado pessoal.</p>
     <div class="row">
       <button id="btnRecExp">Exportar gravações</button>
       <label class="filebtn">Importar gravações<input id="recFile" type="file" accept="application/json,.json"></label>
     </div>
     <p id="recMsg" class="small muted" role="status"></p>
     <div class="row">
-      <button id="btnInstall" class="primary" hidden>Instalar como app</button>
       <button id="btnBkReset" class="danger">Apagar dados deste aparelho</button>
     </div>
-    <p class="small muted">Segurança: <span class="nocl">o app não envia nada para servidor nenhum.</span><span class="cl">o app só envia para a nuvem o que você mandar, depois de entrar.</span> Backups importados são conferidos campo a campo antes de entrar, e a página bloqueia scripts de fora (Content Security Policy).</p>
+  </section>
 
-    <h2>Sobre</h2>
-    <p class="small">Painel do carro, sondas lambda, sensores, códigos de falha e consumo, tudo no navegador. O app só <b>lê</b> o que a central do motor informa pelo OBD-II; a única escrita é apagar códigos de falha, quando você confirma.</p>
+  <!-- SOBRE -->
+  <section id="sobre" class="tab" role="region" aria-label="Sobre" data-parent="ajustes" data-title="Sobre">
+    <p class="small">O app só <b>lê</b> a central do motor pelo OBD-II. A única escrita é apagar códigos de falha, quando você confirma.</p>
     <div class="row"><button id="btnGuide">Ver o guia de novo</button></div>
     <p id="guideMsg" class="small muted" role="status"></p>
-    <p class="small muted">Código aberto (licença MIT). Sugestões e contribuições: <a href="https://github.com/paulpessoa/elm327-scanner" target="_blank" rel="noopener">github.com/paulpessoa/elm327-scanner</a></p>
+    <h3>Segurança</h3>
+    <p class="small muted"><span class="nocl">O app não envia nada para servidor nenhum.</span><span class="cl">O app só envia para a nuvem o que você mandar, depois de entrar.</span> Backups importados são conferidos campo a campo antes de entrar, e a página bloqueia scripts de fora (Content Security Policy).</p>
+    <p class="small muted">Código aberto (licença MIT): <a href="https://github.com/paulpessoa/elm327-scanner" target="_blank" rel="noopener">github.com/paulpessoa/elm327-scanner</a></p>
   </section>
 
   <!-- MINHA CONTA (só aparece quando a API responde) -->
   <section id="conta" class="tab" role="region" aria-label="Minha conta" data-parent="ajustes" data-title="Minha conta" tabindex="-1">
-    <p id="ctOffline" class="banner" hidden>Sem conexão. Suas gravações continuam salvas neste aparelho. Os envios ficam na fila e saem quando a conexão voltar.</p>
+    <p id="ctOffline" class="banner" hidden>Sem conexão. Os envios saem quando ela voltar.</p>
     <p id="ctMsg" class="small ctmsg" role="status"></p>
 
     <div id="ctLogin" hidden>
-      <h2>Entrar para guardar na nuvem</h2>
-      <p class="small">Com conta, você guarda suas gravações e compartilha o que quiser. Sem conta, o app funciona como sempre, e tudo fica só neste aparelho.</p>
       <form id="ctEmailForm" class="ctform" novalidate>
         <label for="ctEmail">Seu e-mail</label>
         <input id="ctEmail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" maxlength="254" aria-describedby="ctErr" required>
         <button id="ctSend" class="primary">Enviar código</button>
+        <p class="small muted">Sem conta, tudo fica só neste aparelho.</p>
       </form>
       <form id="ctCodeForm" class="ctform" novalidate hidden>
-        <h3>Digite o código</h3>
         <p id="ctCodeInfo" class="small"></p>
         <label for="ctCode">Código</label>
         <input id="ctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-describedby="ctCodeInfo ctErr" required>
@@ -723,27 +768,10 @@
       <p id="ctErr" class="small c-bad" role="alert"></p>
     </div>
 
-    <div id="ctTerms" hidden>
-      <h2 id="ctTermsHead" tabindex="-1">Antes de enviar</h2>
-      <p id="ctTermNew" class="small" hidden><b>O termo mudou:</b> agora ele inclui o ao vivo e o acesso por um agente.</p>
-      <p>O que você enviar fica guardado na sua conta, para rever e compartilhar por link. Só sobe o que você mandar.</p>
-      <p class="small">Se você ligar o <b>Ao vivo</b>, as leituras sobem enquanto você dirige. O servidor apaga as leituras e os eventos em 48 horas. O VIN nunca vai no ao vivo. Um agente de IA só lê isso se você criar um acesso para ele.</p>
-      <form id="ctTermsForm" class="ctform">
-        <label class="opt"><input type="checkbox" id="ctTermVin" aria-describedby="ctTermVinH"> <span>Incluir o VIN (número do chassi)</span></label>
-        <p id="ctTermVinH" class="small muted opthelp">Identifica o seu carro.</p>
-        <label class="opt"><input type="checkbox" id="ctTermGps" aria-describedby="ctTermGpsH"> <span>Incluir a localização (GPS)</span></label>
-        <p id="ctTermGpsH" class="small muted opthelp">Mostra por onde você passou.</p>
-        <p class="small muted">Os dois vêm desligados e, assim, não saem do aparelho. Você muda quando quiser.</p>
-        <button id="ctAccept" class="primary">Aceitar e continuar</button>
-        <button id="ctLater" type="button">Agora não</button>
-      </form>
-      <p class="small muted">Sem aceitar, você ainda pode ver, baixar e apagar seus dados. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
-    </div>
-
     <div id="ctMain" hidden>
       <p class="small muted">Entrou como <b id="ctWho" class="ctwho"></b></p>
       <div id="ctPending" class="banner" hidden>
-        <p>Para enviar à nuvem, falta aceitar o termo.</p>
+        <p>Falta aceitar o termo para enviar.</p>
         <button id="ctReview" class="mini" type="button">Ver o termo</button>
       </div>
       <div id="ctQueueBox" hidden>
@@ -754,31 +782,9 @@
       <p id="ctUsage" class="small muted"></p>
       <div id="ctItems"></div>
 
-      <details id="ctAgent" class="ctdata">
-        <summary id="ctAgentSum">Conectar um agente (MCP)</summary>
-        <p class="small">O Claude Code, ou outro agente, acompanha a viagem enquanto o <b>Ao vivo</b> está ligado. Ele só lê: não manda nada ao carro.</p>
-        <p id="tkNeed" class="small muted" hidden>Para criar um acesso, aceite o termo.</p>
-        <form id="tkForm" class="ctform">
-          <label for="tkName">Nome do acesso</label>
-          <input id="tkName" autocomplete="off" maxlength="60" value="Claude Code">
-          <label for="tkDays">Vale por</label>
-          <select id="tkDays" class="wide"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select>
-          <label id="tkGpsRow" class="opt" hidden><input type="checkbox" id="tkGps"> <span>Deixar o agente ver a localização</span></label>
-          <button id="tkCreate" class="primary">Criar token</button>
-        </form>
-        <div id="tkDone" hidden>
-          <p id="tkWarn" class="small"><b>Copie agora, aparece só uma vez.</b> Cole este comando no terminal do computador onde está o agente.</p>
-          <textarea id="tkCmd" rows="6" readonly spellcheck="false" aria-label="Comando para conectar o agente" aria-describedby="tkWarn"></textarea>
-          <div class="row">
-            <button id="tkCopy" type="button" class="primary">Copiar comando</button>
-            <button id="tkCopyToken" type="button">Copiar só o token</button>
-            <button id="tkOk" type="button">Já copiei</button>
-          </div>
-          <p id="tkCopied" class="small muted" role="status"></p>
-        </div>
-        <p id="tkErr" class="small c-bad" role="alert"></p>
-        <div id="tkList"></div>
-      </details>
+      <div class="rows">
+        <button data-go="agente"><span><b>Conectar agente</b><small>Ao vivo no Claude Code (MCP)</small></span></button>
+      </div>
 
       <details id="ctData" class="ctdata">
         <summary>Privacidade, dados e saída</summary>
@@ -812,6 +818,39 @@
       </details>
     </div>
   </section>
+
+  <!-- CONECTAR AGENTE (MCP, só leitura) -->
+  <section id="agente" class="tab" role="region" aria-label="Conectar agente" data-parent="ajustes" data-title="Conectar agente" tabindex="-1">
+    <p class="small muted agsub">MCP · só leitura</p>
+    <p id="agIntro" class="small">O Claude Code acompanha a viagem com o <b>Ao vivo</b> ligado.</p>
+    <div id="agLogin" hidden>
+      <button id="agLoginBtn" class="primary" type="button">Entrar para criar o token</button>
+    </div>
+    <p id="agOff" class="banner" hidden>O ao vivo ainda não foi liberado para esta conta.</p>
+    <form id="tkForm" class="ctform" hidden>
+      <label for="tkName">Nome</label>
+      <input id="tkName" autocomplete="off" maxlength="60" value="Claude Code">
+      <label for="tkDays">Vale por</label>
+      <select id="tkDays" class="wide"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select>
+      <label id="tkGpsRow" class="opt" hidden><input type="checkbox" id="tkGps"> <span>Deixar o agente ver a localização</span></label>
+      <button id="tkCreate" class="primary">Gerar token</button>
+    </form>
+    <div id="tkDone" hidden>
+      <p id="tkWarn" class="small"><b>Copie agora: aparece só uma vez.</b> Trate como senha.</p>
+      <input id="tkTok" class="wide tktok" readonly spellcheck="false" aria-label="Token do agente" aria-describedby="tkWarn">
+      <button id="tkCopyToken" type="button" class="primary big">Copiar</button>
+      <button id="tkCopy" type="button" class="big">Copiar comando</button>
+      <p id="tkCopied" class="small muted" role="status"></p>
+      <details>
+        <summary>Ver o comando</summary>
+        <p class="small muted">Cole no terminal do computador onde está o agente.</p>
+        <textarea id="tkCmd" rows="5" readonly spellcheck="false" aria-label="Comando para conectar o agente"></textarea>
+      </details>
+      <div class="row"><button id="tkOk" type="button">Pronto</button></div>
+    </div>
+    <p id="tkErr" class="small c-bad" role="alert"></p>
+    <div id="tkList"></div>
+  </section>
 </main>
 
 <nav class="bnav" aria-label="Navegação principal">
@@ -822,15 +861,34 @@
   <button data-go="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Ajustes</span></button>
 </nav>
 
+<dialog id="termDlg" class="sheet" aria-labelledby="ctTermsHead">
+  <form id="ctTermsForm" class="ibody">
+    <h2 id="ctTermsHead">Antes de continuar</h2>
+    <p id="ctTermNew" class="small" hidden><b>O termo mudou:</b> agora inclui o ao vivo e o acesso por agente.</p>
+    <ul class="small terms">
+      <li>O que você enviar fica na sua conta, para rever e compartilhar por link.</li>
+      <li>Ao vivo: as leituras sobem enquanto você dirige e o servidor apaga em 48 horas. O VIN nunca vai.</li>
+      <li>Um agente só lê se você criar um token para ele.</li>
+    </ul>
+    <label class="opt"><input type="checkbox" id="ctTermVin"> <span>Incluir o VIN (identifica o carro)</span></label>
+    <label class="opt"><input type="checkbox" id="ctTermGps"> <span>Incluir a localização (GPS)</span></label>
+    <p class="small muted">Desmarcados, não saem do aparelho. Dá para mudar depois. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+    <p id="ctTermErr" class="small c-bad" role="alert"></p>
+    <div class="row dlgbtns">
+      <button id="ctAccept" class="primary">Aceitar e continuar</button>
+      <button id="ctLater" type="button">Agora não</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="connDlg" class="sheet" aria-labelledby="connTitle">
   <div class="ibody">
     <h2 id="connTitle">Conectar</h2>
     <div class="conn">
-      <button id="btnBle" data-m="ble"><b>Bluetooth BLE</b><span>Não pede PIN. A maioria dos adaptadores novos.</span></button>
-      <button id="btnSerial" data-m="serial"><b>Bluetooth clássico ou USB</b><span>Pareie antes no celular, com PIN 1234 ou 0000.</span></button>
-      <button id="btnDemo" data-m="demo"><b>Modo demonstração</b><span>Motor simulado, sem carro e sem adaptador.</span></button>
+      <button id="btnBle" data-m="ble"><b>Bluetooth BLE</b><span>Não pede PIN.</span></button>
+      <button id="btnSerial" data-m="serial"><b>Bluetooth clássico ou USB</b><span>Pede PIN (1234 ou 0000). Pareie antes.</span></button>
+      <button id="btnDemo" data-m="demo"><b>Modo demonstração</b><span>Sem carro e sem adaptador.</span></button>
     </div>
-    <p class="small muted">Não sabe qual é o seu? Se ele aparece nas configurações de Bluetooth do celular e pede PIN, é o clássico.</p>
   </div>
   <div class="row dlgbtns"><button id="connClose">Cancelar</button></div>
 </dialog>
@@ -839,11 +897,10 @@
   <div class="ibody">
     <h2 id="shareTitle">Compartilhar</h2>
     <div id="shareScope" class="chips" role="group" aria-label="O que compartilhar"></div>
-    <p class="small muted">“Perguntar à IA” monta uma pergunta com os dados para o ChatGPT, o Claude ou o Gemini. O JSON é o mesmo conteúdo, para guardar ou mandar ao mecânico.</p>
     <div class="row" id="shareBtns">
       <button data-a="ai" class="ai">Perguntar à IA</button>
-      <button data-a="copy">Copiar JSON</button>
-      <button data-a="dl">Baixar JSON</button>
+      <button data-a="copy">Copiar dados</button>
+      <button data-a="dl">Baixar arquivo</button>
       <button id="shareSend" class="cl">Enviar para a nuvem</button>
     </div>
     <p id="shareOut" class="xout" aria-live="polite"></p>
@@ -859,12 +916,11 @@
       <select id="lkDays" class="wide"><option value="1">1 dia</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select>
       <label class="opt"><input type="checkbox" id="lkVin"> <span>Mostrar o VIN no link</span></label>
       <label class="opt"><input type="checkbox" id="lkGps"> <span>Mostrar a localização no link</span></label>
-      <p class="small muted">Por padrão, o VIN e a localização ficam escondidos no link.</p>
       <div class="row"><button id="lkCreate" class="primary">Criar link</button></div>
       <p id="lkErr" class="small c-bad" role="alert"></p>
     </form>
     <div id="lkDone" hidden>
-      <p id="lkWarn" class="small">Copie o link agora. Ele aparece só uma vez. Quem tiver o link vê o envio até a data escolhida ou até você revogar.</p>
+      <p id="lkWarn" class="small"><b>Copie agora: aparece só uma vez.</b> Quem tiver o link vê o envio até a data ou até você revogar.</p>
       <input id="lkUrl" class="wide" readonly aria-label="Link do envio" aria-describedby="lkWarn">
       <div class="row"><button id="lkCopy" class="primary">Copiar link</button></div>
       <p id="lkCopied" class="small muted" role="status"></p>
@@ -919,32 +975,32 @@
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
-<script src="js/config.js?v=13"></script>
-<script src="js/engine.js?v=13"></script>
-<script src="js/core.js?v=13"></script>
-<script src="js/gauges.js?v=13"></script>
-<script src="js/dash.js?v=13"></script>
-<script src="js/alerts.js?v=13"></script>
-<script src="js/lambda.js?v=13"></script>
-<script src="js/outside.js?v=13"></script>
-<script src="js/explain.js?v=13"></script>
-<script src="js/gps.js?v=13"></script>
-<script src="js/cars.js?v=13"></script>
-<script src="js/trips.js?v=13"></script>
-<script src="js/health.js?v=13"></script>
-<script src="js/maint.js?v=13"></script>
-<script src="js/settings.js?v=13"></script>
-<script src="js/demo.js?v=13"></script>
-<script src="js/motion.js?v=13"></script>
-<script src="js/rec.js?v=13"></script>
-<script src="js/inspect.js?v=13"></script>
-<script src="js/nav.js?v=13"></script>
-<script src="js/main.js?v=13"></script>
-<script src="js/cloud.js?v=13"></script>
-<script src="js/account.js?v=13"></script>
-<script src="js/live.js?v=13"></script>
-<script src="js/agent.js?v=13"></script>
-<script src="vendor/driver/driver.js.iife.js?v=13"></script>
-<script src="js/guide.js?v=13"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/engine.js?v=14"></script>
+<script src="js/core.js?v=14"></script>
+<script src="js/gauges.js?v=14"></script>
+<script src="js/dash.js?v=14"></script>
+<script src="js/alerts.js?v=14"></script>
+<script src="js/lambda.js?v=14"></script>
+<script src="js/outside.js?v=14"></script>
+<script src="js/explain.js?v=14"></script>
+<script src="js/gps.js?v=14"></script>
+<script src="js/cars.js?v=14"></script>
+<script src="js/trips.js?v=14"></script>
+<script src="js/health.js?v=14"></script>
+<script src="js/maint.js?v=14"></script>
+<script src="js/settings.js?v=14"></script>
+<script src="js/demo.js?v=14"></script>
+<script src="js/motion.js?v=14"></script>
+<script src="js/rec.js?v=14"></script>
+<script src="js/inspect.js?v=14"></script>
+<script src="js/nav.js?v=14"></script>
+<script src="js/main.js?v=14"></script>
+<script src="js/cloud.js?v=14"></script>
+<script src="js/account.js?v=14"></script>
+<script src="js/live.js?v=14"></script>
+<script src="js/agent.js?v=14"></script>
+<script src="vendor/driver/driver.js.iife.js?v=14"></script>
+<script src="js/guide.js?v=14"></script>
 </body>
 </html>

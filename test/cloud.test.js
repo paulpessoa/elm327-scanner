@@ -652,6 +652,41 @@ test('ao vivo: conta fora da lista (403) ou servidor sem a rota (404) não vê o
   assert.equal((await liveApp()).live.available(), true);
 });
 
+test('ao vivo: conta liberada depois de abrir a página vê o botão sem recarregar, sem sondar a toda hora', async () => {
+  const app = await liveApp(undefined, [403, 'live_disabled']);
+  const probes = () => app.net.calls.filter(c => c === 'GET /api/live').length;
+  assert.equal(app.live.available(), false);
+  app.state.liveError = null;   // o dono pôs a conta em LIVE_ALLOWED_USERS
+  for (const ev of ['visibilitychange', 'connected']) app.events.dispatchEvent(new Event(ev));
+  app.run("dispatchEvent(new CustomEvent('tab', { detail: 'conta' }))");
+  await idle();
+  assert.equal(probes(), 1, 'menos de 1 min depois da recusa não pergunta de novo');
+  app.clock.t += 61000;
+  app.events.dispatchEvent(new Event('visibilitychange'));
+  app.events.dispatchEvent(new Event('visibilitychange'));   // em voo: não duplica
+  await idle();
+  assert.equal(probes(), 2);
+  assert.equal(app.live.available(), true);
+  app.clock.t += 61000;
+  app.run("dispatchEvent(new CustomEvent('tab', { detail: 'agente' }))");
+  await idle();
+  assert.equal(probes(), 2, 'liberada: não pergunta mais');
+});
+
+test('ao vivo sem termo: pede o termo na hora; recusado não liga, aceito liga em seguida', async () => {
+  const app = await liveApp(null);
+  let asked = 0, accept = false;
+  app.ctx.askConsent = async () => { asked++; if (accept) await app.cloud.setConsent({ gps: false, vin: false }); return accept; };
+  await started(app);
+  assert.equal(asked, 1);
+  assert.equal(app.live.active(), false);
+  assert.equal(app.state.sessions.size, 0);
+  accept = true;
+  await started(app);
+  assert.equal(asked, 2);
+  assert.equal(app.live.active(), true);
+});
+
 test('termo antigo (versão 1) pede aceite de novo', async () => {
   const app = await boot();
   await app.cloud.sendCode('a@b.com');
