@@ -316,9 +316,9 @@ RLS (`enable` + `force` em todas, como na 001):
   `set_config('app.user_id', coalesce((select user_id from app.agent_token where token_hash = app.token_hash()
   and revoked_at is null and expires_at > now()), ''), true)`, e as consultas seguem como o dono. Token inválido
   deixa `app.uid()` nulo e nada aparece.
-- `purge_stale()` ganha: quadros 48 h depois do fim da sessão, eventos e sessões após 30 dias, `live_usage` após 7
-  dias, tokens vencidos ou revogados após 30 dias. Continua no cron diário que já existe (Hobby só permite cron
-  diário).
+- `purge_stale()` ganha: sessões, com quadros e eventos, 48 h depois do fim da sessão, `live_usage` após 2 dias,
+  tokens vencidos ou revogados após 30 dias. Continua no cron diário que já existe (Hobby só permite cron diário),
+  então na prática o apagamento pode levar até um dia a mais.
 - Os quadros **não** usam `app.chunk`: `maxSeq` 1999 acabaria em ~66 min com B = 2 s, e o gatilho
   `chunk_before_write` trava a linha da conta e soma todos os itens a cada escrita.
 - Ao vivo não entra na cota de 100 MB da conta: o teto é o de minutos por dia mais a retenção de 48 h (pior caso

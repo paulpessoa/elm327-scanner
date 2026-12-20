@@ -175,7 +175,7 @@ login (token pessoal não vale). Desenho em [ao-vivo-mcp.md](ao-vivo-mcp.md).
 - A sessão termina sozinha após 120 s sem lote ou 4 h.
 - Limites: 40 lotes por minuto (balde próprio; `429 rate_limited` com `Retry-After`), 20 aberturas e encerramentos por
   minuto, 240 minutos por dia por usuário e 600 no total (`429 live_quota`, sem `Retry-After`: o cliente para).
-- Retenção (cron diário, então pode passar até um dia do prazo): leituras 48 h depois do fim; sessões e eventos 30 dias.
+- Retenção (cron diário, então pode passar até um dia do prazo): sessões, leituras e eventos, 48 h depois do fim.
 
 Erros próprios: `403 live_disabled`, `403 consent_required`, `404 not_found` (sessão de outro usuário),
 `409 live_ended`, `422 gps_not_allowed`, `422 vin_not_allowed`, `429 live_quota`.

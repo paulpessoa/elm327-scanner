@@ -66,7 +66,7 @@ function noGps(value) {
 }
 
 export function liveSessionInput(b) {
-  need(typeof b.clientId === 'string' && /^[\w:.-]{1,100}$/.test(b.clientId), 'clientId');
+  need(typeof b.clientId === 'string' && /^[\w:.-]{1,128}$/.test(b.clientId), 'clientId');
   const carLabel = typeof b.carLabel === 'string' && !b.carLabel.trim() ? null : text(b.carLabel, 'carLabel', 60, { optional: true });
   const raw = b.keys ?? {};
   need(isObject(raw), 'keys');
