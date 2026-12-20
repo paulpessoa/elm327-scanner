@@ -2,7 +2,7 @@
 
 # Architecture
 
-ELM327 Scanner is a static, local-first PWA. There is no backend, no database server and no authentication: the browser talks directly to an ELM327 OBD-II adapter, keeps a short time series in memory and persists configuration and trip recordings on the device. The design rationale (in Portuguese) is in [VISAO.md](VISAO.md); this document maps it to diagrams.
+ELM327 Scanner is a static, local-first PWA. The browser talks directly to an ELM327 OBD-II adapter, keeps a short time series in memory and persists configuration and trip recordings on the device. An optional account can send logs, trips and reports to an API (`api/`, Vercel and Neon Postgres). That API is in the code but not deployed yet. The design rationale (in Portuguese) is in [VISAO.md](VISAO.md); this document maps it to diagrams.
 
 ## 1. System context and components
 
@@ -32,15 +32,17 @@ flowchart TD
 
   CFG --> LS[("localStorage: elm327.cfg.v1, connLast")]
   REC --> IDB[("IndexedDB: elm327-rec (trips, chunks)")]
-  SW --> CACHE[("Cache Storage: elm327-v10")]
+  SW --> CACHE[("Cache Storage: elm327-vN, same N as ?v=N")]
 
   HOST["GitHub Pages (static hosting)"] --> UI
+  API["Optional API: api/ on Vercel + Neon (not deployed yet)"]
+  UI -.->|"optional account, only when the user sends"| API
   FONTS["Google Fonts (Chakra Petch)"] --> UI
   CORE -.->|"user-initiated share: clipboard, Web Share or link with prompt"| AI["ChatGPT / Claude / Gemini"]
   CONS -->|"Wake Lock, Picture-in-Picture, Media Session, Notifications"| OS["Phone OS surfaces (lock screen, floating window)"]
 ```
 
-What is **not** there: no API server, no database, no login, no analytics. The only outbound traffic is loading the page and font, and whatever the user explicitly shares.
+Without an account no data is sent and there is no login or analytics. On GitHub Pages the only outbound traffic is loading the page and font, and whatever the user explicitly shares. Where the API is served (Vercel or `scripts/dev.mjs`), the app also asks `/api/health` at startup (and `/api/auth/get-session` if the API is on) to know whether the account can be offered; these calls carry no logs, trips or reports. With an account, the user can also send logs, trips and reports to the API, after the consent step.
 
 ### Layers (from `VISAO.md`)
 

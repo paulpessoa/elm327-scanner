@@ -19,7 +19,8 @@ Definidas como variáveis CSS em `:root` (`app.css`). O desenho em canvas repete
 | `--lcd` | `#ffb000` | Âmbar da marca: botão principal, aba ativa, `h3`, leituras grandes, anel de foco, código. |
 | `--ok` | `#4cc38a` | Estado normal, bolinha conectada, "Tudo certo". |
 | `--warn` | `#f0b429` | Atenção, borda do aviso, bolinha conectando. |
-| `--bad` | `#ef5350` | Problema, alertas, códigos de falha, botões de perigo, bolinha desconectada. |
+| `--bad` | `#ef5350` | Problema, alertas, bolinhas e preenchimentos de estado, borda do botão de perigo, bolinha desconectada. |
+| `--bad-text` | `#ff7572` | Vermelho usado em texto: códigos de falha (`.dtc b`), texto do botão de perigo, `.c-bad`, pílulas de nível e o número do pino. Mais claro que `--bad`, que não chega a 4,5:1 de contraste sobre os painéis (comentário no `app.css`). Na impressão vira `#b3261e`. |
 | `--blue` | `#5aa9e6` | Links (`button.link`), linha de velocidade no replay, pinos J1850. |
 | `--gray` | `#7d8b99` | Valores não suportados (`.tile.na`), pinos de terra. |
 
@@ -64,6 +65,7 @@ Números usam `font-variant-numeric: tabular-nums` em tudo que muda ao vivo, par
 ## Espaçamento, raios e elevação
 
 - **Largura:** `main` e a barra do topo vão até `820px`, com padding `12px 16px 32px`.
+- **Tokens de layout:** `--top` (76 px) reserva a altura da barra fixa do topo e `--bnav` (62 px) a da barra de baixo. O espaço de rolagem do `html` usa os dois, e o padding de baixo do `body` usa o `--bnav`, para foco e âncoras não ficarem escondidos atrás das barras. Em tela baixa deitada, caem para 52 px e 46 px.
 - **Ritmo:** espaços de 6, 8 e 10 px entre itens; 12 px dentro dos botões, 10 a 16 px nos cartões.
 - **Grades:** blocos `repeat(auto-fill, minmax(150px, 1fr))`; ferramentas `minmax(230px, 1fr)`; painel controlado por `--cols` (padrão 2) e `--row` (padrão 80px) com `grid-auto-flow: row dense`.
 - **Raios:** 7-8 px (botões mini, pílulas do replay), 10 px (botões, campos, blocos, linhas), 12 px (mostradores, cartões, healthbar), 14 px (gauge, cartões simples, botões de ferramenta), 16 px (cartão de estado, diálogo), 18 px (cantos de cima da folha), 999 px / 50% (chips, pílulas, bolinhas, amostras de cor).
@@ -73,9 +75,9 @@ Números usam `font-variant-numeric: tabular-nums` em tudo que muda ao vivo, par
 
 | Condição | Comportamento |
 |---|---|
-| Padrão (mobile first) | Uma coluna, topo fixo, barra de baixo fixa (`--bnav: 62px`), respeita as áreas seguras. |
+| Padrão (mobile first) | Uma coluna, topo fixo, barra de baixo fixa (`--bnav: 62px`) e barra do topo (`--top: 76px`), respeita as áreas seguras. |
 | `max-width: 420px` | Linhas de 4 números e controles segmentados caem para 2 colunas. |
-| `orientation: landscape and max-height: 520px` | Modo "suporte do carro": barras mais baixas (`--bnav: 46px`), botões menores, itens da barra com ícone e texto lado a lado, mais altura para o painel. |
+| `orientation: landscape and max-height: 520px` | Modo "suporte do carro": barras mais baixas (`--bnav: 46px`, `--top: 52px`), botões menores, itens da barra com ícone e texto lado a lado, mais altura para o painel. |
 | `@media print` | Troca para paleta clara (fundo branco, texto escuro, âmbar escuro `#7a5200`), esconde a moldura e imprime só o laudo da vistoria. |
 | Tela cheia | Painel e osciloscópio das sondas usam a Fullscreen API (`.lamwrap:fullscreen`). |
 
@@ -123,7 +125,8 @@ Números usam `font-variant-numeric: tabular-nums` em tudo que muda ao vivo, par
 - O estado sempre junta cor e texto ("Tudo certo", "Atenção", "Procure um mecânico", "pronto" / "incompleto"), e os círculos de estado também mostram um símbolo.
 - Áreas de toque: botões de ícone principais têm 44 px; os botões "i" pequenos aumentam a área com um `::after` de -9 px.
 - Diálogos usam o `<dialog>` nativo com `aria-labelledby`.
-- Não encontrado no código: regra para `prefers-reduced-motion` (o pulso do alerta sempre anima) e tema claro / alto contraste.
+- `prefers-reduced-motion: reduce` para o pulso da barra de alerta e do mostrador em alerta (`.alertbar`, `.wg.alerting`) e as transições das barras das sondas (`.lbar`, `.catbar`). O alerta mantém o contorno e o brilho vermelhos, então continua visível. O desenho do canvas não muda com essa regra.
+- Não encontrado no código: tema claro ou de alto contraste. A impressão tem paleta clara própria.
 
 ## Voz e tom
 

@@ -1,0 +1,9 @@
+# O vercel.json serve a raiz (outputDirectory "."): tudo que sobe no deploy vira arquivo público.
+# A CLI só ignora .env.local e .env.*.local por padrão; um .env comum subiria e seria servido.
+.env*
+.vercel
+node_modules
+.git
+.github
+test
+scripts

@@ -1,0 +1,7 @@
+# segredos e artefatos locais
+.env*
+.vercel/
+node_modules/
+
+# exceção: modelo sem segredos
+!.env.example

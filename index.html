@@ -11,8 +11,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -32,12 +33,13 @@
 
 <main>
   <div id="banner" class="banner" role="alert"></div>
+  <div id="dbNotice" class="banner" role="alert"></div>
   <div id="healthBar" class="healthbar" role="alert" hidden></div>
 
   <!-- PAINEL -->
   <section id="painel" class="tab on" role="region" aria-label="Painel">
     <div id="intro" class="intro">
-      <p><b>Painel do carro, falhas, consumo e sondas lambda</b>, direto no navegador. Sem instalar nada e sem conta: seus dados ficam só neste aparelho.</p>
+      <p><b>Painel do carro, falhas, consumo e sondas lambda</b>, direto no navegador. Sem instalar nada e sem conta: <span class="nocl">seus dados ficam só neste aparelho.</span><span class="cl">seus dados ficam neste aparelho, a não ser que você entre e envie para a nuvem.</span></p>
       <p class="small muted">Coloque o adaptador ELM327 na tomada OBD do carro, ligue a chave e toque em <b>Conectar</b>. Sem adaptador, escolha <b>Modo demonstração</b>.</p>
     </div>
     <div id="modeChips" class="chips modes" role="tablist" aria-label="Tipo de painel">
@@ -63,7 +65,7 @@
         <button id="btnPgDel" class="mini danger">Apagar página</button>
         <span class="muted hint">Use ◀ ▶ para reordenar e ⚙ para configurar cada mostrador.</span>
       </div>
-      <p id="dashInfo" class="small muted dinfo" aria-live="polite"></p>
+      <p id="dashInfo" class="small muted dinfo"></p>
       <div id="grid" class="grid"></div>
     </div>
     <p id="dashHint" class="small muted">Toque e segure um mostrador (ou clique duas vezes) para escolher o sensor, o tipo de mostrador, a escala, a cor, o histórico e os alertas.</p>
@@ -115,7 +117,7 @@
     <p id="mOdoInfo" class="small"></p>
     <div id="mList"></div>
     <div class="row">
-      <input id="mNewName" maxlength="40" placeholder="Outro item (ex.: bateria)" style="flex:1 1 160px" aria-label="Nome do novo item">
+      <input id="mNewName" autocomplete="off" maxlength="40" placeholder="Outro item (ex.: bateria)" style="flex:1 1 160px" aria-label="Nome do novo item">
       <button id="btnMNew">Adicionar item</button>
     </div>
     <p class="small muted">Os intervalos mudam de carro para carro: copie do manual ou do plano de revisão. Quem roda muito em trânsito pesado, poeira ou trajetos curtos costuma ter que trocar antes (o manual chama de “uso severo”). Ao registrar um abastecimento, o km do hodômetro também atualiza aqui.</p>
@@ -189,7 +191,7 @@
   </section>
 
   <!-- VISTORIA -->
-  <section id="vistoria" class="tab" role="region" data-parent="ferramentas" data-title="Vistoria de usado">
+  <section id="vistoria" class="tab" role="region" aria-label="Vistoria de usado" data-parent="ferramentas" data-title="Vistoria de usado">
     <p class="small">Para levar na hora de comprar um carro usado. O app confere o que a central do motor guarda: falhas (inclusive as <b>permanentes</b>, que não saem com scanner), sinais de que os códigos foram <b>apagados há pouco</b> para esconder um defeito, bateria, temperatura e mistura.</p>
     <ol class="steps small">
       <li>Peça para ligar o carro <b>frio</b>, se puder: é quando os defeitos aparecem.</li>
@@ -212,7 +214,7 @@
   </section>
 
   <!-- REVER VIAGEM -->
-  <section id="replay" class="tab" role="region" data-parent="viagens" data-title="Rever viagem">
+  <section id="replay" class="tab" role="region" aria-label="Rever viagem" data-parent="viagens" data-title="Rever viagem">
     <p id="rpHead" class="small muted"></p>
     <div id="rpBody" hidden>
       <div class="rpbar">
@@ -224,27 +226,28 @@
         <label>Velocidade <select id="rpSpeed"><option value="1">1× (tempo real)</option><option value="4">4×</option><option value="16" selected>16×</option><option value="60">60×</option></select></label>
         <label>Mostradores da página <select id="rpPage"></select></label>
       </div>
-      <canvas id="rpLine" class="rpline" aria-label="Velocidade e giro ao longo da viagem. Toque para ir até um momento."></canvas>
+      <canvas id="rpLine" class="rpline" role="img" aria-label="Velocidade e giro ao longo da viagem. Toque para ir até um momento."></canvas>
       <p class="small muted rpleg"><span class="c-spd">━ velocidade</span> <span class="muted">━ giro</span> <span class="c-acc">▲ aceleração forte</span> <span class="c-brk">▼ frenagem forte</span> <span class="c-crv">◆ curva forte</span> · toque para ir até o momento</p>
       <div id="rpGrid" class="grid"></div>
       <p id="rpMiss" class="small muted"></p>
       <div id="rpMapBox" hidden>
         <h3>Trajeto pelo GPS</h3>
-        <canvas id="rpMap" class="rpmap" aria-label="Trajeto da viagem colorido pela velocidade"></canvas>
+        <canvas id="rpMap" class="rpmap" role="img" aria-label="Trajeto da viagem colorido pela velocidade"></canvas>
         <p class="small muted">Cor pela velocidade: <span class="c-spd">azul devagar</span>, <span class="c-acc">amarelo</span>, <span class="c-brk">vermelho a 120 km/h ou mais</span>. O ponto verde é a saída. Sem mapa de fundo: o app não baixa nada da internet.</p>
       </div>
       <h3>Momentos marcados</h3>
       <div id="rpEvents" class="rpevs"></div>
       <div class="row">
         <button id="rpCsv">Baixar gravação (CSV)</button>
+        <button id="rpSend" class="cl">Enviar para a nuvem</button>
         <button id="rpDel" class="danger">Apagar gravação</button>
       </div>
-      <p class="small muted">A gravação fica só neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup e é apagada em “Apagar dados deste aparelho”.</p>
+      <p class="small muted">A gravação fica neste aparelho, com as 30 viagens mais recentes. Ela não vai no backup (para levar a outro aparelho, use “Exportar gravações” em Ajustes) e é apagada em “Apagar dados deste aparelho”.</p>
     </div>
   </section>
 
   <!-- SONDAS -->
-  <section id="sondas" class="tab" role="region" data-parent="ferramentas" data-title="Sondas lambda">
+  <section id="sondas" class="tab" role="region" aria-label="Sondas lambda" data-parent="ferramentas" data-title="Sondas lambda">
     <p class="small muted">Osciloscópio das sondas lambda antes (pré) e depois (pós) do catalisador. As duas são lidas com prioridade, em toda volta da leitura, para mostrar a oscilação em tempo real.</p>
     <div class="row">
       <button id="btnLam" class="primary" data-conn disabled>▶ Iniciar leitura das sondas</button>
@@ -259,7 +262,7 @@
       <label>Traços <select id="lamLayout"><option value="overlay">Sobrepostos</option><option value="split">Separados</option></select></label>
     </div>
     <div id="lamWrap" class="lamwrap">
-      <canvas id="lamCv" aria-label="Gráfico em tempo real das tensões das sondas lambda pré e pós-catalisador"></canvas>
+      <canvas id="lamCv" role="img" aria-label="Gráfico em tempo real das tensões das sondas lambda pré e pós-catalisador"></canvas>
       <div class="lamfs row">
         <button id="btnLamFull" class="mini">⛶ Tela cheia</button>
         <button id="btnLamPng" class="mini">Salvar imagem</button>
@@ -293,7 +296,7 @@
   </section>
 
   <!-- AO VIVO -->
-  <section id="vivo" class="tab" role="region" data-parent="ferramentas" data-title="Sensores">
+  <section id="vivo" class="tab" role="region" aria-label="Sensores" data-parent="ferramentas" data-title="Sensores">
     <p class="small muted">Lê pelo modo 01 do OBD-II os sensores que a central do motor disponibiliza. “n/s” = o carro não fornece esse dado. As referências valem para motor quente em marcha lenta.</p>
     <div class="row">
       <select id="liveMode" aria-label="Quais sensores ler">
@@ -306,16 +309,16 @@
       <button id="btnRec" data-conn disabled>Gravar CSV</button>
       <button id="btnCsv" disabled>Baixar CSV (0 linhas)</button>
     </div>
-    <p id="liveInfo" class="small muted" aria-live="polite"></p>
+    <p id="liveInfo" class="small muted"></p>
     <div id="tiles" class="tiles"></div>
   </section>
 
   <!-- TENSÃO -->
-  <section id="tensao" class="tab" role="region" data-parent="ferramentas" data-title="Tensão">
-    <div class="gauge" aria-live="polite">
+  <section id="tensao" class="tab" role="region" aria-label="Tensão" data-parent="ferramentas" data-title="Tensão">
+    <div class="gauge">
       <div class="volt"><span id="v">--.-</span><small>V</small></div>
-      <div id="verdict" class="verdict">Conecte o scanner para começar</div>
-      <canvas id="chart" aria-label="Histórico de leituras de tensão"></canvas>
+      <div id="verdict" class="verdict" aria-live="polite">Conecte o scanner para começar</div>
+      <canvas id="chart" role="img" aria-label="Histórico de leituras de tensão"></canvas>
     </div>
     <div class="stats">
       <div><b id="min">--</b><span>mínima</span></div>
@@ -352,7 +355,7 @@
   </section>
 
   <!-- FICHA -->
-  <section id="ficha" class="tab" role="region" data-parent="ferramentas" data-title="Ficha">
+  <section id="ficha" class="tab" role="region" aria-label="Ficha" data-parent="ferramentas" data-title="Ficha">
     <p class="small muted">Consulta o adaptador e o carro e monta a ficha técnica. Para ter os dados do veículo, a chave precisa estar em ON (ou o motor ligado).</p>
     <div class="row">
       <button id="btnFicha" class="primary" data-conn disabled>Gerar ficha completa</button>
@@ -362,21 +365,22 @@
   </section>
 
   <!-- LOG -->
-  <section id="log" class="tab" role="region" data-parent="ferramentas" data-title="Log">
+  <section id="log" class="tab" role="region" aria-label="Log" data-parent="ferramentas" data-title="Log">
     <div class="row">
       <button id="btnLogClr">Limpar log</button>
+      <button id="btnLogSend" class="cl">Enviar para a nuvem</button>
       <label class="small muted chk"><input type="checkbox" id="logPoll"> Registrar também as leituras contínuas</label>
     </div>
-    <pre id="logOut"></pre>
+    <pre id="logOut" tabindex="0" role="region" aria-label="Conversa com o adaptador"></pre>
     <h3>Comando manual</h3>
     <div class="row">
-      <input id="manCmd" style="flex:1 1 160px" placeholder="ex.: ATDP ou 010C" aria-label="Comando manual" autocapitalize="characters">
+      <input id="manCmd" style="flex:1 1 160px" placeholder="ex.: ATDP ou 010C" autocomplete="off" spellcheck="false" aria-label="Comando manual" autocapitalize="characters">
       <button id="btnMan" data-conn disabled>Enviar</button>
     </div>
   </section>
 
   <!-- REFERÊNCIA -->
-  <section id="ref" class="tab" role="region" data-parent="ferramentas" data-title="Referência">
+  <section id="ref" class="tab" role="region" aria-label="Referência" data-parent="ferramentas" data-title="Referência">
     <h2>Conector OBD-II (SAE J1962, 16 pinos)</h2>
     <p class="small muted">Tomada do carro vista de frente, normalmente embaixo do volante.</p>
     <svg class="pin-svg" viewBox="0 0 380 170" role="img" aria-label="Conector OBD-II de 16 pinos visto de frente">
@@ -395,7 +399,7 @@
 
     <h2>BLE ou Bluetooth clássico?</h2>
     <div class="tw"><table>
-      <tr><th></th><th>BLE (4.0+)</th><th>Clássico (SPP)</th></tr>
+      <tr><td></td><th>BLE (4.0+)</th><th>Clássico (SPP)</th></tr>
       <tr><td>Como reconhecer</td><td>Não pede PIN. Não aparece nas configurações de Bluetooth do celular, só dentro de apps.</td><td>Pareia pelo sistema com PIN <code>1234</code> ou <code>0000</code></td></tr>
       <tr><td>Botão aqui</td><td>Conectar → “Bluetooth BLE”</td><td>Conectar → “Bluetooth clássico ou USB” (parear no sistema antes)</td></tr>
       <tr><td>Chrome Android</td><td>Funciona</td><td>Depende da versão do Chrome</td></tr>
@@ -470,14 +474,14 @@
       <summary>＋ Adicionar veículo</summary>
       <div class="form">
         <label>Modelo<select id="pNewModel"></select></label>
-        <label>Nome<input id="pNewName" maxlength="40" placeholder="ex.: Mobi da Ana"></label>
+        <label>Nome<input id="pNewName" autocomplete="off" maxlength="40" placeholder="ex.: Mobi da Ana"></label>
       </div>
       <div class="row"><button id="btnPNew" class="primary">Adicionar e usar</button></div>
     </details>
 
     <h2 id="pHead">Veículo em uso</h2>
     <div class="form">
-      <label>Nome<input id="pName" maxlength="40"></label>
+      <label>Nome<input id="pName" autocomplete="off" maxlength="40"></label>
       <label>Modelo<select id="pModel"></select></label>
     </div>
     <p id="pMotor" class="small muted"></p>
@@ -612,6 +616,7 @@
   <!-- AJUSTES -->
   <section id="ajustes" class="tab" role="region" aria-label="Ajustes">
     <button class="tools1" data-go="perfis"><b>Veículos</b><span>Trocar de carro, consumo, alertas e linha de base de cada um</span></button>
+    <button class="tools1 cl" data-go="conta"><b>Minha conta</b><span id="contaResumo">Entrar para guardar e compartilhar</span></button>
 
     <h2>Alertas</h2>
     <p class="small muted">Os limites de cada sensor ficam em <button class="link" data-go="perfis">Veículos</button>, porque mudam de carro para carro. Aqui fica como o celular avisa. Os alertas só valem enquanto o app está lendo.</p>
@@ -643,7 +648,7 @@
     <details>
       <summary>O que funciona em cada aparelho</summary>
       <div class="tw"><table>
-        <tr><th></th><th>Android (Chrome)</th><th>Computador</th><th>iPhone</th></tr>
+        <tr><td></td><th>Android (Chrome)</th><th>Computador</th><th>iPhone</th></tr>
         <tr><td>Manter tela ligada</td><td>Sim</td><td>Sim</td><td>Bluefy: depende</td></tr>
         <tr><td>Janela flutuante</td><td>Sim, por cima de outros apps</td><td>Sim</td><td>Não</td></tr>
         <tr><td>Tela bloqueada (mídia)</td><td>Sim, no player da tela bloqueada</td><td>Aparece no controle de mídia</td><td>Não</td></tr>
@@ -653,7 +658,7 @@
     </details>
 
     <h2>Backup e outro aparelho</h2>
-    <p class="small">Não há conta nem servidor: painéis, alertas, viagem e ajustes ficam só neste navegador. Para levar a outro celular, exporte o backup e importe lá. As gravações das viagens (com o trajeto do GPS) ficam de fora do backup.</p>
+    <p class="small"><span class="nocl">Não há conta nem servidor: painéis, alertas, viagem e ajustes ficam só neste navegador.</span><span class="cl">Painéis, alertas, viagem e ajustes ficam neste navegador.</span> Para levar a outro celular, exporte o backup e importe lá. As gravações das viagens (com o trajeto do GPS) ficam de fora do backup e têm arquivo próprio, logo abaixo.</p>
     <div class="row">
       <button id="btnBkDl">Baixar backup (.json)</button>
       <button id="btnBkCopy">Copiar backup</button>
@@ -662,18 +667,109 @@
     <p id="bkMsg" class="small muted" aria-live="polite"></p>
     <details>
       <summary>Colar backup</summary>
-      <textarea id="bkText" rows="4" placeholder="Cole aqui o texto do backup" aria-label="Texto do backup"></textarea>
+      <textarea id="bkText" autocomplete="off" spellcheck="false" rows="4" placeholder="Cole aqui o texto do backup" aria-label="Texto do backup"></textarea>
       <div class="row"><button id="btnBkPaste">Importar texto colado</button></div>
     </details>
+    <h3>Gravações das viagens</h3>
+    <p class="small muted">O arquivo leva as leituras e, se o GPS estava ligado, o trajeto. Guarde como um dado pessoal.</p>
+    <div class="row">
+      <button id="btnRecExp">Exportar gravações</button>
+      <label class="filebtn">Importar gravações<input id="recFile" type="file" accept="application/json,.json"></label>
+    </div>
+    <p id="recMsg" class="small muted" role="status"></p>
     <div class="row">
       <button id="btnInstall" class="primary" hidden>Instalar como app</button>
       <button id="btnBkReset" class="danger">Apagar dados deste aparelho</button>
     </div>
-    <p class="small muted">Segurança: o app não envia nada para servidor nenhum. Backups importados são conferidos campo a campo antes de entrar, e a página bloqueia scripts de fora (Content Security Policy).</p>
+    <p class="small muted">Segurança: <span class="nocl">o app não envia nada para servidor nenhum.</span><span class="cl">o app só envia para a nuvem o que você mandar, depois de entrar.</span> Backups importados são conferidos campo a campo antes de entrar, e a página bloqueia scripts de fora (Content Security Policy).</p>
 
     <h2>Sobre</h2>
     <p class="small">Painel do carro, sondas lambda, sensores, códigos de falha e consumo, tudo no navegador. O app só <b>lê</b> o que a central do motor informa pelo OBD-II; a única escrita é apagar códigos de falha, quando você confirma.</p>
     <p class="small muted">Código aberto (licença MIT). Sugestões e contribuições: <a href="https://github.com/paulpessoa/elm327-scanner" target="_blank" rel="noopener">github.com/paulpessoa/elm327-scanner</a></p>
+  </section>
+
+  <!-- MINHA CONTA (só aparece quando a API responde) -->
+  <section id="conta" class="tab" role="region" aria-label="Minha conta" data-parent="ajustes" data-title="Minha conta" tabindex="-1">
+    <p id="ctOffline" class="banner" hidden>Sem conexão. Suas gravações continuam salvas neste aparelho. Os envios ficam na fila e saem quando a conexão voltar.</p>
+    <p id="ctMsg" class="small ctmsg" role="status"></p>
+
+    <div id="ctLogin" hidden>
+      <h2>Entrar para guardar na nuvem</h2>
+      <p class="small">Com conta, você guarda suas gravações e compartilha o que quiser. Sem conta, o app funciona como sempre, e tudo fica só neste aparelho.</p>
+      <form id="ctEmailForm" class="ctform" novalidate>
+        <label for="ctEmail">Seu e-mail</label>
+        <input id="ctEmail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" maxlength="254" aria-describedby="ctErr" required>
+        <button id="ctSend" class="primary">Enviar código</button>
+      </form>
+      <form id="ctCodeForm" class="ctform" novalidate hidden>
+        <h3>Digite o código</h3>
+        <p id="ctCodeInfo" class="small"></p>
+        <label for="ctCode">Código</label>
+        <input id="ctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-describedby="ctCodeInfo ctErr" required>
+        <button id="ctEnter" class="primary">Entrar</button>
+        <div class="row">
+          <button id="ctResend" type="button">Reenviar código</button>
+          <button id="ctOther" type="button">Trocar e-mail</button>
+        </div>
+        <p id="ctResent" class="small muted" role="status"></p>
+      </form>
+      <p id="ctErr" class="small c-bad" role="alert"></p>
+    </div>
+
+    <div id="ctTerms" hidden>
+      <h2 id="ctTermsHead" tabindex="-1">Antes do primeiro envio</h2>
+      <p class="small">Usamos o que você enviar para guardar, mostrar em Meus envios e montar os links que você criar. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
+      <form id="ctTermsForm">
+        <label class="opt"><input type="checkbox" id="ctTermVin" aria-describedby="ctTermVinH"> <span>Incluir o VIN (número do chassi)</span></label>
+        <p id="ctTermVinH" class="small muted opthelp">O VIN identifica o seu carro. Vem desligado. Se ficar desligado, o VIN não sobe para a nuvem.</p>
+        <label class="opt"><input type="checkbox" id="ctTermGps" aria-describedby="ctTermGpsH"> <span>Incluir localização (GPS)</span></label>
+        <p id="ctTermGpsH" class="small muted opthelp">Mostra por onde você passou. Vem desligado. Se ficar desligado, as coordenadas são tiradas do envio antes de sair do aparelho.</p>
+        <p class="small muted">Você muda essas opções quando quiser, em Minha conta.</p>
+        <div class="row">
+          <button id="ctAccept" class="primary">Aceitar e continuar</button>
+          <button id="ctLater" type="button">Agora não</button>
+          </div>
+      </form>
+    </div>
+
+    <div id="ctMain" hidden>
+      <p class="small muted">Entrou como <b id="ctWho" class="ctwho"></b></p>
+      <h2>Fila de envio</h2>
+      <div id="ctQueue"></div>
+      <h2 id="ctItemsHead" tabindex="-1">Meus envios</h2>
+      <p id="ctUsage" class="small muted"></p>
+      <div id="ctItems"></div>
+
+      <div id="ctOptsBox">
+      <h2>O que vai nos envios</h2>
+      <fieldset id="ctOpts" class="ctopts">
+        <legend class="sr">Dados sensíveis nos envios</legend>
+        <label class="opt"><input type="checkbox" id="ctVin"> <span>Incluir o VIN (número do chassi)</span></label>
+        <label class="opt"><input type="checkbox" id="ctGps"> <span>Incluir localização (GPS)</span></label>
+      </fieldset>
+      <p id="ctOptsMsg" class="small muted" role="status"></p>
+      <p class="small"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
+      </div>
+
+      <h2>Seus dados</h2>
+      <p class="small">Em “Baixar meus dados”, você recebe um arquivo com tudo que guardamos sobre a sua conta: envios, consentimentos e links.</p>
+      <div class="row">
+        <button id="ctDownload">Baixar meus dados</button>
+        <button id="ctOut">Sair da conta</button>
+      </div>
+      <details id="ctDanger">
+        <summary>Apagar minha conta e meus dados</summary>
+        <p class="small">Apagamos da nuvem seus envios, seus links, seu consentimento e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui.</p>
+        <form id="ctDelForm" class="ctform">
+          <label for="ctDelWord">Para confirmar, digite APAGAR</label>
+          <input id="ctDelWord" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
+          <div class="row">
+            <button id="ctDel" class="danger" disabled>Apagar conta e dados</button>
+            <button id="ctKeep" type="button">Manter minha conta</button>
+          </div>
+        </form>
+      </details>
+    </div>
   </section>
 </main>
 
@@ -707,10 +803,33 @@
       <button data-a="ai" class="ai">Perguntar à IA</button>
       <button data-a="copy">Copiar JSON</button>
       <button data-a="dl">Baixar JSON</button>
+      <button id="shareSend" class="cl">Enviar para a nuvem</button>
     </div>
     <p id="shareOut" class="xout" aria-live="polite"></p>
   </div>
   <div class="row dlgbtns"><button id="shareClose">Fechar</button></div>
+</dialog>
+
+<dialog id="lkDlg" class="sheet" aria-labelledby="lkTitle">
+  <div class="ibody">
+    <h2 id="lkTitle">Compartilhar</h2>
+    <form id="lkForm">
+      <label class="small" for="lkDays">Link válido por</label>
+      <select id="lkDays" class="wide"><option value="1">1 dia</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select>
+      <label class="opt"><input type="checkbox" id="lkVin"> <span>Mostrar o VIN no link</span></label>
+      <label class="opt"><input type="checkbox" id="lkGps"> <span>Mostrar a localização no link</span></label>
+      <p class="small muted">Por padrão, o VIN e a localização ficam escondidos no link.</p>
+      <div class="row"><button id="lkCreate" class="primary">Criar link</button></div>
+      <p id="lkErr" class="small c-bad" role="alert"></p>
+    </form>
+    <div id="lkDone" hidden>
+      <p id="lkWarn" class="small">Copie o link agora. Ele aparece só uma vez. Quem tiver o link vê o envio até a data escolhida ou até você revogar.</p>
+      <input id="lkUrl" class="wide" readonly aria-label="Link do envio" aria-describedby="lkWarn">
+      <div class="row"><button id="lkCopy" class="primary">Copiar link</button></div>
+      <p id="lkCopied" class="small muted" role="status"></p>
+    </div>
+  </div>
+  <div class="row dlgbtns"><button id="lkClose">Fechar</button></div>
 </dialog>
 
 <dialog id="wdlg" aria-labelledby="wdlgTitle">
@@ -721,7 +840,7 @@
     <p id="wNote" class="small muted"></p>
     <div class="lbl">Tipo</div>
     <div id="wType" class="seg"></div>
-    <label>Título<input id="wTitle" maxlength="40"></label>
+    <label>Título<input id="wTitle" autocomplete="off" maxlength="40"></label>
     <div class="form">
       <label>Escala mín.<input id="wLo" type="number" step="any" inputmode="decimal"></label>
       <label>Escala máx.<input id="wHi" type="number" step="any" inputmode="decimal"></label>
@@ -755,30 +874,32 @@
 </dialog>
 
 <dialog id="infoDlg" class="sheet" aria-labelledby="infoTitle">
-  <div id="infoBody" class="ibody" aria-live="polite"></div>
+  <div id="infoBody" class="ibody"></div>
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
-<script src="js/config.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/core.js"></script>
-<script src="js/gauges.js"></script>
-<script src="js/dash.js"></script>
-<script src="js/alerts.js"></script>
-<script src="js/lambda.js"></script>
-<script src="js/outside.js"></script>
-<script src="js/explain.js"></script>
-<script src="js/gps.js"></script>
-<script src="js/cars.js"></script>
-<script src="js/trips.js"></script>
-<script src="js/health.js"></script>
-<script src="js/maint.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/demo.js"></script>
-<script src="js/motion.js"></script>
-<script src="js/rec.js"></script>
-<script src="js/inspect.js"></script>
-<script src="js/nav.js"></script>
-<script src="js/main.js"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/engine.js?v=11"></script>
+<script src="js/core.js?v=11"></script>
+<script src="js/gauges.js?v=11"></script>
+<script src="js/dash.js?v=11"></script>
+<script src="js/alerts.js?v=11"></script>
+<script src="js/lambda.js?v=11"></script>
+<script src="js/outside.js?v=11"></script>
+<script src="js/explain.js?v=11"></script>
+<script src="js/gps.js?v=11"></script>
+<script src="js/cars.js?v=11"></script>
+<script src="js/trips.js?v=11"></script>
+<script src="js/health.js?v=11"></script>
+<script src="js/maint.js?v=11"></script>
+<script src="js/settings.js?v=11"></script>
+<script src="js/demo.js?v=11"></script>
+<script src="js/motion.js?v=11"></script>
+<script src="js/rec.js?v=11"></script>
+<script src="js/inspect.js?v=11"></script>
+<script src="js/nav.js?v=11"></script>
+<script src="js/main.js?v=11"></script>
+<script src="js/cloud.js?v=11"></script>
+<script src="js/account.js?v=11"></script>
 </body>
 </html>
