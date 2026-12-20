@@ -5,6 +5,7 @@ The app works without any of this. These files only matter for the optional logi
 | File | What it is |
 |---|---|
 | `001_init.sql` | Schema `app`: accounts, consent, items (log/trip/report), chunks, share links, rate limits. Idempotent. Down script at the bottom. |
+| `002_live_mcp.sql` | Live mode and personal tokens for the read-only MCP (`docs/ao-vivo-mcp.md`): `live_session`, `live_frame`, `live_event`, `live_usage`, `agent_token`. Additive and idempotent. Down script at the bottom. |
 
 ## Apply
 
@@ -13,8 +14,14 @@ Apply to a Neon branch first (`dev` or a throwaway branch), check it, then produ
 
 ```bash
 psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f db/001_init.sql
+psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f db/002_live_mcp.sql
 psql "$DATABASE_URL_UNPOOLED" -c "select * from app.schema_migrations"
 ```
+
+Order matters: 002 needs 001. 002 only adds tables, functions and grants, and redefines `app.purge_stale()` with the
+same signature plus a call to `app.purge_live()`, so the API deployed before it keeps working. If you ever re-run
+001 alone, re-run 002 right after it (001 would put back the old `purge_stale()` body and live data would stop
+being purged).
 
 Running it again is safe: tables and indexes use `IF NOT EXISTS`, functions `CREATE OR REPLACE`,
 triggers and policies are dropped and recreated inside one transaction.
@@ -119,6 +126,43 @@ has no `BYPASSRLS` attribute (checked in Phase 0, see below).
     `last_access_at` older than 12 months (chunks and shares cascade), shares expired or revoked more
     than 30 days ago, and rate-limit rows older than one day. It returns the three counts.
 
+## Live mode and agent tokens (002)
+
+13. **Live writes go through two functions** (SECURITY INVOKER, so RLS still applies), each one call in the user's
+    transaction. They return `{status, ...}` instead of raising, so the rate-limit hit and a "session ended" update
+    still commit:
+    - `app.live_open(client_id, car_label, keys, consent_version, user_max_min, global_max_min, idle_s, max_s)`:
+      `created`, `existing` (same `client_id` still open), `ended` (that `client_id` already ended: 409
+      `live_ended`), `consent`, `quota`. Opening a new one closes the previous open session with `server`
+      (unique index: one open session per user). Stale sessions are closed as `idle` or `max` first.
+    - `app.live_append(session, frames, consent_version, rate_key, rate_max, user_max_min, global_max_min, idle_s, max_s)`:
+      `ok` (`ack` = highest seq), `rate` (`retry` seconds), `consent`, `gps` (a frame has `g` but the current consent
+      or the consent the session opened with has no GPS), `not_found`, `ended`, `quota` (the session ends with
+      `quota`). A repeated `seq` (also inside one batch) and its events are ignored.
+14. **Minutes per UTC day** live in `app.live_usage` (`user_id` and the global row `'*'`): one minute is counted
+    when a session opens and on the first batch of each new minute. Like `rate_limit`, any `app_rw` context can
+    read and bump these counters (same trust model: they are opaque numbers, the gate is in the API).
+15. **Agent tokens**: only `sha256(token)` is stored. At most 5 active per account (`QT006` -> 409 `token_limit`,
+    trigger that locks the account row). The owner (no `app.token_hash` in the context) reads, creates and revokes.
+16. **Token context (MCP), one read-only transaction:**
+    ```sql
+    set transaction read only;
+    select set_config('app.token_hash', $hex, true);
+    select set_config('app.user_id', coalesce((select user_id from app.agent_token
+      where token_hash = app.token_hash() and revoked_at is null and expires_at > now()), ''), true);
+    -- then the reads, filtered by user_id = app.uid()
+    ```
+    A revoked, expired or unknown token leaves `app.uid()` empty and every read returns nothing. With
+    `app.token_hash` set, `agent_token` shows only that one valid row and refuses insert and update (even with
+    `app.user_id` set); `set transaction read only` makes Postgres refuse every other write (`25006`). The only
+    write of the MCP path, `last_used_at` (at most once a minute), runs in a separate transaction in the owner
+    context. The database does not strip GPS or VIN: the store does (`agentSafe`, `agentMayGps`).
+17. **Delete my account** also removes live sessions (frames and events cascade) and tokens through the
+    `app.account` foreign keys; the store deletes the user's `live_usage` rows in the same transaction.
+18. **Retention**: `app.purge_live()`, called by `purge_stale()`, deletes live sessions (with their frames and
+    events) 48 h after they ended or went quiet, usage counters after 2 days, and tokens 30 days after they
+    expired or were revoked.
+
 ## Down
 
 Destroys every cloud row. Take a Neon branch (or `pg_dump`) first. Same text as the end of `001_init.sql`.
@@ -130,6 +174,10 @@ drop role if exists app_rw;
 drop role if exists app_maint;
 commit;
 ```
+
+Down for 002 only (keeps 001; destroys every live row and token): run the commented block at the end of
+`002_live_mcp.sql`, uncommented, as a whole. It also puts back the 001 body of `app.purge_stale()` before dropping
+`app.purge_live()`; skipping that part would leave the daily cron calling a function that no longer exists.
 
 ## How it was tested
 
@@ -149,3 +197,14 @@ On a throwaway local Postgres 18 cluster (no Docker), with an owner role that ha
 - `rate_hit` allows exactly 60 of 61 calls in a minute;
 - the owner sees 0 rows (FORCE); `app_maint` purges a stale item and its chunks and cannot insert;
 - deleting the account cascades to everything.
+
+002, on the same kind of throwaway cluster (Postgres 18, owner with `CREATEROLE` and no `BYPASSRLS`), with
+`test/api/live-store.test.js` (same suite for the memory store and the Neon store):
+
+- 001, then 002 twice in a row, then the 002 down, then 001 and 002 again; after the down the schema has exactly
+  the 7 tables and 7 functions of 001 and `purge_stale()` still returns its 3 columns;
+- another user and a context without `app.user_id` see 0 live rows and 0 tokens; another user cannot write frames;
+- a token context sees the owner's live rows but only its own token row, cannot create or revoke tokens, and under
+  `set transaction read only` every write (consent, item, live tables, `live_append`) fails with `25006`;
+- revoked and expired tokens see nothing; the sixth active token fails with `token_limit`;
+- `app_maint` cannot insert or update; `purge_stale()` removes sessions over 48 h and old tokens.

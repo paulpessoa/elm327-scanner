@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../../api/_lib/store.js';
 import { setup, STUB_ENV } from './helpers.js';
+import { CONSENT_VERSION } from '../../api/_lib/limits.js';
 
 const VIN = '9BWZZZ377VT004251';
 
@@ -60,7 +61,7 @@ test('GPS e VIN só entram com consentimento', async () => {
   const withVin = await call('POST', '/api/items', { token, body: { clientId: 'c2', kind: 'report', title: 't', vin: VIN } });
   assert.equal(withVin.status, 422);
 
-  await call('PUT', '/api/consent', { token, body: { vin: true, gps: true, version: 1 } });
+  await call('PUT', '/api/consent', { token, body: { vin: true, gps: true, version: CONSENT_VERSION } });
   assert.equal((await put({ ...gpsChunk, chassi: VIN })).status, 200);
 });
 

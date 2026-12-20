@@ -1,13 +1,14 @@
 # Textos da nuvem (rascunho)
 
-Textos das telas de conta, envio, compartilhamento, fila e erros. Status: rascunho para revisão do Paul. Nada aqui está
-no app ainda.
+Textos das telas de conta, envio, compartilhamento, fila e erros. Status: rascunho para revisão do Paul. O modo ao vivo
+e os tokens já estão implementados, e os textos da tela podem diferir dos daqui.
 
 Regras de uso:
 
 - Termos fixos: "conta", "nuvem", "envio" (o que sobe), "Meus envios", "Fila de envio", "compartilhar", "link".
 - Os textos entre chaves (`{nome}`, `{e-mail}`) são preenchidos pelo app.
-- Textos marcados com (2a), (2b) ou (3) só entram quando a fase correspondente do plano for mergeada.
+- Textos marcados com (2a), (2b), (3) ou (4) indicam a fase do plano a que pertencem. (3) é o modo ao vivo (`docs/ao-vivo-mcp.md`, fase 3); (4) é o token para agentes e a tela de tokens (fase 4). As fases 3 e 4 já estão implementadas.
+- Textos do modo ao vivo e de tokens usam "modo ao vivo", "token" e "agente". Nunca "streaming", "API" ou "MCP" nas telas.
 - O aviso de retenção (12 meses) só vai ao ar depois que o cron da fase 2a existir.
 
 | Chave | Texto para |
@@ -91,10 +92,53 @@ Regras de uso:
 | baixar.explica | O arquivo traz tudo que guardamos da sua conta: envios, consentimentos e links. |
 | baixar.botao | Baixar arquivo |
 | apagar.titulo | Apagar minha conta e meus dados |
-| apagar.explica | Apagamos da nuvem seus envios, seus links, seu consentimento e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui. |
+| apagar.explica | Apagamos da nuvem seus envios, seus links, seu consentimento, suas sessões ao vivo, seus tokens e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui. |
 | apagar.botao | Apagar conta e dados |
 | apagar.cancelar | Manter minha conta |
 | apagar.feito | Seus dados foram apagados da nuvem e você saiu da conta. Os arquivos deste aparelho continuam aqui. |
 | local.exportar (2b) | Exportar gravações |
 | local.importar (2b) | Importar gravações |
 | local.mudou_endereco (3) | Este endereço não guarda sua conta nem seus envios. Eles ficam no endereço principal: {endereço}. Para levar suas gravações daqui, use Exportar gravações. |
+| ao_vivo.titulo (3) | Modo ao vivo |
+| ao_vivo.explica (3) | Com o modo ao vivo ligado, o app envia para a nuvem, a cada poucos segundos, o que mudou no carro. Ele desliga sozinho quando a viagem termina. O histórico completo continua indo só no fim da viagem. |
+| ao_vivo.exige_conta (3) | Para usar o modo ao vivo, entre na sua conta. Sem conta, ele não liga. |
+| ao_vivo.consentimento (3) | Para o modo ao vivo, aceite a versão 2 do termo. O termo explica o que sai do aparelho e por quanto tempo fica guardado. |
+| ao_vivo.ligar (3) | Ligar modo ao vivo |
+| ao_vivo.desligar (3) | Desligar modo ao vivo |
+| ao_vivo.ativo (3) | Ao vivo: enviando agora. Os valores aparecem na nuvem em poucos segundos. |
+| ao_vivo.sem_rede (3) | Sem conexão. O app guarda o que é urgente neste aparelho e envia quando a conexão voltar. |
+| ao_vivo.encerrado (3) | O modo ao vivo foi desligado. {motivo} |
+| ao_vivo.motivo.fim_viagem (3) | A viagem terminou. |
+| ao_vivo.motivo.usuario (3) | Você desligou. |
+| ao_vivo.motivo.parado (3) | O aparelho ficou sem dados por um tempo. |
+| ao_vivo.motivo.limite (3) | Chegou ao limite de 4 horas. Ligue de novo se quiser continuar. |
+| ao_vivo.vin.aviso (3) | O VIN não entra no modo ao vivo. Ele só vai para a nuvem em envios, se você ligar a opção. |
+| tokens.titulo (4) | Tokens para agentes |
+| tokens.explica (4) | Um token deixa um agente, como o Claude Code, ler o seu carro. Ele só lê. Você escolhe a validade e pode revogar quando quiser. |
+| tokens.criar (4) | Criar token |
+| tokens.nome.rotulo (4) | Nome do token |
+| tokens.validade.rotulo (4) | Válido por |
+| tokens.validade.7 (4) | 7 dias |
+| tokens.validade.30 (4) | 30 dias |
+| tokens.validade.90 (4) | 90 dias |
+| tokens.gps.rotulo (4) | Permitir a localização (GPS) para este agente |
+| tokens.gps.ajuda (4) | Desligado por padrão. Só tem efeito se você também aceitou a localização no termo. |
+| tokens.limite (4) | Você já tem 5 tokens ativos. Revogue um antes de criar outro. |
+| tokens.copiar (4) | Copiar token |
+| tokens.aviso (4) | Copie o token agora. Ele aparece só uma vez. Depois disso, guardamos só um resumo dele. |
+| tokens.lista.ativo (4) | Válido até {data}. Último uso: {tempo}. |
+| tokens.lista.nunca (4) | Ainda não foi usado. |
+| tokens.lista.expirado (4) | Venceu em {data}. |
+| tokens.lista.revogado (4) | Revogado em {data}. |
+| tokens.revogar (4) | Revogar token |
+| tokens.revogar.confirma (4) | Revogar o token "{nome}"? O agente que usa ele perde o acesso em até 1 minuto. Os envios não são apagados. |
+| tokens.revogar.feito (4) | Token revogado. Ele não funciona mais. |
+| tokens.aviso_seguranca (4) | Trate o token como uma senha. Não cole em e-mail, print ou conversa. |
+| termo.v2.titulo (4) | Termo atualizado (versão 2) |
+| termo.v2.explica (4) | O termo agora cobre o modo ao vivo e o acesso de agentes por token. Para enviar à nuvem ou ligar o modo ao vivo, aceite de novo. |
+| termo.v2.aceitar (4) | Aceitar a versão 2 |
+| termo.v2.recusar (4) | Agora não. Você continua vendo, baixando e apagando seus dados. |
+| erro.live_disabled (3) | O modo ao vivo não está disponível para a sua conta agora. Seus envios continuam funcionando. |
+| erro.live_quota (3) | Você usou o tempo de modo ao vivo de hoje. Ele volta amanhã. |
+| erro.gps_not_allowed (3) | A localização não está liberada no seu termo. Aceite o termo com localização para enviar. |
+| erro.vin_not_allowed (3) | O VIN não pode ir para o modo ao vivo. Tire o VIN deste envio. |

@@ -1,21 +1,78 @@
 // Store em memória (some quando o processo morre). O store do Neon (neon-store.js) tem a mesma interface:
 // todo método de dados recebe o userId e só enxerga o que é dele; o link público entra só pelo hash do token.
 // As cotas ficam no store porque no Neon quem as garante, de forma atômica, são os gatilhos do banco.
+import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
-import { LIMITS } from './limits.js';
+import { CONSENT_VERSION, LIMITS, LIVE, TOKENS } from './limits.js';
+import { scrub } from './privacy.js';
 
 export const quotaError = {
   chunk: () => new ApiError(413, 'payload_too_large', 'Envio grande demais.'),
   item: () => new ApiError(413, 'item_too_large', 'Este envio passou do tamanho máximo.'),
   account: () => new ApiError(413, 'account_quota', 'Sua conta está cheia.'),
   items: () => new ApiError(413, 'item_quota', 'Limite de envios da conta atingido.'),
+  tokens: () => new ApiError(409, 'token_limit', `Você já tem ${TOKENS.maxActive} tokens ativos. Revogue um antes de criar outro.`),
 };
 
-export function createMemoryStore({ now = Date.now } = {}) {
+/** Erros do ao vivo. O mesmo status do banco (app.live_open / app.live_append) vira o mesmo erro nos dois stores. */
+export const liveError = {
+  consent: () => new ApiError(403, 'consent_required', 'Aceite o termo antes de enviar.'),
+  quota: () => new ApiError(429, 'live_quota', 'O tempo ao vivo de hoje acabou.'),
+  ended: () => new ApiError(409, 'live_ended', 'Esta transmissão já terminou.'),
+  gps: () => new ApiError(422, 'gps_not_allowed', 'GPS sem consentimento.'),
+  not_found: () => new ApiError(404, 'not_found', 'Não encontrado.'),
+  rate: retry => new ApiError(429, 'rate_limited', 'Muitos pedidos. Espere um pouco.', { 'Retry-After': String(retry) }),
+};
+
+/**
+ * Situação efetiva de uma sessão: aberta no banco mas sem lote há `LIVE.idleS` (ou passada de 4 h) já não é ao vivo.
+ * As leituras não gravam (o caminho do MCP é somente leitura): quem fecha de verdade é a próxima escrita.
+ * @returns {{active: boolean, endReason: string|null}}
+ */
+export function liveStatus(s, nowMs) {
+  if (s.endedAt) return { active: false, endReason: s.endReason };
+  if (Date.parse(s.startedAt) + LIVE.maxSessionS * 1000 <= nowMs) return { active: false, endReason: 'max' };
+  if (Date.parse(s.lastAt) + LIVE.idleS * 1000 <= nowMs) return { active: false, endReason: 'idle' };
+  return { active: true, endReason: null };
+}
+
+/** GPS só sai para o agente se o token, o termo atual e o termo do início da sessão permitirem. */
+export const agentMayGps = (token, session) => Boolean(token.includeGps && token.consentGps && session?.includeGps);
+
+/**
+ * Tudo o que sai por token passa por aqui: VIN nunca (campo vira null, texto vira "[VIN oculto]") e GPS fora do
+ * canal aprovado também não (chaves lat/lon/'g:pos' dentro de `v`, do estado ou de eventos). O GPS liberado só sai
+ * em `g` / `lastGps`, e só quando `agentMayGps`.
+ */
+export const agentSafe = data => scrub(data, { vin: true, gps: true });
+
+const clampInt = (v, lo, hi, dflt) => (Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+/** Opções de paginação normalizadas igual nos dois stores. */
+export function pageOpts({ afterSeq, afterId, sinceMs, limit, kinds } = {}, max) {
+  return {
+    afterSeq: clampInt(afterSeq, -1, LIVE.frameMaxSeq, -1),
+    afterId: clampInt(afterId, 0, Number.MAX_SAFE_INTEGER, 0),
+    sinceMs: Number.isFinite(sinceMs) ? sinceMs : null,
+    limit: clampInt(limit, 1, max, max),
+    kinds: Array.isArray(kinds) ? kinds.filter(k => LIVE.eventKinds.includes(k)) : null,
+  };
+}
+
+/**
+ * @param {{now?: () => number, liveQuota?: {user?: number, global?: number}}} opts `liveQuota` troca os minutos por dia
+ *   (padrão LIVE.userMinutesPerDay / globalMinutesPerDay); só os testes mudam.
+ */
+export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
+  const quota = { user: LIVE.userMinutesPerDay, global: LIVE.globalMinutesPerDay, ...liveQuota };
   const consents = new Map();   // userId -> consent
   const items = new Map();      // itemId -> {userId, item, chunks: Map<seq, {body, bytes, lines}>}
   const shares = new Map();     // id (sha256 do token, hex) -> share
   const hits = new Map();       // chave -> {start, n}
+  const sessions = new Map();   // id -> sessão ao vivo {..., userId, state, lastGps, frames: Map<seq, frame>}
+  const events = [];            // {id, sessionId, t, kind, v}
+  const usage = new Map();      // 'AAAA-MM-DD|userId' (ou '|*') -> minutos
+  const tokens = new Map();     // hash hex -> token {..., userId}
+  let eventSeq = 0;
 
   const own = (userId, id) => {
     const e = items.get(id);
@@ -27,6 +84,57 @@ export function createMemoryStore({ now = Date.now } = {}) {
   const chunkList = e => [...e.chunks].map(([seq, c]) => ({ seq, bytes: c.bytes })).sort((a, b) => a.seq - b.seq);
   const publicShare = ({ userId, ...s }) => ({ ...s });
   const live = s => s && !s.revokedAt && Date.parse(s.expiresAt) > now();
+
+  // ---- Ao vivo: as mesmas regras de app.live_open / app.live_append (db/002_live_mcp.sql) ----
+  const iso = ms => new Date(ms).toISOString();
+  const today = () => iso(now()).slice(0, 10);
+  const countMinute = userId => {
+    for (const k of [today() + '|' + userId, today() + '|*']) usage.set(k, (usage.get(k) ?? 0) + 1);
+  };
+  const overQuota = userId => (usage.get(today() + '|' + userId) ?? 0) >= quota.user
+    || (usage.get(today() + '|*') ?? 0) >= quota.global;
+  const endSession = (s, reason) => { s.endedAt = iso(now()); s.endReason = reason; };
+  const userSessions = userId => [...sessions.values()].filter(s => s.userId === userId);
+  const newestFirst = list => list.map((s, i) => [s, i])
+    .sort((a, b) => Date.parse(b[0].startedAt) - Date.parse(a[0].startedAt) || b[1] - a[1]).map(([s]) => s);
+  const sessionView = s => {
+    const { userId, state, lastGps, frames, ...rest } = s;
+    return { ...rest, keys: structuredClone(s.keys), maxEndsAt: iso(Date.parse(s.startedAt) + LIVE.maxSessionS * 1000), ...liveStatus(s, now()) };
+  };
+  const ownSession = (userId, id) => { const s = sessions.get(id); return s && s.userId === userId ? s : null; };
+  const currentConsent = userId => { const c = consents.get(userId); return c && c.version === CONSENT_VERSION ? c : null; };
+  const refused = () => new ApiError(422, 'invalid_request', 'Dados recusados.');
+  const frameView = (f, gps) => (gps && f.g ? { seq: f.seq, t: f.t, v: structuredClone(f.v), g: [...f.g] } : { seq: f.seq, t: f.t, v: structuredClone(f.v) });
+  const validToken = t => !t.revokedAt && Date.parse(t.expiresAt) > now();
+  const tokenView = ({ userId, ...t }) => ({ ...t });
+
+  const reads = {
+    getLive(userId, gpsFor) {
+      const [s] = newestFirst(userSessions(userId));
+      if (!s) return { session: null, events: [] };
+      const evs = events.filter(e => e.sessionId === s.id).slice(-LIVE.eventsInStatus).map(({ sessionId, ...e }) => structuredClone(e));
+      return { session: { ...sessionView(s), state: structuredClone(s.state), lastGps: gpsFor(s) && s.lastGps ? [...s.lastGps] : null }, events: evs };
+    },
+    listLiveSessions(userId, opts) {
+      return newestFirst(userSessions(userId)).slice(0, pageOpts(opts, LIVE.sessionsPage).limit).map(sessionView);
+    },
+    listLiveFrames(userId, sessionId, opts, gpsFor) {
+      const s = ownSession(userId, sessionId);
+      if (!s) return null;
+      const o = pageOpts(opts, LIVE.framesPage);
+      const frames = [...s.frames.values()].filter(f => f.seq > o.afterSeq && (o.sinceMs === null || f.t >= o.sinceMs))
+        .sort((a, b) => a.seq - b.seq).slice(0, o.limit).map(f => frameView(f, gpsFor(s)));
+      return { frames, last: s.lastSeq };
+    },
+    listLiveEvents(userId, sessionId, opts) {
+      if (!ownSession(userId, sessionId)) return null;
+      const o = pageOpts(opts, LIVE.eventsPage);
+      const list = events.filter(e => e.sessionId === sessionId && e.id > o.afterId && (!o.kinds || o.kinds.includes(e.kind)))
+        .slice(0, o.limit).map(({ sessionId: _, ...e }) => structuredClone(e));
+      return { events: list, last: list.length ? list[list.length - 1].id : o.afterId };
+    },
+  };
+  const ownerGps = () => true; // o dono vê o próprio GPS (só subiu com o termo permitindo)
 
   return {
     kind: 'memory',
@@ -111,12 +219,166 @@ export function createMemoryStore({ now = Date.now } = {}) {
         consent: consents.get(userId) ?? null,
         items: mine(userId).reverse().map(e => ({ ...view(e), chunks: chunkList(e) })),
         shares: await this.listShares(userId),
+        liveSessions: newestFirst(userSessions(userId)).map(sessionView),
+        agentTokens: await this.listAgentTokens(userId),
       };
     },
     async deleteUser(userId) {
       consents.delete(userId);
       for (const [id, e] of items) if (e.userId === userId) items.delete(id);
       for (const [key, s] of shares) if (s.userId === userId) shares.delete(key);
+      for (const [id, s] of sessions) {
+        if (s.userId !== userId) continue;
+        sessions.delete(id);
+        for (let i = events.length - 1; i >= 0; i--) if (events[i].sessionId === id) events.splice(i, 1);
+      }
+      for (const [hash, t] of tokens) if (t.userId === userId) tokens.delete(hash);
+      for (const k of usage.keys()) if (k.endsWith('|' + userId)) usage.delete(k);
+    },
+
+    // ---- Ao vivo (o usuário do JWT) ----
+
+    /**
+     * Abre a sessão ao vivo (uma por usuário: abrir outra encerra a anterior com 'server').
+     * Mesmo clientId aberto devolve a mesma sessão (`created: false`); clientId de sessão encerrada: 409 live_ended.
+     */
+    async openLiveSession(userId, { clientId, carLabel = null, keys = {} }) {
+      const c = currentConsent(userId);
+      if (!c) throw liveError.consent();
+      for (const s of userSessions(userId)) {
+        const st = liveStatus(s, now());
+        if (!s.endedAt && !st.active) endSession(s, st.endReason);
+      }
+      const found = userSessions(userId).find(s => s.clientId === clientId);
+      if (found) {
+        if (found.endedAt) throw liveError.ended();
+        return { created: false, session: sessionView(found) };
+      }
+      if (overQuota(userId)) throw liveError.quota();
+      for (const s of userSessions(userId)) if (!s.endedAt) endSession(s, 'server');
+      const t = iso(now());
+      const s = {
+        id: randomUUID(), userId, clientId, carLabel, keys: structuredClone(keys), includeGps: c.gps === true,
+        startedAt: t, lastAt: t, endedAt: null, endReason: null, lastSeq: -1, state: {}, lastGps: null, frames: new Map(),
+      };
+      sessions.set(s.id, s);
+      countMinute(userId);
+      return { created: true, session: sessionView(s) };
+    },
+
+    /**
+     * Um lote: limite 'l:<userId>', termo, dono da sessão, quadros, eventos e estado (no Neon, uma transação só).
+     * `frames`: [{seq, t (ms), v: {chave: valor}, g?: [lat, lon, acc], e?: [[t, tipo, valor]]}]. seq repetido é ignorado.
+     * @returns {Promise<{ack: number}>} maior seq aplicado
+     */
+    async appendLiveFrames(userId, sessionId, frames) {
+      const retry = await this.hit('l:' + userId, LIVE.batchesPerMinute, 60_000);
+      if (retry) throw liveError.rate(retry);
+      const c = currentConsent(userId);
+      if (!c) throw liveError.consent();
+      const s = ownSession(userId, sessionId);
+      if (!s) throw liveError.not_found();
+      if (s.endedAt) throw liveError.ended();
+      const st = liveStatus(s, now());
+      if (!st.active) { endSession(s, st.endReason); throw liveError.ended(); }
+      if (frames.some(f => Object.hasOwn(f, 'g')) && !(c.gps && s.includeGps)) throw liveError.gps();
+      if (overQuota(userId)) { endSession(s, 'quota'); throw liveError.quota(); }
+
+      const bySeq = new Map();
+      for (const f of frames) if (!bySeq.has(f.seq)) bySeq.set(f.seq, f);
+      const fresh = [...bySeq.values()].filter(f => !s.frames.has(f.seq)).sort((a, b) => a.seq - b.seq);
+      // Mesmas recusas que as CHECK do banco (o lote inteiro volta)
+      for (const f of fresh) {
+        if (!Number.isInteger(f.seq) || f.seq < 0 || f.seq > LIVE.frameMaxSeq) throw refused();
+        for (const e of f.e ?? []) if (!LIVE.eventKinds.includes(e[1])) throw refused();
+      }
+      for (const f of fresh) {
+        const frame = { seq: f.seq, t: Math.round(f.t), v: structuredClone(f.v ?? {}), ...(Array.isArray(f.g) && { g: [...f.g] }) };
+        s.frames.set(f.seq, frame);
+        for (const e of f.e ?? []) events.push({ id: ++eventSeq, sessionId, t: Math.round(e[0]), kind: e[1], v: structuredClone(e[2] ?? null) });
+        if (f.seq > s.lastSeq) {
+          const room = Object.keys(s.state).length < LIVE.stateKeys;
+          for (const [k, v] of Object.entries(frame.v)) if (room || Object.hasOwn(s.state, k)) s.state[k] = { v, t: frame.t };
+          if (frame.g) s.lastGps = frame.g;
+        }
+      }
+      s.lastSeq = Math.max(s.lastSeq, ...fresh.map(f => f.seq));
+      const prev = Date.parse(s.lastAt);
+      s.lastAt = iso(now());
+      if (Math.floor(now() / 60_000) > Math.floor(prev / 60_000)) countMinute(userId);
+      return { ack: s.lastSeq };
+    },
+
+    /** Encerra (o motivo não muda se já estava encerrada). null se a sessão não é do usuário. */
+    async endLiveSession(userId, sessionId, reason) {
+      if (!LIVE.endReasons.includes(reason)) throw refused();
+      const s = ownSession(userId, sessionId);
+      if (!s) return null;
+      const already = Boolean(s.endedAt);
+      if (!already) { const st = liveStatus(s, now()); endSession(s, st.active ? reason : st.endReason); }
+      return { already, session: sessionView(s) };
+    },
+
+    /** Sessão mais recente (ativa ou não) com o estado atual e os últimos 50 eventos. */
+    async getLive(userId) { return reads.getLive(userId, ownerGps); },
+    async listLiveSessions(userId, opts) { return reads.listLiveSessions(userId, opts); },
+    /** `{frames, last}` (last = maior seq da sessão) ou null se a sessão não é do usuário. */
+    async listLiveFrames(userId, sessionId, opts) { return reads.listLiveFrames(userId, sessionId, opts, ownerGps); },
+    /** `{events, last}` (last = id do último devolvido, o cursor) ou null. */
+    async listLiveEvents(userId, sessionId, opts) { return reads.listLiveEvents(userId, sessionId, opts); },
+
+    // ---- Tokens pessoais (só o hash fica guardado) ----
+
+    async insertAgentToken(userId, { hash, name, days, includeGps = false }) {
+      if (!TOKENS.days.includes(days)) throw refused();
+      const active = [...tokens.values()].filter(t => t.userId === userId && validToken(t));
+      if (active.length >= TOKENS.maxActive) throw quotaError.tokens();
+      const t = {
+        id: randomUUID(), userId, name, includeGps: includeGps === true, createdAt: iso(now()),
+        expiresAt: iso(now() + days * 86400_000), lastUsedAt: null, revokedAt: null,
+      };
+      tokens.set(hash, t);
+      return tokenView(t);
+    },
+    async listAgentTokens(userId) {
+      return [...tokens.values()].filter(t => t.userId === userId).reverse().map(tokenView);
+    },
+    async revokeAgentToken(userId, id) {
+      const t = [...tokens.values()].find(x => x.id === id && x.userId === userId);
+      if (!t) return false;
+      t.revokedAt ??= iso(now());
+      return true;
+    },
+    /** A única escrita do caminho do MCP, separada das leituras: no máximo 1 vez por minuto. */
+    async touchAgentToken(userId, hash) {
+      const t = tokens.get(hash);
+      if (!t || t.userId !== userId || !validToken(t)) return;
+      if (!t.lastUsedAt || now() - Date.parse(t.lastUsedAt) >= TOKENS.touchEveryS * 1000) t.lastUsedAt = iso(now());
+    },
+
+    /**
+     * Leituras com um token pessoal (MCP). Cada método devolve null se o token não vale (inexistente, revogado,
+     * vencido), senão `{token: {id, userId, includeGps, consentGps}, data}`. Somente leitura; VIN nunca sai
+     * (nem em texto livre: `agentSafe`); GPS só com `agentMayGps`.
+     */
+    agent(hash) {
+      const resolve = () => {
+        const t = tokens.get(hash);
+        if (!t || !validToken(t)) return null;
+        return { id: t.id, userId: t.userId, includeGps: t.includeGps, consentGps: currentConsent(t.userId)?.gps === true };
+      };
+      const wrap = fn => async (...args) => {
+        const token = resolve();
+        return token ? { token, data: agentSafe(fn(token, ...args)) } : null;
+      };
+      return {
+        getLive: wrap(tok => reads.getLive(tok.userId, s => agentMayGps(tok, s))),
+        listLiveSessions: wrap((tok, opts) => reads.listLiveSessions(tok.userId, opts)),
+        listLiveFrames: wrap((tok, id, opts) => reads.listLiveFrames(tok.userId, id, opts, s => agentMayGps(tok, s))),
+        listLiveEvents: wrap((tok, id, opts) => reads.listLiveEvents(tok.userId, id, opts)),
+        listItems: wrap((tok, { kind, limit } = {}) => mine(tok.userId).reverse().map(view)
+          .filter(i => !kind || i.kind === kind).slice(0, clampInt(limit, 1, 50, 50))),
+      };
     },
 
     /** Janela fixa. Devolve 0 se pode, ou os segundos até liberar. */

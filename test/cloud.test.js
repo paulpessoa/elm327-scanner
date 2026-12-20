@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { createStub } = require('./live-stub.js');
 
 const root = path.join(__dirname, '..');
 const src = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -76,8 +77,7 @@ function fakeIndexedDB(){
 /* ---- O app num contexto vm ---- */
 async function boot({ env = { AUTH_MODE: 'stub' }, idb = fakeIndexedDB(), server, storage = new Map(), noApi = false, fault = null, cookie = '', hostname = 'localhost' } = {}){
   const clock = server?.clock || { t: Date.now() };
-  const { createApi } = await esm('api/_lib/app.js');
-  server ||= { api: createApi({ env, now: () => clock.t }), clock };
+  server ||= { api: await createStub({ env, now: () => clock.t }), clock };
   const net = { calls: [], fault: null, cookie, downloads: [] };
   async function fetch(url, opts = {}){
     const method = opts.method || 'GET';
@@ -88,6 +88,7 @@ async function boot({ env = { AUTH_MODE: 'stub' }, idb = fakeIndexedDB(), server
     if (fault instanceof Response) return fault;
     const headers = { ...opts.headers, host: 'localhost:3000', 'x-real-ip': '127.0.0.1' };
     if (net.cookie) headers.cookie = net.cookie;
+    net.keepalive ||= opts.keepalive === true;
     const res = await server.api(new Request('http://localhost:3000' + url, { method, headers, body: opts.body }));
     const set = res.headers.get('set-cookie');
     if (set) net.cookie = /Max-Age=0/.test(set) ? '' : set.split(';')[0];
@@ -526,4 +527,146 @@ test('banco travado por outra aba: aviso visível, some ao liberar e volta se a 
   assert.equal(notice.textContent, '');
   db.onversionchange();
   assert.match(notice.textContent, /Recarregue esta página/);
+});
+
+/* ---- Ao vivo (js/live.js) e tokens de agente, contra o stub de test/live-stub.js ---- */
+const idle = () => new Promise(r => setTimeout(r, 20));
+async function liveApp(consent = { gps: false, vin: false }, liveError = null){
+  const app = await signedIn(consent);
+  app.server.api.state.liveError = liveError;
+  app.run('navigator.onLine = true; var renderAlertBar, dashNeed = () => {}, kickDraw = () => {}');
+  for (const f of ['alerts', 'live']) vm.runInContext(src('js/' + f + '.js'), app.ctx, { filename: f + '.js' });
+  app.live = app.run('live');
+  await idle();
+  app.run("link = { kind: 'Demo', name: 'demo', send: async () => {}, close(){} }");
+  app.events.dispatchEvent(new Event('connected'));
+  app.state = app.server.api.state;
+  // Passa o tempo, publica um valor como o laço de leitura faz e espera o envio
+  app.value = async (k, v, ms = 2000) => { app.clock.t += ms; app.run(`store.set(${JSON.stringify(k)}, ${JSON.stringify(v)}, Date.now())`); await app.live.flushed(); await idle(); };
+  app.frames = () => app.net.calls.filter(c => c.endsWith('/frames')).length;
+  return app;
+}
+const started = async app => { await app.live.start(); await app.live.flushed(); await idle(); return app; };
+
+test('ao vivo: liga, manda a cada 2 s só o que mudou, urgente em 300 ms, para no fim da viagem', async () => {
+  const app = await started(await liveApp());
+  assert.equal(app.live.active(), true);
+  const [session] = app.state.sessions.values();
+  assert.match(session.clientId, /^trip:\d+$/);
+  assert.ok(session.keys.p0C.name);
+  app.clock.t += 300; app.live.tick(); await app.live.flushed();
+  assert.deepEqual(app.state.events.map(e => [e[1], e[2]]), [['trip', 'start'], ['link', 'up']]);
+
+  const before = app.frames();
+  await app.value('p0C', 900, 500);
+  assert.equal(app.frames(), before, 'antes de 2 s não manda');
+  await app.value('p0C', 950, 1600);
+  assert.equal(app.frames(), before + 1);
+  assert.deepEqual(app.state.frames.at(-1).v, { p0C: 950 });
+  await app.value('p0C', 950);
+  assert.equal(app.frames(), before + 1, 'sem mudança, nada');
+  await app.value('p0C', 950, 15000);
+  assert.deepEqual(app.state.frames.at(-1).v, {}, 'pulso');
+
+  app.run("dispatchEvent(new CustomEvent('alert', { detail: { k: 'p05', kind: 'high', v: 110 } }))");
+  app.clock.t += 300;
+  app.live.tick();
+  await app.live.flushed();
+  assert.deepEqual(plain(app.state.events.at(-1).slice(1)), ['alert', { k: 'p05', kind: 'high', v: 110 }]);
+
+  app.run('runEnd()');
+  await idle();
+  assert.equal(app.live.active(), false);
+  assert.deepEqual(app.state.ends, ['trip_end']);
+  assert.deepEqual(app.state.events.at(-1).slice(1), ['trip', 'end']);
+});
+
+test('ao vivo: sem rede não enfileira; na volta vão o quadro que falhou e o estado atual, sem repetir', async () => {
+  const app = await started(await liveApp());
+  app.net.fault = (m, url) => url.includes('/live/') ? 'lost' : null;   // o servidor grava, a resposta se perde
+  for (let i = 0; i < 40; i++) await app.value('p0C', 1000 + i);
+  assert.ok(app.live.active());
+  const sent = app.state.frames.length, calls = app.frames();
+  app.net.fault = null;
+  await app.value('p0C', 2000, 30000);
+  await app.value('p0C', 2001);
+  assert.ok(app.frames() - calls <= 2, 'não reenvia a fila');
+  assert.equal(app.state.sessions.values().next().value.state.p0C, 2001);
+  const seqs = app.state.frames.map(f => f.seq);
+  assert.equal(new Set(seqs).size, seqs.length);
+  assert.ok(app.state.frames.length - sent <= 2);
+});
+
+test('ao vivo: 10 falhas seguidas, cota e recusa do servidor desligam sozinhos', async () => {
+  const app = await started(await liveApp());
+  app.net.fault = (m, url) => url.includes('/live/') ? 'offline' : null;
+  for (let i = 0; i < 12; i++) await app.value('p0C', 1000 + i, 30000);
+  assert.equal(app.live.active(), false);
+  for (const error of [[429, 'live_quota'], [403, 'live_disabled'], [409, 'live_ended'], [503, 'auth_unavailable']]){
+    const other = await started(await liveApp());
+    other.state.liveError = error;
+    await other.value('p0C', 1234);
+    assert.equal(other.live.active(), false, error[1]);
+    assert.deepEqual(other.state.ends, []);
+  }
+});
+
+test('ao vivo: VIN nunca vai, GPS só com o termo, religar na mesma viagem abre outra sessão', async () => {
+  for (const gps of [false, true]){
+    const app = await liveApp({ gps, vin: true });
+    app.run(`ficha.veiculo['Chassi (VIN)'] = '${USER_VIN}'; profOf().name = 'carro ${USER_VIN}'`);
+    await started(app);
+    app.run("dispatchEvent(new CustomEvent('gpsfix', { detail: { lat: -8.05, lon: -34.9, acc: 5.4 } }))");
+    await app.value('p0C', 900);
+    assert.equal(app.state.frames.some(f => f.g), gps);
+    assert.doesNotMatch(JSON.stringify([...app.state.sessions.values()]) + JSON.stringify(app.state.frames), new RegExp(USER_VIN));
+    await app.live.stop('user');
+    await started(app);
+    assert.equal(app.live.active(), true);
+    assert.equal(app.state.sessions.size, 2);
+  }
+});
+
+test('ao vivo não gasta a cota de escrita da fila de envio; fechar a aba manda o último lote', async () => {
+  const app = await started(await liveApp());
+  for (let i = 0; i < 80; i++) await app.value('p0C', 1000 + i, 700);
+  app.run("log('oi')");
+  await app.cloud.sendLog();
+  await settle(app);
+  assert.equal((await app.cloud.queue()).length, 0);
+  app.run("store.set('p0D', 33, Date.now())");
+  app.events.dispatchEvent(new Event('pagehide'));
+  await idle();
+  assert.equal(app.net.keepalive, true);
+  assert.equal(app.state.frames.at(-1).v.p0D, 33);
+});
+
+test('ao vivo: conta fora da lista (403) ou servidor sem a rota (404) não vê o botão nem transmite', async () => {
+  for (const error of [[403, 'live_disabled'], [404, 'not_found']]){
+    const app = await liveApp(undefined, error);
+    assert.equal(app.live.available(), false);
+    await started(app);
+    assert.equal(app.live.active(), false);
+    assert.deepEqual(app.net.calls.filter(c => c.includes('/live')), ['GET /api/live']);
+  }
+  assert.equal((await liveApp()).live.available(), true);
+});
+
+test('termo antigo (versão 1) pede aceite de novo', async () => {
+  const app = await boot();
+  await app.cloud.sendCode('a@b.com');
+  app.net.fault = (m, url) => url === '/api/consent'
+    ? new Response(JSON.stringify({ consent: { gps: true, vin: false, version: 1 } }), { status: 200 }) : null;
+  await app.cloud.signIn('a@b.com', '000000');
+  assert.equal(app.cloud.state().needsConsent, true);
+});
+
+test('tokens de agente: cria, lista, revoga; nada do token fica guardado', async () => {
+  const app = await signedIn();
+  const { token, info } = await app.cloud.createToken({ name: 'Claude Code', days: 30, includeGps: false });
+  assert.match(token, /^elm_pat_/);
+  assert.equal((await app.cloud.tokens()).length, 1);
+  await app.cloud.revokeToken(info.id);
+  assert.ok((await app.cloud.tokens())[0].revokedAt);
+  assert.doesNotMatch([...app.storage.values()].join(), /elm_pat_/);
 });

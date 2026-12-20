@@ -36,6 +36,7 @@ function alertText(d, a, kind, v){
 }
 function fireAlert(k, d, a, kind, v){
   const txt = alertText(d, a, kind, v);
+  dispatchEvent(new CustomEvent('alert', { detail: { k, kind, v } }));   // o ao vivo (live.js) escuta
   logAlert('⚠ ' + txt);
   renderAlertBar();
   if (cfg.alertOpt.vibrate) navigator.vibrate?.([250, 120, 250, 120, 400]);

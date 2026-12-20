@@ -26,6 +26,8 @@
 //   cloud.shares() / cloud.revoke(shareId)
 //   cloud.downloadData()                 baixa tudo que está na nuvem
 //   cloud.deleteAccount('APAGAR')        apaga conta, dados e links (o texto é o que o usuário digitou)
+//   cloud.live / beacon / redact         usados só por js/live.js (ao vivo)
+//   cloud.tokens() / createToken({ name, days, includeGps }) / revokeToken(id)   acesso de agente (js/agent.js)
 // Gravações em arquivo (não dependem de login): recExportFile() e recImport(texto), em js/rec.js.
 // "Apagar dados deste aparelho" (settings.js) também deve chamar cloud.signOut().
 // share.html (página do link): um <div id="share"> e, DEPOIS dele (ou com defer), js/share.js, sem os outros
@@ -34,7 +36,7 @@
 const cloud = (() => {
   const KEY = 'elm327.cloud';                 // só id, e-mail e termo aceito; o token fica na memória
   const OUT_KEY = KEY + '.out';               // saiu sem rede: falta encerrar a sessão no servidor
-  const VERSION = 1;                          // versão do termo
+  const VERSION = 2;                          // versão do termo (a 2 inclui o ao vivo e o acesso por agente)
   const BATCH = 400000;                       // bytes por envio (o servidor aceita 512 000)
   const MAX_REPORT = 500000;                  // medido como o banco mede (jsonbSize), não no JSON compacto
   const MAX_ITEM = 20 * 1024 * 1024;
@@ -74,13 +76,14 @@ const cloud = (() => {
 
   /* ---- HTTP ---- */
   const fail = (status, code, message, retry) => Object.assign(new Error(message), { status, code, retry });
-  async function http(method, path, body, bearer){
+  // free: o ao vivo tem cota própria no servidor e não conta no freio da fila de envio
+  async function http(method, path, body, bearer, { free, keepalive } = {}){
     const headers = {};
     if (method !== 'GET') headers['Content-Type'] = 'application/json';
     if (bearer) headers.Authorization = 'Bearer ' + bearer;
-    if (method !== 'GET') writes.push(Date.now());
+    if (method !== 'GET' && !free) writes.push(Date.now());
     let r;
-    try { r = await fetch('/api/' + path, { method, headers, cache: 'no-store', credentials: 'same-origin',
+    try { r = await fetch('/api/' + path, { method, headers, cache: 'no-store', credentials: 'same-origin', keepalive,
       body: method === 'GET' ? undefined : JSON.stringify(body ?? {}) }); }
     catch { throw fail(0, 'network', 'Sem conexão com o servidor.'); }
     let data = null;
@@ -103,17 +106,17 @@ const cloud = (() => {
     }
     return token = t;
   }
-  async function api(method, path, body){
+  async function api(method, path, body, opts){
     const owner = st.user?.id;
     if (!owner) throw fail(401, 'unauthorized', 'Faça login primeiro.');
     const t = token || await freshToken(owner);
     let res;
-    try { res = await http(method, path, body, t); }
+    try { res = await http(method, path, body, t, opts); }
     catch (e) {
       if (e.status === 503 && e.code === 'auth_unavailable'){ st.available = false; emit(); }
       if (e.status !== 401) throw e;
       token = null;
-      res = await http(method, path, body, await freshToken(owner));
+      res = await http(method, path, body, await freshToken(owner), opts);
     }
     return res;
   }
@@ -443,9 +446,20 @@ const cloud = (() => {
     await forget();
   }
 
+  /* ---- Ao vivo (live.js) e tokens de agente (agent.js) ---- */
+  const liveCall = (method, path, body) => api(method, path, body, { free: true });
+  // Ao fechar a aba não dá para renovar o token nem esperar: vai com o que houver
+  function beacon(path, body){ if (token) http('POST', path, body, token, { free: true, keepalive: true }).catch(() => {}); }
+  // No ao vivo o VIN nunca sai, nem com o termo
+  const redact = v => scrub(v, { gps: st.consent?.gps === true, vin: false });
+  const tokens = async () => (await api('GET', 'tokens')).tokens;
+  const createToken = ({ name, days, includeGps }) => api('POST', 'tokens', { name, days, includeGps: includeGps === true });
+  const revokeToken = tokenId => api('DELETE', 'tokens/' + id(tokenId));
+
   addEventListener('online', () => (verified && !pendingOut() ? Promise.resolve() : start()).then(() => { pausedUntil = 0; flush(); }));
   const ready = start();
 
   return { ready, state: snapshot, sendCode, signIn, signOut, setConsent, sendLog, sendTrip, sendReport, queue, retry, discard, flush,
-    items, item, deleteItem, share, shares, revoke, downloadData, deleteAccount };
+    items, item, deleteItem, share, shares, revoke, downloadData, deleteAccount,
+    live: liveCall, beacon, redact, carName: () => redact(carName()), tokens, createToken, revokeToken };
 })();

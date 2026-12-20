@@ -1,5 +1,6 @@
 // Só funções (o node --test também executa este arquivo, por estar em test/).
 import { createApi } from '../../api/_lib/app.js';
+import { CONSENT_VERSION } from '../../api/_lib/limits.js';
 
 export const STUB_ENV = { AUTH_MODE: 'stub' };
 
@@ -21,7 +22,7 @@ export function setup(env = STUB_ENV, deps = {}) {
     const signed = await call('POST', '/api/auth/sign-in/email-otp', { body: { email, otp: '000000' } });
     const cookie = signed.headers.get('set-cookie').split(';')[0];
     const token = (await call('GET', '/api/auth/token', { headers: { cookie } })).body.token;
-    if (consent) await call('PUT', '/api/consent', { token, body: { ...consent, version: 1 } });
+    if (consent) await call('PUT', '/api/consent', { token, body: { ...consent, version: CONSENT_VERSION } });
     return { token, cookie, user: signed.body.user };
   }
 

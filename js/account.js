@@ -67,6 +67,7 @@
     $('ctTerms').hidden = !term;
     $('ctMain').hidden = !s.user || term;
     $('ctPending').hidden = !s.needsConsent;
+    $('ctTermNew').hidden = !s.consent?.version;   // já tinha aceitado uma versão antiga
     $('ctOptsBox').hidden = s.needsConsent;
     $('ctOffline').hidden = navigator.onLine;
     if (!s.user) return;
@@ -267,6 +268,7 @@
     if (n && !confirm((n === 1 ? 'Há 1 envio na fila que ainda não subiu.' : 'Há ' + n + ' envios na fila que ainda não subiram.') +
       ' Sair apaga essa fila. As gravações deste aparelho continuam aqui. Sair da conta?')) return;
     leaving = true;
+    if (typeof live !== 'undefined') await live.stop('user');
     await cloud.signOut();
     say('Você saiu da conta.');
     $('ctEmail').focus();

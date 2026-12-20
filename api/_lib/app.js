@@ -3,16 +3,43 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readConfig, isDeployed } from './config.js';
 import { ApiError, assertSameOrigin, errorResponse, json, readJson } from './http.js';
-import { CONSENT_VERSION, LIMITS, hasNul, jsonbTextBytes } from './limits.js';
+import { CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes, liveGate } from './limits.js';
+import { createMcp } from './mcp.js';
 import { containsGps, containsVin, scrub } from './privacy.js';
+import { liveRoutes } from './live.js';
 import { createMemoryStore } from './store.js';
 import { createStubAuth } from './stub-auth.js';
+import { createTokenRoutes } from './tokens.js';
 import { bad, bool, email, itemInput } from './validate.js';
 
 const COOKIE = 'elm_session';
 const notFound = () => new ApiError(404, 'not_found', 'Não encontrado.');
 const unauthorized = () => new ApiError(401, 'unauthorized', 'Faça login de novo.');
 const sha256 = s => createHash('sha256').update(s).digest('hex');
+const AGENT_TOKEN = new RegExp(`^${TOKENS.prefix}[A-Za-z0-9_-]{43}$`);
+
+/** O que fica guardado de um token pessoal: SHA-256 (hex) do token inteiro, com o prefixo. Criação e consulta usam esta. */
+export const agentTokenHash = token => sha256(token);
+
+/** O valor de `Authorization: Bearer x`, ou '' se o cabeçalho não tiver exatamente esta forma. */
+function bearer(req) {
+  const [scheme, token, extra] = (req.headers.get('authorization') || '').split(' ');
+  return scheme === 'Bearer' && token && extra === undefined ? token : '';
+}
+
+/**
+ * Entrada do token pessoal (MCP). Não vai ao banco: quem diz se o token vale é `store.agent(hash)`, numa transação
+ * somente leitura. Limite por token e cache ficam com quem chama.
+ * @returns {{hash: string}}
+ */
+export function requireAgentToken({ req }) {
+  const token = bearer(req);
+  if (!AGENT_TOKEN.test(token)) throw new ApiError(401, 'unauthorized', 'Token inválido.');
+  return { hash: agentTokenHash(token) };
+}
+
+/** Balde padrão das escritas. */
+const WRITES = { key: 'w', max: LIMITS.writesPerMinute };
 
 export function createApi({ env = process.env, now = Date.now, store = createMemoryStore({ now }), auth = createStubAuth({ now }) } = {}) {
   const iso = () => new Date(now()).toISOString();
@@ -39,11 +66,16 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
   const renewed = (ctx, meta) =>
     meta.renew === undefined ? {} : { 'Set-Cookie': cookie(ctx, meta.renew, meta.renew ? LIMITS.sessionTtlS : 0) };
 
-  async function requireUser({ req }) {
-    const [scheme, token, extra] = (req.headers.get('authorization') || '').split(' ');
-    const claims = scheme === 'Bearer' && token && extra === undefined ? await auth.verify(token) : null;
+  /**
+   * Login do app (JWT). Um token pessoal nunca vale como login: o acesso dele é só leitura, pelo MCP.
+   * `bucket` é o balde de limite por minuto das escritas da rota; `null` quando o store já conta dentro da
+   * própria transação (lotes do ao vivo).
+   */
+  async function requireUser({ req }, { bucket = WRITES } = {}) {
+    const token = bearer(req);
+    const claims = token && !token.startsWith(TOKENS.prefix) ? await auth.verify(token) : null;
     if (!claims || typeof claims.sub !== 'string' || !claims.sub) throw unauthorized();
-    if (req.method !== 'GET') await limit('w:' + claims.sub, LIMITS.writesPerMinute);
+    if (bucket && req.method !== 'GET') await limit(bucket.key + ':' + claims.sub, bucket.max);
     return { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : null };
   }
 
@@ -230,6 +262,10 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     });
   }
 
+  /* ---- tokens pessoais e MCP (só leitura) ---- */
+  const tokens = createTokenRoutes({ store, requireUser, requireConsent, hash: agentTokenHash, canLive: liveGate(env) });
+  const mcp = createMcp({ store, now, requireAgentToken, clientIp, env });
+
   const ID = '([\\w-]{1,80})', SEQ = '(\\d{1,4})';
   const routes = [
     ['auth/email-otp/send-verification-otp', { POST: sendOtp }],
@@ -247,6 +283,10 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     ['shares', { GET: listShares }],
     [`shares/${ID}`, { DELETE: revokeShare }],
     ['share/open', { POST: openShare }],
+    ...liveRoutes({ store, requireUser, canLive: liveGate(env), ID }),
+    ['tokens', { GET: tokens.list, POST: tokens.create }],
+    [`tokens/${ID}`, { DELETE: tokens.revoke }],
+    ['mcp', { POST: mcp }],
   ].map(([path, methods]) => [new RegExp(`^${path}$`), methods]);
 
   const notAllowed = allow => new ApiError(405, 'method_not_allowed', 'Método não permitido.', { Allow: allow });
