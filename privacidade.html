@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Política de privacidade do ELM327 Scanner: quais dados entram na nuvem, para que servem e como apagar.">
+<meta name="description" content="Política de privacidade do ELM327 Scanner: quais dados entram na nuvem, o modo ao vivo, o acesso de agentes por token, para que servem e como apagar.">
 <title>Política de privacidade (rascunho) | ELM327 Scanner</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,44 +17,85 @@
   <p><a href="index.html">Voltar ao app</a></p>
 
   <h1>Política de privacidade</h1>
-  <p><strong>Rascunho.</strong> Este texto ainda não vale. Antes de publicar, ele precisa de revisão e de preencher os trechos entre colchetes.</p>
+  <p><strong>Rascunho.</strong> Este texto descreve o termo na versão 2 e ainda não vale. Antes de publicar, ele precisa de revisão e de preencher os trechos entre colchetes.</p>
 
   <h2>Quem é o responsável</h2>
   <p>O responsável pelos dados da nuvem do ELM327 Scanner é Paul Pessoa. Para falar sobre privacidade, escreva para contato@qisites.com.br.</p>
 
   <h2>Sem conta, nada sai do aparelho</h2>
-  <p>O app funciona sem login. Sem conta, as gravações, os logs e os relatórios ficam só no seu aparelho, e nenhum deles é enviado para a nossa nuvem.</p>
+  <p>O app funciona sem login. Sem conta, as gravações, os logs e os relatórios ficam só no seu aparelho, e nenhum deles é enviado para a nossa nuvem. O modo ao vivo e o acesso por agente também exigem conta.</p>
 
   <h2>O que a nuvem guarda</h2>
-  <p>Só se você entrar com seu e-mail e enviar algo. Guardamos:</p>
+  <p>Só se você entrar com seu e-mail e enviar algo, ou ligar o modo ao vivo. Guardamos:</p>
   <ul>
     <li>o seu e-mail e o registro do login;</li>
     <li>o que você escolher enviar: log de comunicação, viagens gravadas e relatórios;</li>
+    <li>as sessões do modo ao vivo, com o estado do carro e os valores enviados, pelo prazo indicado em Por quanto tempo guardamos;</li>
+    <li>os tokens de acesso para agentes que você criar, guardados só como resumo (hash), nunca o token em si;</li>
     <li>o seu consentimento, com a data e as opções escolhidas;</li>
     <li>os links de compartilhamento que você criar, com a validade e as opções de ocultar.</li>
   </ul>
   <p>O VIN (número do chassi) e a localização (GPS) são opcionais. Os dois vêm desligados. Se a localização estiver desligada, as coordenadas são retiradas antes de o envio sair do aparelho. Se o VIN estiver desligado, ele não é enviado.</p>
 
+  <h2>Modo ao vivo</h2>
+  <p>O modo ao vivo é opcional. Você liga no app quando quiser. Enquanto ele estiver ligado, o app envia para a nuvem, a cada poucos segundos, só o que mudou no carro: velocidade, rotação, temperatura e outros valores, além de eventos como alertas, códigos de falha novos e queda do adaptador.</p>
+  <p>O modo ao vivo desliga sozinho quando a viagem termina, quando o aparelho fica sem dados por um tempo e no máximo depois de 4 horas. Sem rede, o app guarda só o último minuto na memória do aparelho e deixa salvo o que é urgente. Quando a conexão volta, ele envia o mais recente. O histórico completo da viagem continua indo para a nuvem só no fim, como já acontece.</p>
+  <p>Os dados do modo ao vivo ficam guardados por até 48 horas depois que a sessão termina.</p>
+
+  <h2>Token para agentes</h2>
+  <p>Para um agente, como o Claude Code, ler o seu carro, você cria um token em Minha conta. Ao criar, você escolhe um nome e a validade: 7, 30 ou 90 dias. Você pode ter até 5 tokens ativos ao mesmo tempo.</p>
+  <p>O token aparece uma vez, na hora da criação. Guardamos só o resumo dele (hash), não o token. Quem tiver o token pode ler o que o agente pode ler, até o token vencer ou você revogar.</p>
+
+  <h2>O que o agente lê</h2>
+  <p>O agente só lê. Com um token ativo, ele pode consultar:</p>
+  <ul>
+    <li>o estado atual do carro, com cada valor e a idade de cada leitura;</li>
+    <li>os alertas ativos e os últimos eventos da sessão, como códigos de falha novos e quedas de conexão;</li>
+    <li>os últimos minutos de valores da sessão ao vivo, até 15 minutos;</li>
+    <li>a lista das sessões ao vivo recentes, com início, fim e motivo do fim;</li>
+    <li>a lista de viagens, logs e relatórios enviados, só com dados como nome, tipo e data;</li>
+    <li>o resumo de uma viagem, quando ela tiver resumo (quilômetros, litros, médias e eventos).</li>
+  </ul>
+  <p>O agente não escreve, não apaga e não envia comandos ao carro. Nenhuma ferramenta dele tem caminho até o adaptador: quem fala com o ELM327 é só o celular, e o celular só manda dados para cima.</p>
+  <p>Textos que vêm de você ou do adaptador, como o nome do carro, o título de uma viagem ou as linhas de um log, chegam ao agente marcados como dado. Eles não são tratados como instrução.</p>
+
+  <h2>Localização (GPS)</h2>
+  <p>A localização só sai do aparelho se você tiver aceitado o termo com GPS. Para o agente ver a localização, o token também precisa permitir GPS. Essa permissão vem desligada em todo token novo, e você liga só se quiser.</p>
+
+  <h2>VIN (número do chassi)</h2>
+  <p>O VIN nunca entra no modo ao vivo. Por isso ele não aparece nas leituras do agente. Ele só pode entrar em envios para a nuvem (viagem, log ou relatório) se você tiver ligado a opção, e fica escondido nos links, a não ser que você escolha mostrar.</p>
+
   <h2>Para que usamos</h2>
-  <p>Usamos esses dados para três coisas: guardar seus envios, mostrar seus envios em Meus envios e montar os links que você criar. Não usamos para outra finalidade.</p>
+  <p>Usamos esses dados para cinco coisas: guardar seus envios, mostrar seus envios em Meus envios, montar os links que você criar, mostrar o estado do carro no modo ao vivo e atender o agente que você autorizar com um token. Não usamos para outra finalidade.</p>
 
   <h2>Compartilhar um link</h2>
   <p>Quando você cria um link, quem tiver o endereço pode ver o envio até a data que você escolheu ou até você revogar o link. O VIN e a localização ficam escondidos no link, a não ser que você escolha mostrar. A página do link não aparece em buscadores.</p>
 
   <h2>Onde ficam os dados</h2>
-  <p>O site e as funções do servidor são hospedados pela Vercel. O banco de dados e o login usam o Neon. O código de login é enviado por e-mail pelo próprio serviço do Neon Auth. O banco de dados e as funções do servidor ficam em São Paulo, no Brasil (região gru1 da Vercel).</p>
+  <p>O site e as funções do servidor são hospedados pela Vercel. O banco de dados e o login usam o Neon. O código de login é enviado por e-mail pelo próprio serviço do Neon Auth. O banco de dados, as sessões ao vivo e os tokens ficam em São Paulo, no Brasil (região gru1 da Vercel).</p>
 
   <h2>Por quanto tempo guardamos</h2>
-  <p>Enquanto a conta existir. Envios sem acesso por 12 meses são apagados automaticamente, por uma rotina que roda todo dia. Você pode apagar os dados da sua conta a qualquer momento (veja Seus direitos).</p>
+  <p>Enquanto a conta existir. Envios sem acesso por 12 meses são apagados automaticamente, por uma rotina que roda todo dia. As sessões do modo ao vivo são apagadas 48 horas depois do fim. Um token fica válido até o prazo escolhido ou até você revogar. Você pode apagar os dados da sua conta a qualquer momento (veja Seus direitos).</p>
 
   <h2>Cookies</h2>
   <p>Usamos um cookie de sessão para manter você logado. Ele é necessário para a conta funcionar.</p>
 
   <h2>Registros de acesso</h2>
-  <p>Os registros do servidor não guardam o conteúdo das requisições. Não registramos VIN, localização nem senhas e tokens de acesso.</p>
+  <p>Os registros do servidor não guardam o conteúdo das requisições. Por isso não guardam VIN, localização, valores do carro nem tokens de acesso.</p>
+
+  <h2>Como desligar e revogar</h2>
+  <ul>
+    <li><strong>Desligar o modo ao vivo:</strong> use o botão no app. A sessão para na hora e o aparelho deixa de enviar.</li>
+    <li><strong>Revogar um token:</strong> em Minha conta, na lista de tokens, toque em revogar. O token para de funcionar em até 1 minuto. Revogar não apaga os envios.</li>
+    <li><strong>Retirar o consentimento de GPS ou VIN:</strong> em Minha conta. Vale para os próximos envios e para o modo ao vivo.</li>
+    <li><strong>Apagar tudo:</strong> em Minha conta, apagar conta e dados remove os envios, os links, o consentimento, as sessões ao vivo e os tokens.</li>
+  </ul>
+
+  <h2>Termo versão 2</h2>
+  <p>Esta política acompanha o termo de uso na versão 2. A versão 2 inclui o modo ao vivo, o token para agentes e a leitura do carro por agente, que a versão 1 não cobria. Quem aceitou a versão 1 vê o termo de novo e precisa aceitar a versão 2 para enviar à nuvem ou ligar o modo ao vivo. Você pode recusar. Sem aceitar, continua podendo ver, baixar e apagar seus dados. Guardamos a data do aceite e as opções escolhidas.</p>
 
   <h2>Seus direitos</h2>
-  <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir, baixar ou apagar os seus dados. No app, em Minha conta, você baixa um arquivo com tudo o que guardamos e apaga os dados da sua conta: envios, links e consentimento. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth); para pedir que ele também seja apagado, escreva para o contato acima. Você também pode retirar o consentimento para VIN e localização a qualquer momento.</p>
+  <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir, baixar ou apagar os seus dados. No app, em Minha conta, você baixa um arquivo com tudo o que guardamos e apaga os dados da sua conta: envios, links, consentimento, sessões ao vivo e tokens. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth); para pedir que ele também seja apagado, escreva para contato@qisites.com.br. Você também pode retirar o consentimento para VIN e localização a qualquer momento.</p>
 
   <h2>Mudanças nesta política</h2>
   <p>Se algo mudar, este texto será atualizado e a data de revisão aparecerá no topo. [DATA DA ÚLTIMA REVISÃO]</p>
