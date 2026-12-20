@@ -118,6 +118,8 @@ function liveFrame(f) {
   const events = f.e ?? [];
   need(Array.isArray(events) && events.length <= LIVE.eventsPerFrame, 'e');
   if (events.length) out.e = events.map(liveEvent);
+  // O banco corta cada quadro em 16 KB (texto do jsonb): a memória tem de recusar o mesmo
+  if (jsonbTextBytes(JSON.stringify({ v, g: out.g })) > LIVE.batchBytes) throw new ApiError(413, 'payload_too_large', 'Envio grande demais.');
   return out;
 }
 
