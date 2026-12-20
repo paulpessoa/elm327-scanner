@@ -3,6 +3,7 @@
 // (memória + stub), que o app.js recusa fora do localhost: falha fechado com 503.
 import { createApi } from './app.js';
 import { neonReady } from './config.js';
+import { createNeonAuthWebhook } from './neon-webhook.js';
 import { createPurge } from './purge.js';
 
 /** Monta o handler da API para este ambiente. Exportado para os testes. */
@@ -20,14 +21,19 @@ export async function buildApi(env = process.env, loaders = {}) {
   return createApi({ env });
 }
 
-const isCron = url => url.pathname === '/api/cron/purge'
-  || (url.pathname === '/api/router' && url.searchParams.getAll('path').join('/') === 'cron/purge');
+// Depois do rewrite do vercel.json a URL pode chegar como /api/router?path=...
+const isPath = (url, path) => url.pathname === '/api/' + path
+  || (url.pathname === '/api/router' && url.searchParams.getAll('path').join('/') === path);
 
 let api;
 const purge = createPurge({ env: process.env });
+// Fora do createApi: precisa do corpo cru (assinatura) e não depende do banco nem do login estarem prontos
+const webhook = createNeonAuthWebhook({ env: process.env });
 
 export async function handle(req) {
-  if (isCron(new URL(req.url))) return purge(req);
+  const url = new URL(req.url);
+  if (isPath(url, 'cron/purge')) return purge(req);
+  if (isPath(url, 'webhooks/neon-auth')) return webhook(req);
   // Se a montagem falhar de um jeito inesperado, a próxima requisição tenta de novo
   api ??= buildApi(process.env).catch(e => { api = undefined; throw e; });
   return (await api)(req);

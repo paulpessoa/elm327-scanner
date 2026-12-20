@@ -5,7 +5,7 @@
 An OBD-II scanner that runs in the browser and talks to ELM327 adapters over **Web Bluetooth** (BLE) or **Web Serial** (classic Bluetooth / USB). No build step and no account needed: everything stays on the device. An optional account can send logs, trips and reports to a cloud store; it runs at https://elm327-pi.vercel.app. A live mode and a read-only MCP server for AI agents are planned (not implemented).
 
 [![Open the app](https://img.shields.io/badge/Open%20the%20app-live-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![tests](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml)
-![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![No front-end dependencies](https://img.shields.io/badge/front--end%20dependencies-0-brightgreen) ![MIT license](https://img.shields.io/badge/license-MIT-blue)
+![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![No build step](https://img.shields.io/badge/build-none-brightgreen) ![MIT license](https://img.shields.io/badge/license-MIT-blue)
 
 No adapter? Use **Demo mode** (**Modo demonstração**): a simulated ELM327 wired to a virtual engine.
 
@@ -64,7 +64,7 @@ Bluetooth requires HTTPS or `localhost` and does not work inside an iframe.
 | Layer | Tech | Why |
 |---|---|---|
 | UI | Plain HTML + CSS (`index.html`, `app.css`), Canvas 2D for gauges and charts | No framework or build in the front end: clone, serve, done. Canvas keeps 6 widget types fast at dozens of updates per second. |
-| Logic | Vanilla JavaScript, classic `<script>` files sharing global scope | Zero dependencies; script order in `index.html` defines load order. |
+| Logic | Vanilla JavaScript, classic `<script>` files sharing global scope | One vendored library (driver.js); script order in `index.html` defines load order. |
 | Hardware link | Web Bluetooth (GATT notify/write), Web Serial (SPP / USB, 38400 baud) | Talk to cheap ELM327 clones straight from the browser, no native app. |
 | Protocol | ELM327 AT commands + SAE J1979 OBD-II modes `01 02 03 04 07 09 0A` | Generic diagnostics (OBD-II, EOBD, OBDBr), read-only except clearing codes, with protocol auto-detection and per-protocol fallback. |
 | Storage | `localStorage` (config, validated on load), IndexedDB (trip recordings) | Local-first: data stays on the device unless the user exports it, or signs in and sends it to the optional account. |
@@ -129,7 +129,7 @@ The app needs none. The optional API in `api/` reads its own variables, listed i
 
 ### Build
 
-The front end has no build step and no dependencies. The repository root is deployed as-is to GitHub Pages (`.nojekyll` is present). Only `api/` has a `package.json` (the Neon driver and `jose`), used by the optional API on Vercel. When adding a JS file, also add it to `FILES` in `sw.js` (without `?v`). Every published change to an app file (HTML, CSS or JS) bumps `CACHE` in `sw.js` and the `?v=` on the CSS and scripts of `index.html`, `share.html` and `privacidade.html` together: they always carry the same number, and `test/pages.test.js` checks it. Without `?v`, returning users can get the new HTML with old CSS and JS from the browser cache.
+The front end has no build step and nothing to install (its only library, driver.js, is copied into `vendor/`). The repository root is deployed as-is to GitHub Pages (`.nojekyll` is present). Only `api/` has a `package.json` (the Neon driver and `jose`), used by the optional API on Vercel. When adding a JS file, also add it to `FILES` in `sw.js` (without `?v`). Every published change to an app file (HTML, CSS or JS) bumps `CACHE` in `sw.js` and the `?v=` on the CSS and scripts of `index.html`, `share.html` and `privacidade.html` together: they always carry the same number, and `test/pages.test.js` checks it. Without `?v`, returning users can get the new HTML with old CSS and JS from the browser cache.
 
 ### Test
 
@@ -161,7 +161,8 @@ node --test    # PID and trouble code decoding
 │   ├── cars.js, maint.js        # vehicles, model catalog and baseline, maintenance
 │   ├── settings.js, demo.js     # consumption settings and backup, ELM327 simulator
 │   ├── nav.js, main.js          # bottom bar, connect and share, startup
-│   └── cloud.js, account.js     # optional account: sign-in, send queue, account screens
+│   ├── cloud.js, account.js     # optional account: sign-in, send queue, account screens
+│   └── guide.js                 # first-run guide (driver.js, in vendor/driver)
 ├── api/                         # optional account API (Vercel Functions, Neon), see docs/api.md
 ├── test/decode.test.js          # node:test unit tests
 └── docs/                        # screenshots, VISAO.md, architecture, system design and design system
@@ -192,7 +193,7 @@ node --test    # PID and trouble code decoding
 From the "next steps" in [docs/VISAO.md](docs/VISAO.md):
 
 - [ ] Real-car testing of the inspection (cold and warm engine) and calibration of the 0.35 g cornering threshold
-- [ ] Map background (MapLibre or Leaflet) under the recorded GPS track (first external dependency, needs a CSP change)
+- [ ] Map background (MapLibre or Leaflet) under the recorded GPS track (first external service dependency, needs a CSP change)
 - [ ] Migrate to ES modules, starting with `rec.js`, `motion.js` and `inspect.js`
 - [ ] Automated end-to-end tests against the simulator (headless Chrome in demo mode)
 - [ ] Live mode and read-only MCP for agents (planned in [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md))

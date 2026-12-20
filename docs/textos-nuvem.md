@@ -23,16 +23,18 @@ Regras de uso:
 | entrar.codigo.reenviado | Código enviado de novo. Use sempre o último que chegou. |
 | entrar.sucesso | Você entrou. Seus envios aparecem em Meus envios. |
 | sair | Sair da conta |
-| consentimento.titulo | Antes do primeiro envio |
-| consentimento.finalidade | Usamos o que você enviar para guardar, mostrar em Meus envios e montar os links que você criar. |
+| consentimento.titulo | Antes de enviar |
+| consentimento.finalidade | O que você enviar fica guardado na sua conta, para rever e compartilhar por link. Só sobe o que você mandar. |
 | consentimento.vin.rotulo | Incluir o VIN (número do chassi) |
-| consentimento.vin.ajuda | O VIN identifica o seu carro. Vem desligado. Se ficar desligado, o VIN não sobe para a nuvem. |
-| consentimento.gps.rotulo | Incluir localização (GPS) |
-| consentimento.gps.ajuda | Mostra por onde você passou. Vem desligado. Se ficar desligado, as coordenadas são tiradas do envio antes de sair do aparelho. |
-| consentimento.mudar | Você muda essas opções quando quiser, em Minha conta. |
+| consentimento.vin.ajuda | Identifica o seu carro. |
+| consentimento.gps.rotulo | Incluir a localização (GPS) |
+| consentimento.gps.ajuda | Mostra por onde você passou. |
+| consentimento.mudar | Os dois vêm desligados e, assim, não saem do aparelho. Você muda quando quiser. |
 | consentimento.retencao (2a) | Envios sem acesso por 12 meses são apagados. Você pode apagar tudo antes, em Minha conta. |
 | consentimento.aceitar | Aceitar e continuar |
 | consentimento.agora_nao | Agora não |
+| consentimento.sem_aceitar | Sem aceitar, você ainda pode ver, baixar e apagar seus dados. |
+| consentimento.pendente | Para enviar à nuvem, falta aceitar o termo. Botão: "Ver o termo". |
 | enviar.botao | Enviar para a nuvem |
 | enviar.titulo | Enviar {nome} |
 | enviar.explica | Uma cópia vai para a nuvem. O original continua neste aparelho. |
@@ -45,7 +47,7 @@ Regras de uso:
 | enviar.muitos | Você enviou muitas coisas em pouco tempo. Espere um minuto e tente de novo. |
 | enviado | Enviado. Você encontra em Meus envios. |
 | meus.titulo | Meus envios |
-| meus.vazio | Nenhum envio ainda. Grave uma viagem ou gere um relatório e toque em "Enviar para a nuvem". |
+| meus.vazio | Nenhum envio ainda. Em Viagens, abra uma viagem gravada e toque em "Enviar para a nuvem". Botão: "Ir para Viagens". |
 | meus.status.enviado | Na nuvem |
 | meus.status.fila | Aguardando envio |
 | meus.status.erro | Não enviado |
@@ -72,7 +74,7 @@ Regras de uso:
 | link.carregando | Abrindo o envio |
 | link.rodape | Esta página não aparece em buscadores. VIN e localização ficam escondidos, a não ser que quem enviou tenha liberado. |
 | fila.titulo | Fila de envio |
-| fila.vazia | Nada esperando. Quando você enviar algo com a conexão fora, o item aparece aqui até chegar à nuvem. |
+| fila.vazia | A fila só aparece quando há algo esperando. |
 | fila.aguardando | Aguardando conexão. Vai ser enviado quando o aparelho voltar a ficar online. |
 | fila.tentando | Enviando |
 | fila.proxima | Nova tentativa em {tempo}. |
@@ -86,7 +88,7 @@ Regras de uso:
 | erro.servidor | Algo deu errado do nosso lado. Tente de novo daqui a pouco. |
 | erro.limite_pedidos | Muitas ações seguidas. Espere um minuto. |
 | baixar.titulo | Baixar meus dados |
-| baixar.explica | Você recebe um arquivo com tudo que guardamos sobre a sua conta: envios, consentimentos e links. |
+| baixar.explica | O arquivo traz tudo que guardamos da sua conta: envios, consentimentos e links. |
 | baixar.botao | Baixar arquivo |
 | apagar.titulo | Apagar minha conta e meus dados |
 | apagar.explica | Apagamos da nuvem seus envios, seus links, seu consentimento e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui. |
