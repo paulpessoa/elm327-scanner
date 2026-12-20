@@ -6,7 +6,7 @@ Obrigado pelo interesse! Este é um scanner OBD-II que roda no navegador. Contri
 
 ## Rodar o app em 1 minuto
 
-O front não tem build, framework nem dependências: é HTML, CSS e JavaScript puro. Só a pasta `api/`, da conta opcional, tem `package.json`.
+O front não tem build nem framework: é HTML, CSS e JavaScript puro, com uma única biblioteca copiada para o repositório (driver.js, ver [Estilo](#estilo)). Só a pasta `api/`, da conta opcional, tem `package.json`.
 
 ```bash
 git clone https://github.com/paulpessoa/elm327-scanner.git
@@ -53,6 +53,7 @@ Pontos importantes antes de mexer:
 - Siga o jeito do código ao redor: funções curtas, nomes curtos, comentários em português explicando o **porquê**.
 - Textos da interface em português do Brasil, simples, para quem não é mecânico.
 - Sem dependências novas no front. Se achar que precisa de uma, abra uma issue antes; na `api/`, a mesma regra vale para o `package.json`.
+- Única exceção, aprovada pelo mantenedor: [driver.js](https://github.com/nilbuild/driver.js) 1.14.0 (MIT), que desenha o guia do primeiro acesso (`js/guide.js`). Os arquivos `driver.js.iife.js`, `driver.css` e `LICENSE` são cópias sem alteração do pacote `driver.js` do npm, em `vendor/driver/` (nada de CDN, a CSP continua igual). Não edite: o visual é ajustado no `app.css`. Para atualizar, rode `npm pack driver.js@X` numa pasta vazia fora do repositório, confira que o arquivo não usa `eval`, `new Function` nem cria `<script>`, copie os três arquivos e mude a versão aqui.
 - Teste no celular (ou no modo de dispositivo do DevTools): em pé e deitado.
 
 ## Enviando um pull request

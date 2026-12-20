@@ -5,7 +5,7 @@
 Scanner OBD-II que roda no navegador e conversa com adaptadores ELM327 via **Web Bluetooth** (BLE) ou **Web Serial** (Bluetooth clássico/USB). Sem build e sem conta obrigatória: tudo fica no aparelho. Uma conta opcional pode enviar logs, viagens e relatórios para a nuvem. Essa parte já está no código, mas ainda não está no ar.
 
 [![Abrir o app](https://img.shields.io/badge/Abrir%20o%20app-ao%20vivo-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![testes](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml)
-![JavaScript puro](https://img.shields.io/badge/JavaScript-puro-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![Front sem dependências](https://img.shields.io/badge/front--end%20depend%C3%AAncias-0-brightgreen) ![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
+![JavaScript puro](https://img.shields.io/badge/JavaScript-puro-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![Sem build](https://img.shields.io/badge/build-nenhum-brightgreen) ![licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
 
 Sem adaptador? Use o **Modo demonstração**, um ELM327 simulado com motor virtual.
 
@@ -63,7 +63,7 @@ O Bluetooth exige HTTPS ou `localhost`, e não funciona se a página estiver den
 | Camada | Tecnologia | Por quê |
 |---|---|---|
 | Interface | HTML + CSS puros (`index.html`, `app.css`), Canvas 2D nos mostradores e gráficos | Sem framework nem build no front: clonar, servir e pronto. O canvas aguenta 6 tipos de mostrador com dezenas de atualizações por segundo. |
-| Lógica | JavaScript puro, arquivos `<script>` clássicos no escopo global | Zero dependências; a ordem no `index.html` define a ordem de carga. |
+| Lógica | JavaScript puro, arquivos `<script>` clássicos no escopo global | Uma biblioteca vendorizada (driver.js); a ordem no `index.html` define a ordem de carga. |
 | Conexão | Web Bluetooth (GATT com notificação/escrita), Web Serial (SPP / USB, 38400 baud) | Falar com clones ELM327 baratos direto do navegador, sem app nativo. |
 | Protocolo | Comandos AT do ELM327 + modos OBD-II SAE J1979 `01 02 03 04 07 09 0A` | Diagnóstico genérico (OBD-II, EOBD, OBDBr), só leitura exceto apagar códigos, com detecção automática do protocolo e fallback um a um. |
 | Armazenamento | `localStorage` (configuração validada ao carregar), IndexedDB (gravação das viagens) | Local-first: o dado fica no aparelho, a não ser que o usuário exporte ou entre na conta opcional e envie. |
@@ -113,7 +113,7 @@ O app não precisa de nenhuma. A API opcional em `api/` lê as próprias variáv
 
 ### Build
 
-O front não tem build nem dependências. A raiz do repositório vai do jeito que está para o GitHub Pages (tem `.nojekyll`). Só `api/` tem `package.json` (o driver do Neon e o `jose`), usado pela API opcional na Vercel. Ao adicionar um arquivo JS, inclua também na lista `FILES` do `sw.js` (sem `?v`). Toda mudança publicada em arquivo do app (HTML, CSS ou JS) aumenta juntos o `CACHE` do `sw.js` e o `?v=` do CSS e dos scripts em `index.html`, `share.html` e `privacidade.html`: os dois têm sempre o mesmo número, e o `test/pages.test.js` confere. Sem o `?v`, quem já usa o app pode receber o HTML novo com CSS e JS antigos do cache do navegador.
+O front não tem build nem dependências para instalar (a única biblioteca, driver.js, está copiada em `vendor/`). A raiz do repositório vai do jeito que está para o GitHub Pages (tem `.nojekyll`). Só `api/` tem `package.json` (o driver do Neon e o `jose`), usado pela API opcional na Vercel. Ao adicionar um arquivo JS, inclua também na lista `FILES` do `sw.js` (sem `?v`). Toda mudança publicada em arquivo do app (HTML, CSS ou JS) aumenta juntos o `CACHE` do `sw.js` e o `?v=` do CSS e dos scripts em `index.html`, `share.html` e `privacidade.html`: os dois têm sempre o mesmo número, e o `test/pages.test.js` confere. Sem o `?v`, quem já usa o app pode receber o HTML novo com CSS e JS antigos do cache do navegador.
 
 ### Testes
 
@@ -143,7 +143,8 @@ O `test/decode.test.js` carrega `js/config.js`, `js/engine.js` e `js/core.js` nu
 │   ├── cars.js, maint.js        # veículos, catálogo de modelos e linha de base, manutenção
 │   ├── settings.js, demo.js     # consumo e backup, simulador do ELM327
 │   ├── nav.js, main.js          # barra de baixo, conectar e compartilhar, inicialização
-│   └── cloud.js, account.js     # conta opcional: login, fila de envio, telas da conta
+│   ├── cloud.js, account.js     # conta opcional: login, fila de envio, telas da conta
+│   └── guide.js                 # guia do primeiro acesso (driver.js, em vendor/driver)
 ├── api/                         # API da conta opcional (Vercel Functions, Neon), ver docs/api.md
 ├── test/decode.test.js          # testes com node:test
 └── docs/                        # imagens, VISAO.md, arquitetura, system design e design system
@@ -173,7 +174,7 @@ O `test/decode.test.js` carrega `js/config.js`, `js/engine.js` e `js/core.js` nu
 Dos "próximos passos" do [docs/VISAO.md](docs/VISAO.md):
 
 - [ ] Testar no carro a vistoria (motor frio e quente) e calibrar o limite de 0,35 g das curvas
-- [ ] Mapa com fundo (MapLibre ou Leaflet) por baixo do trajeto gravado (primeira dependência externa, exige mudar a CSP)
+- [ ] Mapa com fundo (MapLibre ou Leaflet) por baixo do trajeto gravado (primeira dependência de um serviço externo, exige mudar a CSP)
 - [ ] Migrar para ES modules, começando por `rec.js`, `motion.js` e `inspect.js`
 - [ ] Testes automatizados de ponta a ponta contra o simulador (Chrome sem janela no modo demonstração)
 - [ ] Depois: telemetria ao vivo e, por último, o módulo de atenção do motorista com câmera
