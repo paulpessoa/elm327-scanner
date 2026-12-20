@@ -6,7 +6,7 @@ Obrigado pelo interesse! Este é um scanner OBD-II que roda no navegador. Contri
 
 ## Rodar o app em 1 minuto
 
-O front não tem build, framework nem dependências: é HTML, CSS e JavaScript puro. Só a pasta `api/`, da conta opcional, tem `package.json`.
+O front não tem build nem framework: é HTML, CSS e JavaScript puro, com uma única biblioteca copiada para o repositório (driver.js, ver [Estilo](#estilo)). Só a pasta `api/`, da conta opcional, tem `package.json`.
 
 ```bash
 git clone https://github.com/paulpessoa/elm327-scanner.git
