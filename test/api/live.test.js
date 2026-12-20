@@ -116,7 +116,7 @@ test('formato inválido é 400 e nada é gravado; corpo grande é 413', async ()
     {}, { frames: [] }, { frames: Array.from({ length: 31 }, (_, i) => frame(i)) }, { frames: [frame(-1)] },
     { frames: [frame(100_001)] }, { frames: [{ seq: 0, t: 5, v: {} }] }, { frames: [frame(0, { p0D: {} })] },
     { frames: [frame(0, { p0D: 'x'.repeat(61) })] }, { frames: [frame(0, {}, { g: [200, 0, 1] })] },
-    { frames: [frame(0, {}, { e: [[T, 'boom', 1]] })] }, { frames: [frame(0, {}, { e: [[T, 'link', 'x']] })] },
+    { frames: [frame(0, {}, { e: [[T, 'boom', 1]] })] }, { frames: [frame(0, {}, { e: [[T, ['acc'], 1]] })] }, { frames: [frame(0, {}, { e: [[T, 'link', 'x']] })] },
     { frames: [frame(0), frame(1, {}, { e: [[T, 'acc', '9']] })] },
   ];
   for (const body of bad) assert.deepEqual(error(await app.post(url, body)), [400, 'invalid_request'], JSON.stringify(body).slice(0, 80));

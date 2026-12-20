@@ -98,7 +98,7 @@ const EVENT_VALUE = {
 };
 
 function liveEvent(e) {
-  need(Array.isArray(e) && e.length === 3 && num(e[0], ...EPOCH_MS) && Object.hasOwn(EVENT_VALUE, e[1]), 'e');
+  need(Array.isArray(e) && e.length === 3 && num(e[0], ...EPOCH_MS) && typeof e[1] === 'string' && Object.hasOwn(EVENT_VALUE, e[1]), 'e');
   const value = EVENT_VALUE[e[1]](e[2]);
   need(jsonbTextBytes(JSON.stringify(value)) <= LIVE.eventBytes, 'e');
   return [e[0], e[1], value];
