@@ -31,6 +31,9 @@ export const LIVE = {
   frameMaxSeq: 100_000,
   keysBytes: 16_384,
   batchesPerMinute: 40,       // balde próprio 'l:<sub>', separado do 'w:<sub>' das outras escritas
+  sessionWritesPerMinute: 20, // abrir e encerrar: balde 's:<sub>', para a fila de pedaços não bloquear o /end
+  eventsPerFrame: 50,
+  eventBytes: 2000,           // o banco corta em 2048
   userMinutesPerDay: 240,
   globalMinutesPerDay: 600,
   eventsInStatus: 50,

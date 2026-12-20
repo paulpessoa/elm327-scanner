@@ -3,8 +3,9 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readConfig, isDeployed } from './config.js';
 import { ApiError, assertSameOrigin, errorResponse, json, readJson } from './http.js';
-import { CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes } from './limits.js';
+import { CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes, liveGate } from './limits.js';
 import { containsGps, containsVin, scrub } from './privacy.js';
+import { liveRoutes } from './live.js';
 import { createMemoryStore } from './store.js';
 import { createStubAuth } from './stub-auth.js';
 import { bad, bool, email, itemInput } from './validate.js';
@@ -276,6 +277,7 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     ['shares', { GET: listShares }],
     [`shares/${ID}`, { DELETE: revokeShare }],
     ['share/open', { POST: openShare }],
+    ...liveRoutes({ store, requireUser, canLive: liveGate(env), ID }),
   ].map(([path, methods]) => [new RegExp(`^${path}$`), methods]);
 
   const notAllowed = allow => new ApiError(405, 'method_not_allowed', 'Método não permitido.', { Allow: allow });
