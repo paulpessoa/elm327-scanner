@@ -4,9 +4,11 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readConfig, isDeployed } from './config.js';
 import { ApiError, assertSameOrigin, errorResponse, json, readJson } from './http.js';
 import { CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes } from './limits.js';
+import { createMcp } from './mcp.js';
 import { containsGps, containsVin, scrub } from './privacy.js';
 import { createMemoryStore } from './store.js';
 import { createStubAuth } from './stub-auth.js';
+import { createTokenRoutes } from './tokens.js';
 import { bad, bool, email, itemInput } from './validate.js';
 
 const COOKIE = 'elm_session';
@@ -259,6 +261,10 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     });
   }
 
+  /* ---- tokens pessoais e MCP (só leitura) ---- */
+  const tokens = createTokenRoutes({ store, requireUser, requireConsent, hash: agentTokenHash });
+  const mcp = createMcp({ store, now, requireAgentToken, clientIp });
+
   const ID = '([\\w-]{1,80})', SEQ = '(\\d{1,4})';
   const routes = [
     ['auth/email-otp/send-verification-otp', { POST: sendOtp }],
@@ -276,6 +282,9 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     ['shares', { GET: listShares }],
     [`shares/${ID}`, { DELETE: revokeShare }],
     ['share/open', { POST: openShare }],
+    ['tokens', { GET: tokens.list, POST: tokens.create }],
+    [`tokens/${ID}`, { DELETE: tokens.revoke }],
+    ['mcp', { POST: mcp }],
   ].map(([path, methods]) => [new RegExp(`^${path}$`), methods]);
 
   const notAllowed = allow => new ApiError(405, 'method_not_allowed', 'Método não permitido.', { Allow: allow });
