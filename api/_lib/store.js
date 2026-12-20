@@ -39,8 +39,12 @@ export function liveStatus(s, nowMs) {
 /** GPS só sai para o agente se o token, o termo atual e o termo do início da sessão permitirem. */
 export const agentMayGps = (token, session) => Boolean(token.includeGps && token.consentGps && session?.includeGps);
 
-/** Tudo o que sai por token passa por aqui: VIN nunca (campo vira null, texto vira "[VIN oculto]"). */
-export const agentSafe = data => scrub(data, { vin: true, gps: false });
+/**
+ * Tudo o que sai por token passa por aqui: VIN nunca (campo vira null, texto vira "[VIN oculto]") e GPS fora do
+ * canal aprovado também não (chaves lat/lon/'g:pos' dentro de `v`, do estado ou de eventos). O GPS liberado só sai
+ * em `g` / `lastGps`, e só quando `agentMayGps`.
+ */
+export const agentSafe = data => scrub(data, { vin: true, gps: true });
 
 const clampInt = (v, lo, hi, dflt) => (Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
 /** Opções de paginação normalizadas igual nos dois stores. */

@@ -236,7 +236,15 @@ for (const [name, b] of Object.entries(backends)) {
       const s = (await store.openLiveSession(u, { clientId: 'trip:t', carLabel: 'Gol ' + VIN })).session;
       await store.appendLiveFrames(u, s.id, [frame(0, { p0c: 900 }, { g: [-8, -34, 5], e: [[1, 'dtc', { codes: ['P0300'] }]] })]);
 
+      // GPS fora de `g` (como a gravação guarda, 'g:pos', ou lat/lon): o dono vê, nenhum token vê
+      await store.appendLiveFrames(u, s.id, [frame(1, { 'g:pos': [-8, -34, 5], lat: -8, p0d: 30 })]);
+      assert.deepEqual((await store.getLive(u)).session.state['g:pos'].v, [-8, -34, 5]);
       const noGps = store.agent(hashes[0]), withGps = store.agent(hashes[1]);
+      for (const tok of [noGps, withGps]) {
+        const seen = JSON.stringify([await tok.getLive(), await tok.listLiveFrames(s.id)]);
+        assert.ok(!seen.includes('g:pos') && !seen.includes('"lat"'), seen);
+        assert.ok(seen.includes('p0d'));
+      }
       const st = await noGps.getLive();
       assert.equal(st.token.userId, u);
       assert.equal(st.data.session.id, s.id);
