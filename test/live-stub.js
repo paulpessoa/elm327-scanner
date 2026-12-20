@@ -66,7 +66,7 @@ async function createStub({ env = { AUTH_MODE: 'stub' }, now = Date.now } = {}){
       if (open && open.clientId === body.clientId) return reply(200, answer(open));
       if ([...state.sessions.values()].some(s => s.owner === owner && s.clientId === body.clientId)) return fail(409, 'live_ended');
       if (open) open.ended = 'server';
-      const s = { id: 's' + ++n, owner, ...body, lastSeq: -1, state: {}, ended: null };
+      const s = { id: 's' + ++n, owner, ...body, includeGps: consent.gps === true, lastSeq: -1, state: {}, ended: null };
       state.sessions.set(s.id, s);
       return reply(201, answer(s));
     }
@@ -75,7 +75,7 @@ async function createStub({ env = { AUTH_MODE: 'stub' }, now = Date.now } = {}){
     if (s.ended) return fail(409, 'live_ended');
     if (action === 'end'){ s.ended = body.reason; state.ends.push(body.reason); return reply(200, { success: true }); }
     if (!(body.frames?.length >= 1 && body.frames.length <= 30) || Buffer.byteLength(text) > 16384) return fail(400, 'invalid_request');
-    if (body.frames.some(f => f.g) && !consent.gps) return fail(422, 'gps_not_allowed');
+    if (body.frames.some(f => f.g) && !(consent.gps && s.includeGps)) return fail(422, 'gps_not_allowed');
     if (containsVin(body.frames)) return fail(422, 'vin_not_allowed');
     for (const f of body.frames){
       if (f.seq <= s.lastSeq) continue;
@@ -86,7 +86,8 @@ async function createStub({ env = { AUTH_MODE: 'stub' }, now = Date.now } = {}){
     }
     return reply(200, { ack: s.lastSeq, nextInMs: 2000 });
   }
-  const answer = s => ({ session: { id: s.id, startedAt: s.startedAt, maxEndsAt: new Date(now() + 14400000).toISOString() },
+  const answer = s => ({ session: { id: s.id, startedAt: s.startedAt, maxEndsAt: new Date(now() + 14400000).toISOString(),
+    lastSeq: s.lastSeq, includeGps: s.includeGps },
     policy: { batchMs: 2000, pulseS: 15, maxS: 14400 } });
 
   return Object.assign(handle, { kind: base.kind, state });

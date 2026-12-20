@@ -156,3 +156,20 @@ test('minutos do dia esgotados: 429 live_quota sem Retry-After', async () => {
   assert.deepEqual(error(res), [429, 'live_quota']);
   assert.equal(res.headers.get('retry-after'), null);
 });
+
+test('reabrir a mesma sessão devolve lastSeq e includeGps; o estado para de aceitar chaves novas em 200', async () => {
+  const { post, open, get } = await start();
+  const first = await open('trip:cap');
+  assert.deepEqual([first.body.session.lastSeq, first.body.session.includeGps], [-1, false]);
+  const url = `/api/live/sessions/${first.body.session.id}/frames`;
+  const many = Object.fromEntries(Array.from({ length: LIVE.stateKeys + 5 }, (_, i) => ['k' + i, i]));
+  assert.equal((await post(url, { frames: [frame(0, many)] })).status, 200);
+  const again = await open('trip:cap');
+  assert.deepEqual([again.status, again.body.session.lastSeq], [200, 0]);
+  // Chave conhecida continua atualizando; nova não entra
+  assert.equal((await post(url, { frames: [frame(1, { k0: 99, novo: 1 })] })).status, 200);
+  const { state } = (await get('/api/live')).body;
+  assert.equal(state.k0.v, 99);
+  assert.equal(state.novo, undefined);
+  assert.ok(Object.keys(state).length >= LIVE.stateKeys);
+});

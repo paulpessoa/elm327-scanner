@@ -160,7 +160,7 @@ login (token pessoal não vale). Desenho em [ao-vivo-mcp.md](ao-vivo-mcp.md).
 
 | Rota | Corpo | Resposta |
 |---|---|---|
-| `POST /api/live/sessions` | `{clientId, carLabel?, keys?: {chave:{name, unit?}}}` | `201 {session:{id,startedAt,maxEndsAt}, policy:{batchMs:2000, pulseS:15, maxS:14400}}`; `200` se o `clientId` já está aberto |
+| `POST /api/live/sessions` | `{clientId, carLabel?, keys?: {chave:{name, unit?}}}` | `201 {session:{id,startedAt,maxEndsAt,lastSeq,includeGps}, policy:{batchMs:2000, pulseS:15, maxS:14400}}`; `200` se o `clientId` já está aberto (continue do `lastSeq + 1`) |
 | `POST /api/live/sessions/:id/frames` | `{frames:[{seq, t, v?, g?:[lat,lon,acc], e?:[[t,tipo,valor]]}]}` | `{ack, nextInMs}` |
 | `POST /api/live/sessions/:id/end` | `{reason:"trip_end"/"disconnected"/"user"/"max"/"idle"}` | `{success:true}` (também se já encerrada) |
 | `GET /api/live` | | `{session ou null, state:{chave:{v,t}}, events:[últimos 50]}` |
@@ -172,7 +172,7 @@ login (token pessoal não vale). Desenho em [ao-vivo-mcp.md](ao-vivo-mcp.md).
   quando a sessão abriu e agora; posição em `v` ou `e` é recusada. VIN nunca, nem com termo.
 - `e` (até 50 por quadro): `link` `up`/`down`/`lost`; `trip` `start`/`end`; `alert` `{k,kind,v}`; `dtc` `{codes}`;
   `acc`, `brk`, `crv` número.
-- A sessão termina sozinha após 120 s sem lote ou 4 h.
+- A sessão termina sozinha após 120 s sem lote ou 4 h. O estado guarda até 200 chaves (as novas param de entrar).
 - Limites: 40 lotes por minuto (balde próprio; `429 rate_limited` com `Retry-After`), 20 aberturas e encerramentos por
   minuto, 240 minutos por dia por usuário e 600 no total (`429 live_quota`, sem `Retry-After`: o cliente para).
 - Retenção (cron diário, então pode passar até um dia do prazo): sessões, leituras e eventos, 48 h depois do fim.

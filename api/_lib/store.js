@@ -297,7 +297,8 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
         s.frames.set(f.seq, frame);
         for (const e of f.e ?? []) events.push({ id: ++eventSeq, sessionId, t: Math.round(e[0]), kind: e[1], v: structuredClone(e[2] ?? null) });
         if (f.seq > s.lastSeq) {
-          for (const [k, v] of Object.entries(frame.v)) s.state[k] = { v, t: frame.t };
+          const room = Object.keys(s.state).length < LIVE.stateKeys;
+          for (const [k, v] of Object.entries(frame.v)) if (room || Object.hasOwn(s.state, k)) s.state[k] = { v, t: frame.t };
           if (frame.g) s.lastGps = frame.g;
         }
       }

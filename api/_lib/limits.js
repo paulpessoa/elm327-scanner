@@ -37,6 +37,7 @@ export const LIVE = {
   userMinutesPerDay: 240,
   globalMinutesPerDay: 600,
   eventsInStatus: 50,
+  stateKeys: 200,             // chaves novas no estado param de entrar acima disto (o mesmo 200 em app.live_append)
   framesPage: 200,
   eventsPage: 200,
   sessionsPage: 20,

@@ -212,6 +212,7 @@ declare
   v_s app.live_session;
   v_stale text;
   v_retry int;
+  v_state_keys int;
 begin
   if v_uid is null then
     raise exception 'no user context' using errcode = '42501';
@@ -250,6 +251,9 @@ begin
     return jsonb_build_object('status', 'quota');
   end if;
 
+  -- state holds at most ~200 keys (new keys stop being added past that; known keys keep updating)
+  select count(*) into v_state_keys from jsonb_object_keys(v_s.state);
+
   with input as ( -- a seq repeated inside the batch counts once (the first one)
     select distinct on ((f ->> 'seq')::int)
            (f ->> 'seq')::int as seq, to_timestamp((f ->> 't')::double precision / 1000) as t,
@@ -274,6 +278,7 @@ begin
   ), latest as (
     select distinct on (kv.key) kv.key, jsonb_build_object('v', kv.value, 't', (extract(epoch from n.t) * 1000)::bigint) as cell
       from newer n, jsonb_each(n.body -> 'v') kv
+     where v_s.state ? kv.key or v_state_keys < 200
      order by kv.key, n.seq desc
   )
   update app.live_session s

@@ -32,9 +32,11 @@ export function liveRoutes({ store, requireUser, canLive, ID }) {
   async function open(ctx) {
     const user = await liveUser(ctx, { bucket: SESSION_WRITES });
     const input = liveSessionInput((await readJson(ctx.req, BODY_BYTES)).value);
-    const { created, session: { id, startedAt, maxEndsAt } } = await store.openLiveSession(user.id, input);
+    const { created, session: { id, startedAt, maxEndsAt, lastSeq, includeGps } } = await store.openLiveSession(user.id, input);
+    // lastSeq: quem reabre a mesma sessão (recarregou a página) continua dali, senão os primeiros quadros seriam
+    // ignorados como repetidos e os eventos deles iriam junto. includeGps: fixo na abertura; o cliente só manda g com ele
     return json(created ? 201 : 200, {
-      session: { id, startedAt, maxEndsAt },
+      session: { id, startedAt, maxEndsAt, lastSeq, includeGps },
       policy: { batchMs: LIVE.batchMs, pulseS: LIVE.pulseS, maxS: LIVE.maxSessionS },
     });
   }

@@ -101,6 +101,22 @@ for (const [name, b] of Object.entries(backends)) {
       assert.equal(await code(store.openLiveSession(u, { clientId: 'trip:1' })), 'live_ended');
     });
 
+    test('estado: acima de LIVE.stateKeys chaves, as novas param de entrar e as conhecidas seguem atualizando', async () => {
+      const { store } = await b.make();
+      const u = uid('cap');
+      await consent(store, u);
+      const { session } = await store.openLiveSession(u, { clientId: 'trip:cap' });
+      const many = Object.fromEntries(Array.from({ length: LIVE.stateKeys }, (_, i) => ['k' + i, i]));
+      await store.appendLiveFrames(u, session.id, [frame(0, many)]);
+      await store.appendLiveFrames(u, session.id, [frame(1, { k0: 99, novo: 1 })]);
+      const { state } = (await store.getLive(u)).session;
+      assert.equal(Object.keys(state).length, LIVE.stateKeys);
+      assert.deepEqual([state.k0.v, state.novo], [99, undefined]);
+      // O quadro fica guardado inteiro: só o estado tem teto
+      const page = await store.listLiveFrames(u, session.id, { afterSeq: 0 });
+      assert.deepEqual(page.frames[0].v, { k0: 99, novo: 1 });
+    });
+
     test('lote: ack, seq repetido ignorado (eventos também), estado com o último valor e leituras por cursor', async () => {
       const { store } = await b.make();
       const u = uid('push');

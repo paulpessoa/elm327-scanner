@@ -37,7 +37,7 @@ const live = (() => {
     const now = Date.now(), f = { seq: me.seq++, t: now, v: Object.fromEntries(me.changed) };
     for (const [k, x] of me.changed) me.sent.set(k, x);
     me.changed.clear();
-    if (me.gps && consent()?.gps) f.g = me.gps;
+    if (me.gps && me.includeGps && consent()?.gps) f.g = me.gps;
     me.gps = null;
     me.events = me.events.filter(e => now - e[0] < HOUR);
     if (me.events.length) f.e = me.events.splice(0, 20);
@@ -83,7 +83,7 @@ const live = (() => {
   function failed(me, frame, e){
     const st = e.status;
     if (me.closing){ me.retry = frame; return; }
-    if (e.code === 'gps_not_allowed'){ delete frame.g; me.retry = frame; return; }
+    if (e.code === 'gps_not_allowed'){ me.includeGps = false; delete frame.g; me.retry = frame; return; }
     if (e.code === 'live_quota') return void stop(null, 'Parou: acabaram os minutos de ao vivo de hoje.');
     if (st === 429){ me.retry = frame; me.waitUntil = Date.now() + (e.retry || 10) * 1000; return; }
     if (st === 401 || st === 403 || st === 404 || st === 409 || st === 503) return void stop(null, refusal(e));
@@ -163,7 +163,8 @@ const live = (() => {
       used.add(t0);
       if (cloud.state().user?.id !== st.user.id) return release('aovivo');   // saiu da conta enquanto ligava
       const batch = r.policy?.batchMs || 2000;
-      s = { owner: st.user.id, id: r.session.id, seq: 0, batch, gap: batch, pulse: (r.policy?.pulseS || 15) * 1000,
+      s = { owner: st.user.id, id: r.session.id, seq: Number.isInteger(r.session.lastSeq) ? Math.max(0, r.session.lastSeq + 1) : 0,
+        includeGps: r.session.includeGps === true, batch, gap: batch, pulse: (r.policy?.pulseS || 15) * 1000,
         endsAt: Date.now() + (r.policy?.maxS || 14400) * 1000, changed: new Map(), sent: new Map(), events: [], gps: null,
         retry: null, flight: null, closing: false, lastAt: 0, waitUntil: 0, urgentAt: 0, fails: 0, lostAt: 0, dtc: '', times: [] };
       s.ticker = setInterval(tick, 500);
