@@ -5,6 +5,7 @@
   const KINDS = { log: 'Log de comunicação', trip: 'Viagem gravada', report: 'Relatório' };
   let remote = null, remoteErr = '', queue = [], lastUser = null, leaving = false, wasSending = false;
   let codeEmail = '', resendAt = 0, resendTimer = null, loading = 0, settled = false;
+  let later = false;   // "Agora não": mostra os dados (LGPD) sem o termo, até sair da conta ou tentar enviar
 
   const x = s => esc(s).replace(/'/g, '&#39;');
   const date = t => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -51,18 +52,21 @@
         remote = null; queue = []; remoteErr = '';
         for (const el of [$('ctQueue'), $('ctItems')]) setHtml(el, '');
         $('lkDlg').close();
+        $('ctData').open = false; $('ctQueueBox').hidden = true;
         say(leaving || id ? '' : MSG.unauthorized, true);
       }
-      lastUser = id; leaving = false; codeStep(false);
+      lastUser = id; leaving = false; later = false; codeStep(false);
     }
     const sent = wasSending && !s.sending;
     wasSending = s.sending;
     if (!open()) return;
     if (!s.available){ if (settled) go('ajustes'); return; }
     $('ctLogin').hidden = !!s.user;
-    $('ctTerms').hidden = !(s.user && s.needsConsent);
-    // Sem o termo aceito, ver o que já subiu, baixar e apagar continuam disponíveis (LGPD)
-    $('ctMain').hidden = !s.user;
+    // Primeiro acesso: só o termo. "Agora não" abre o resto: ver, baixar e apagar não dependem dele (LGPD)
+    const term = !!s.user && s.needsConsent && !later;
+    $('ctTerms').hidden = !term;
+    $('ctMain').hidden = !s.user || term;
+    $('ctPending').hidden = !s.needsConsent;
     $('ctOptsBox').hidden = s.needsConsent;
     $('ctOffline').hidden = navigator.onLine;
     if (!s.user) return;
@@ -101,7 +105,8 @@
       '<div class="mitem"><div class="mhead"><b>' + x(q.title) + '</b>' + pill(q) + '</div><p class="small muted">' + queueStatus(q) + '</p><div class="row">' +
       (q.error ? '<button class="mini" data-act="retry" data-id="' + x(q.clientId) + '" data-k="r' + x(q.clientId) + '" aria-label="Tentar de novo: ' + x(q.title) + '">Tentar de novo</button>' : '') +
       '<button class="mini danger" data-act="discard" data-id="' + x(q.clientId) + '" data-k="d' + x(q.clientId) + '" aria-label="Tirar da fila: ' + x(q.title) + '">Tirar da fila</button></div></div>').join('')
-      : '<p class="small muted">Nada esperando. Quando você enviar algo com a conexão fora, o item aparece aqui até chegar à nuvem.</p>');
+      : '');
+    $('ctQueueBox').hidden = !queue.length;
     // Algo saiu da fila sem passar por "sending" (ex.: envio muito rápido): a lista do servidor mudou
     if (before > queue.length && remote) { refresh(); return; }
     renderItems();
@@ -122,7 +127,8 @@
           '" aria-label="Revogar link de ' + x(it.title) + ', válido até ' + x(date(h.expiresAt)) + '">Revogar link</button></div>').join('') +
         '<div class="row">' + (q ? '' : '<button class="mini" data-act="share" data-id="' + x(it.id) + '" data-k="s' + x(it.id) + '" aria-label="Compartilhar ' + x(it.title) + '">Compartilhar</button>') +
         '<button class="mini danger" data-act="del" data-id="' + x(it.id) + '" data-k="x' + x(it.id) + '" aria-label="Apagar envio ' + x(it.title) + '">Apagar envio</button></div></div>';
-    }).join('') : retry ? '' : '<p class="empty">Nenhum envio ainda. Grave uma viagem ou gere um relatório e toque em “Enviar para a nuvem”.</p>'));
+    }).join('') : retry ? '' : '<div class="empty"><p>Nenhum envio ainda.</p><p class="small">Em Viagens, abra uma viagem gravada e toque em “Enviar para a nuvem”.</p>' +
+      '<button class="primary" data-go="viagens" data-k="go">Ir para Viagens</button></div>'));
   }
   const onAct = e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -220,8 +226,9 @@
     $('ctErr').textContent = ''; $('ctCode').removeAttribute('aria-invalid');
     busy($('ctEnter'), async () => {
       await cloud.signIn(codeEmail, $('ctCode').value);
-      say('Você entrou. Seus envios aparecem em Meus envios.');
-      (cloud.state().needsConsent ? $('ctTermsHead') : $('ctItemsHead')).focus();
+      const term = cloud.state().needsConsent;
+      say(term ? '' : 'Você entrou. Seus envios aparecem em Meus envios.');
+      (term ? $('ctTermsHead') : $('ctItemsHead')).focus();
     }, loginError($('ctCode')));
   };
   $('ctResend').onclick = async () => {
@@ -240,7 +247,8 @@
       $('ctItemsHead').focus();
     });
   };
-  $('ctLater').onclick = () => go('ajustes');
+  $('ctLater').onclick = () => { later = true; say(''); apply(); $('ctItemsHead').focus(); };
+  $('ctReview').onclick = () => { later = false; apply(); $('ctTermsHead').focus(); };
   $('ctOpts').onchange = async () => {
     try { await cloud.setConsent({ vin: $('ctVin').checked, gps: $('ctGps').checked }); $('ctOptsMsg').textContent = 'Opções salvas. Valem para os próximos envios.'; }
     catch (e) {
@@ -302,6 +310,7 @@
     }, e => {
       // Falta entrar ou aceitar o termo: a tela da conta resolve, e a pessoa volta para enviar
       if (e.code === 'unauthorized' || e.code === 'consent_required'){
+        later = false;
         toAccount();
         say(e.code === 'unauthorized' ? 'Entre para enviar. Depois volte e toque em “Enviar para a nuvem” de novo.' : 'Aceite o termo para enviar. Depois volte e toque em “Enviar para a nuvem” de novo.');
         return;

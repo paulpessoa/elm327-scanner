@@ -717,57 +717,63 @@
     </div>
 
     <div id="ctTerms" hidden>
-      <h2 id="ctTermsHead" tabindex="-1">Antes do primeiro envio</h2>
-      <p class="small">Usamos o que você enviar para guardar, mostrar em Meus envios e montar os links que você criar. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
-      <form id="ctTermsForm">
+      <h2 id="ctTermsHead" tabindex="-1">Antes de enviar</h2>
+      <p>O que você enviar fica guardado na sua conta, para rever e compartilhar por link. Só sobe o que você mandar.</p>
+      <form id="ctTermsForm" class="ctform">
         <label class="opt"><input type="checkbox" id="ctTermVin" aria-describedby="ctTermVinH"> <span>Incluir o VIN (número do chassi)</span></label>
-        <p id="ctTermVinH" class="small muted opthelp">O VIN identifica o seu carro. Vem desligado. Se ficar desligado, o VIN não sobe para a nuvem.</p>
-        <label class="opt"><input type="checkbox" id="ctTermGps" aria-describedby="ctTermGpsH"> <span>Incluir localização (GPS)</span></label>
-        <p id="ctTermGpsH" class="small muted opthelp">Mostra por onde você passou. Vem desligado. Se ficar desligado, as coordenadas são tiradas do envio antes de sair do aparelho.</p>
-        <p class="small muted">Você muda essas opções quando quiser, em Minha conta.</p>
-        <div class="row">
-          <button id="ctAccept" class="primary">Aceitar e continuar</button>
-          <button id="ctLater" type="button">Agora não</button>
-          </div>
+        <p id="ctTermVinH" class="small muted opthelp">Identifica o seu carro.</p>
+        <label class="opt"><input type="checkbox" id="ctTermGps" aria-describedby="ctTermGpsH"> <span>Incluir a localização (GPS)</span></label>
+        <p id="ctTermGpsH" class="small muted opthelp">Mostra por onde você passou.</p>
+        <p class="small muted">Os dois vêm desligados e, assim, não saem do aparelho. Você muda quando quiser.</p>
+        <button id="ctAccept" class="primary">Aceitar e continuar</button>
+        <button id="ctLater" type="button">Agora não</button>
       </form>
+      <p class="small muted">Sem aceitar, você ainda pode ver, baixar e apagar seus dados. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
     </div>
 
     <div id="ctMain" hidden>
       <p class="small muted">Entrou como <b id="ctWho" class="ctwho"></b></p>
-      <h2>Fila de envio</h2>
-      <div id="ctQueue"></div>
+      <div id="ctPending" class="banner" hidden>
+        <p>Para enviar à nuvem, falta aceitar o termo.</p>
+        <button id="ctReview" class="mini" type="button">Ver o termo</button>
+      </div>
+      <div id="ctQueueBox" hidden>
+        <h2>Fila de envio</h2>
+        <div id="ctQueue"></div>
+      </div>
       <h2 id="ctItemsHead" tabindex="-1">Meus envios</h2>
       <p id="ctUsage" class="small muted"></p>
       <div id="ctItems"></div>
 
-      <div id="ctOptsBox">
-      <h2>O que vai nos envios</h2>
-      <fieldset id="ctOpts" class="ctopts">
-        <legend class="sr">Dados sensíveis nos envios</legend>
-        <label class="opt"><input type="checkbox" id="ctVin"> <span>Incluir o VIN (número do chassi)</span></label>
-        <label class="opt"><input type="checkbox" id="ctGps"> <span>Incluir localização (GPS)</span></label>
-      </fieldset>
-      <p id="ctOptsMsg" class="small muted" role="status"></p>
-      <p class="small"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
-      </div>
-
-      <h2>Seus dados</h2>
-      <p class="small">Em “Baixar meus dados”, você recebe um arquivo com tudo que guardamos sobre a sua conta: envios, consentimentos e links.</p>
-      <div class="row">
-        <button id="ctDownload">Baixar meus dados</button>
-        <button id="ctOut">Sair da conta</button>
-      </div>
-      <details id="ctDanger">
-        <summary>Apagar minha conta e meus dados</summary>
-        <p class="small">Apagamos da nuvem seus envios, seus links, seu consentimento e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui.</p>
-        <form id="ctDelForm" class="ctform">
-          <label for="ctDelWord">Para confirmar, digite APAGAR</label>
-          <input id="ctDelWord" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
-          <div class="row">
-            <button id="ctDel" class="danger" disabled>Apagar conta e dados</button>
-            <button id="ctKeep" type="button">Manter minha conta</button>
-          </div>
-        </form>
+      <details id="ctData" class="ctdata">
+        <summary>Privacidade, dados e saída</summary>
+        <div id="ctOptsBox">
+          <h3>O que vai nos envios</h3>
+          <fieldset id="ctOpts" class="ctopts">
+            <legend class="sr">Dados sensíveis nos envios</legend>
+            <label class="opt"><input type="checkbox" id="ctVin"> <span>Incluir o VIN (número do chassi)</span></label>
+            <label class="opt"><input type="checkbox" id="ctGps"> <span>Incluir a localização (GPS)</span></label>
+          </fieldset>
+          <p id="ctOptsMsg" class="small muted" role="status"></p>
+        </div>
+        <h3>Seus dados</h3>
+        <p class="small">O arquivo traz tudo que guardamos da sua conta: envios, consentimentos e links. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade (rascunho)</a></p>
+        <div class="row">
+          <button id="ctDownload">Baixar meus dados</button>
+          <button id="ctOut">Sair da conta</button>
+        </div>
+        <details id="ctDanger">
+          <summary>Apagar minha conta e meus dados</summary>
+          <p class="small">Apagamos da nuvem seus envios, seus links, seu consentimento e os dados da sua conta no app, e você sai. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth). Isso não pode ser desfeito. As gravações deste aparelho continuam aqui.</p>
+          <form id="ctDelForm" class="ctform">
+            <label for="ctDelWord">Para confirmar, digite APAGAR</label>
+            <input id="ctDelWord" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
+            <div class="row">
+              <button id="ctDel" class="danger" disabled>Apagar conta e dados</button>
+              <button id="ctKeep" type="button">Manter minha conta</button>
+            </div>
+          </form>
+        </details>
       </details>
     </div>
   </section>
