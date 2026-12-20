@@ -5,8 +5,8 @@
 //   legada (2025-03-26 a 2025-11-25): initialize e notifications/initialized. Nunca há Mcp-Session-Id.
 // Só tools/call vai ao banco: conectar e listar ferramentas não pode acordar o Neon.
 import { ApiError, json, readJson } from './http.js';
-import { LIMITS, TOKENS } from './limits.js';
-import { TOOL_LIST, createTools } from './mcp-tools.js';
+import { LIMITS, TOKENS, liveGate } from './limits.js';
+import { TOOL_LIST, createTools, liveDisabled } from './mcp-tools.js';
 
 const MODERN = ['2026-07-28'];
 const LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -62,18 +62,19 @@ function checkModern(req, { id, method }, params) {
 }
 
 /**
- * @param {{store: object, now: () => number, requireAgentToken: Function, clientIp: (req: Request) => string}} deps
+ * @param {{store: object, now: () => number, requireAgentToken: Function, clientIp: (req: Request) => string, env: object}} deps
  * @returns {(ctx: {req: Request}) => Promise<Response>}
  */
-export function createMcp({ store, now, requireAgentToken, clientIp }) {
-  const tools = createTools({ store, now });
+export function createMcp({ store, now, requireAgentToken, clientIp, env }) {
+  const tools = createTools({ store, now, canLive: liveGate(env) });
   const calls = windowCounter(now);   // por token
   const fails = windowCounter(now);   // tokens recusados pelo banco, por IP
 
   const tooMany = retry => new ApiError(429, 'rate_limited', 'Muitos pedidos. Espere um pouco.', { 'Retry-After': String(retry) });
 
-  /** Resultado da ferramenta; lança ApiError 401/429, que saem como HTTP. */
+  /** Resultado da ferramenta; lança ApiError 401/403/429, que saem como HTTP. */
   async function callTool(req, hash, params) {
+    if (env.LIVE_ENABLED !== '1') throw liveDisabled(); // chave geral: nada vai ao banco
     const ip = clientIp(req);
     if (fails.count(ip) >= FAILS_PER_MINUTE_PER_IP) throw tooMany(fails.retryAfterS(ip));
     if (calls.add(hash) > TOKENS.callsPerMinute) throw tooMany(calls.retryAfterS(hash));
@@ -83,6 +84,7 @@ export function createMcp({ store, now, requireAgentToken, clientIp }) {
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       if (e.status === 401) { fails.add(ip); throw e; }
+      if (e.status === 403) throw e;
       return { content: [{ type: 'text', text: e.message }], isError: true };
     }
   }

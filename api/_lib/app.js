@@ -3,7 +3,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readConfig, isDeployed } from './config.js';
 import { ApiError, assertSameOrigin, errorResponse, json, readJson } from './http.js';
-import { CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes } from './limits.js';
+import { CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes, liveGate } from './limits.js';
 import { createMcp } from './mcp.js';
 import { containsGps, containsVin, scrub } from './privacy.js';
 import { createMemoryStore } from './store.js';
@@ -262,8 +262,8 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
   }
 
   /* ---- tokens pessoais e MCP (só leitura) ---- */
-  const tokens = createTokenRoutes({ store, requireUser, requireConsent, hash: agentTokenHash });
-  const mcp = createMcp({ store, now, requireAgentToken, clientIp });
+  const tokens = createTokenRoutes({ store, requireUser, requireConsent, hash: agentTokenHash, canLive: liveGate(env) });
+  const mcp = createMcp({ store, now, requireAgentToken, clientIp, env });
 
   const ID = '([\\w-]{1,80})', SEQ = '(\\d{1,4})';
   const routes = [

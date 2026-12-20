@@ -177,6 +177,8 @@ comando.
 **Como ficou a fase 4** (diferenças para o texto acima):
 
 - Limite de tokens ativos: `409 token_limit` (não `422 token_quota`).
+- O portão da seção 5.1 vale também aqui: criar token e `tools/call` exigem `LIVE_ENABLED=1` e a conta em
+  `LIVE_ALLOWED_USERS` (`403 live_disabled`).
 - Só `tools/call` consulta o banco; `initialize`, `server/discover`, `tools/list` e `ping` conferem só o formato do
   token. Assim conectar o agente não acorda o Neon; um token revogado só leva `401` na primeira ferramenta.
 - Sem sessão ativa, `get_live_status` e `wait_for_update` respondem `retryAfterS: 1800` e, por 60 s, repetem a

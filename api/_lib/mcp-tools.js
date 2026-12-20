@@ -3,6 +3,8 @@
 import { ApiError } from './http.js';
 import { LIVE } from './limits.js';
 
+export const liveDisabled = () => new ApiError(403, 'live_disabled', 'O acesso por agente não está liberado para esta conta.');
+
 const IDLE_RETRY_S = 1800;   // sem viagem, o agente não deve voltar antes disso (cada consulta acorda o banco)
 const POLL_MS = 2000;
 const MAX_WAITS = 2;         // esperas abertas por token
@@ -72,11 +74,11 @@ const itemView = i => ({
 });
 
 /**
- * @param {{store: object, now: () => number}} deps
+ * @param {{store: object, now: () => number, canLive: (userId: string) => boolean}} deps
  * @returns {{has: (name: string) => boolean, call: (name: string, args: object, hash: string, signal?: AbortSignal) => Promise<object>}}
  * `call` devolve o conteúdo estruturado; lança ApiError 401 (token não vale) ou 400 (argumentos).
  */
-export function createTools({ store, now }) {
+export function createTools({ store, now, canLive }) {
   const idle = new Map();      // hash -> {at, data}: token válido sem sessão ativa, por 60 s, sem tocar o banco
   const waits = new Map();     // hash -> esperas abertas
   const touched = new Map();   // hash -> última vez que gravou last_used_at
@@ -93,6 +95,7 @@ export function createTools({ store, now }) {
   async function read(hash, method, ...args) {
     const got = await store.agent(hash)[method](...args);
     if (!got) { idle.delete(hash); throw invalidToken(); }
+    if (!canLive(got.token.userId)) throw liveDisabled(); // saiu da lista depois de criar o token
     await touch(got.token.userId, hash);
     return got.data;
   }

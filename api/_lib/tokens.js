@@ -8,7 +8,7 @@ import { bad, bool, text } from './validate.js';
  * Rotas de /api/tokens. O login e o termo vêm do app.js, para existir um só jeito de autenticar.
  * O token em claro sai uma única vez, na criação; o store só recebe o hash.
  */
-export function createTokenRoutes({ store, requireUser, requireConsent, hash }) {
+export function createTokenRoutes({ store, requireUser, requireConsent, hash, canLive }) {
   return {
     async list(ctx) {
       const user = await requireUser(ctx);
@@ -16,6 +16,8 @@ export function createTokenRoutes({ store, requireUser, requireConsent, hash }) 
     },
     async create(ctx) {
       const user = await requireUser(ctx);
+      // Cada chamada de agente gasta o plano grátis de todos: só cria quem está na lista. Listar e revogar valem sempre.
+      if (!canLive(user.id)) throw new ApiError(403, 'live_disabled', 'O ao vivo não está liberado para esta conta.');
       await requireConsent(user.id); // dar acesso a um agente é tratamento de dados: só com o termo atual
       const { value } = await readJson(ctx.req, LIMITS.jsonBytes);
       const name = text(value.name, 'name', 60);

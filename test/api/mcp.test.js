@@ -1,6 +1,7 @@
 // MCP somente leitura e tokens pessoais (fase 4 de docs/ao-vivo-mcp.md): protocolo das duas eras, ferramentas,
 // privacidade (VIN nunca, GPS só com token e termo), limites e a garantia de que nenhuma ferramenta escreve.
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../../api/_lib/store.js';
 import { TOKENS } from '../../api/_lib/limits.js';
@@ -8,17 +9,19 @@ import { setup, STUB_ENV } from './helpers.js';
 
 const VIN = '9BWZZZ377VT004251';
 const MODERN = '2026-07-28';
+const idOf = email => 'stub_' + createHash('sha256').update(email).digest('hex').slice(0, 24);
+const ENV = { ...STUB_ENV, LIVE_ENABLED: '1', LIVE_ALLOWED_USERS: [idOf('ana@example.com'), idOf('bia@example.com')].join(',') };
 
 /** API com o store espionado (`used` = métodos chamados) e o relógio do teste. */
-function world() {
+function world(env = { ...ENV }) {
   const time = { t: Date.UTC(2026, 0, 1) };
   const store = createMemoryStore({ now: () => time.t });
   const used = [];
   const spy = new Proxy(store, {
     get: (target, p) => (typeof target[p] === 'function' ? (...a) => { used.push(p); return target[p](...a); } : target[p]),
   });
-  const api = setup(STUB_ENV, { store: spy, now: () => time.t });
-  return { ...api, store, used, advance: s => { time.t += s * 1000; }, now: () => time.t };
+  const api = setup(env, { store: spy, now: () => time.t });
+  return { ...api, env, store, used, advance: s => { time.t += s * 1000; }, now: () => time.t };
 }
 
 async function owner(w, { gps = false, includeGps = false, email = 'ana@example.com' } = {}) {
@@ -86,7 +89,7 @@ test('tokens: validação, termo obrigatório e limite de 5 com 409 token_limit'
   const full = await create({ name: 'sexto', days: 90 });
   assert.equal(full.status, 409);
   assert.equal(full.body.error.code, 'token_limit');
-  assert.match(full.body.error.message, /Revogue um/);
+  assert.match(full.body.error.message, /5 tokens ativos\. Revogue um/);
 });
 
 test('mcp 2025: initialize, initialized (202), tools/list e ping, sem sessão e sem ir ao banco', async () => {
@@ -270,4 +273,26 @@ test('mcp: wait_for_update acorda com dado novo, dá timeout sem nada e percebe 
   const other = await data(w, a.pat, 'wait_for_update', { ...next.cursor, timeoutS: 1 });
   assert.equal(other.frames.length, 2);
   assert.notEqual(other.cursor.sessionId, session.id);
+});
+
+test('portão: só a lista cria token; desligado, tools/call não toca o banco; fora da lista é recusado', async () => {
+  const w = world();
+  const a = await owner(w);
+  const eva = await w.login('eva@example.com');
+  const denied = await w.call('POST', '/api/tokens', { token: eva.token, body: { name: 'x', days: 7 } });
+  assert.deepEqual([denied.status, denied.body.error.code], [403, 'live_disabled']);
+  const tool = () => rpc(w, a.pat, 'tools/call', { name: 'list_items' });
+
+  w.env.LIVE_ENABLED = '0';
+  w.used.length = 0;
+  assert.equal((await tool()).body.error.code, 'live_disabled');
+  assert.equal((await rpc(w, a.pat, 'tools/list')).status, 200);
+  assert.deepEqual(w.used, []);
+  // Listar e revogar continuam valendo com tudo desligado
+  assert.equal((await w.call('GET', '/api/tokens', { token: a.jwt })).status, 200);
+
+  // Tirado da lista depois de criar o token (nova instância, mesmo store)
+  const out = setup({ ...ENV, LIVE_ALLOWED_USERS: idOf('bia@example.com') }, { store: w.store, now: w.now });
+  const res = await rpc({ ...w, call: out.call }, a.pat, 'tools/call', { name: 'list_items' });
+  assert.deepEqual([res.status, res.body.error.code], [403, 'live_disabled']);
 });

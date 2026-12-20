@@ -191,7 +191,9 @@ Com o JWT do login. O token (`elm_pat_` + 32 bytes base64url) só serve no MCP: 
 | `GET /api/tokens` | | `{tokens:[{id,name,includeGps,createdAt,expiresAt,lastUsedAt,revokedAt}]}` |
 | `DELETE /api/tokens/:id` | | `{success:true}` (revoga) |
 
-Máximo de 5 ativos: `409 token_limit`.
+Máximo de 5 ativos: `409 token_limit`. Criar token segue o portão do ao vivo (`LIVE_ENABLED=1` e a conta em
+`LIVE_ALLOWED_USERS`, senão `403 live_disabled`); listar e revogar funcionam sempre. Com o portão fechado, o
+`tools/call` também responde `403 live_disabled` (com `LIVE_ENABLED` diferente de `1`, sem tocar o banco).
 
 ## MCP (`POST /api/mcp`, só leitura)
 
