@@ -2,7 +2,7 @@
 
 # ELM327 Scanner
 
-An OBD-II scanner that runs in the browser and talks to ELM327 adapters over **Web Bluetooth** (BLE) or **Web Serial** (classic Bluetooth / USB). No build step and no account needed: everything stays on the device. An optional account can send logs, trips and reports to a cloud store; it runs at https://elm327-pi.vercel.app. A live mode and a read-only MCP server for AI agents are planned (not implemented).
+An OBD-II scanner that runs in the browser and talks to ELM327 adapters over **Web Bluetooth** (BLE) or **Web Serial** (classic Bluetooth / USB). No build step and no account needed: everything stays on the device. An optional account can send logs, trips and reports to a cloud store; it runs at https://elm327-pi.vercel.app. It also has an opt-in live mode and a read-only MCP server for AI agents, both off by default on the server.
 
 [![Open the app](https://img.shields.io/badge/Open%20the%20app-live-2ea44f?style=for-the-badge)](https://paulpessoa.github.io/elm327-scanner/) [![tests](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/paulpessoa/elm327-scanner/actions/workflows/test.yml)
 ![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?logo=javascript&logoColor=000) ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=fff) ![Web Bluetooth](https://img.shields.io/badge/Web%20Bluetooth-BLE-0082fc?logo=bluetooth&logoColor=fff) ![Web Serial](https://img.shields.io/badge/Web%20Serial-SPP%20%2F%20USB-555) ![No build step](https://img.shields.io/badge/build-none-brightgreen) ![MIT license](https://img.shields.io/badge/license-MIT-blue)
@@ -46,7 +46,7 @@ It is read-only by design. Generic OBD-II is for **reading**; the only write the
 - **Share / ask an AI**: export the current screen or a full report as JSON, or open ChatGPT, Claude or Gemini with a prepared mechanic prompt.
 - **Backup** (export/import of dashboards, alerts, trip and settings), **offline** and installable as a **PWA**.
 - **Optional account**: sign in with a code sent by e-mail to send logs, trips and reports to a cloud store, and to share a link that expires. Without an account the app works as described above. The API runs on Vercel with Neon Postgres (https://elm327-pi.vercel.app); on GitHub Pages the account does not appear.
-- **Live mode and MCP for agents** (PLANNED, not implemented): follow a trip from Claude Code or another agent through a read-only MCP server, with a personal token. Design in [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md).
+- **Live mode and MCP for agents** (opt-in): the "Ao vivo" button sends what changes while you drive, and Claude Code or another agent follows the trip through a read-only MCP server with a personal token. The server keeps it off unless `LIVE_ENABLED=1` and the account is in `LIVE_ALLOWED_USERS`. See [docs/mcp.md](docs/mcp.md) and [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md).
 - **Demo mode**: a fake ELM327 (CAN 11-bit 500k) that answers the same AT and OBD commands, so the whole app runs without a car.
 
 ### Browser support
@@ -91,20 +91,20 @@ flowchart LR
 
 The optional cloud sits beside this pipeline: `cloud.js` keeps an upload queue in IndexedDB and sends finished trips, logs and reports to `api/` (Vercel Functions, Neon Postgres in gru1, row level security on every table).
 
-**PLANNED, not implemented: live mode and read-only MCP.** Today the app is real time on the device only (values in memory as they arrive, trip written to IndexedDB every 5 s); the cloud gets a trip after it ends. The plan adds an opt-in live mode that posts every 2 s only the values that changed, sends urgent events (alert, new trouble code, adapter lost, hard braking) at once and turns itself off, plus a stateless Streamable HTTP MCP endpoint (`POST /api/mcp`) with read-only tools and a personal token. No WebSocket in v1: on the free Vercel and Neon plans, short requests cost far less than open connections, and no tool can send a command to the car because the server has no path to the adapter.
+**Live mode and read-only MCP.** On the device the app is real time (values in memory as they arrive, trip written to IndexedDB every 5 s). The opt-in "Ao vivo" button also sends it to the cloud: every 2 s only the values that changed, a pulse every 15 s, and urgent events (alert, new trouble code, adapter lost, trip start or end, hard braking) within about 300 ms. It turns itself off (trip end, adapter lost for 120 s, 4 h, daily quota). Agents read it through a stateless Streamable HTTP MCP endpoint (`POST /api/mcp`) with read-only tools and a personal token. No WebSocket or SSE: on the free Vercel and Neon plans, short requests cost less than open connections. No tool can send a command to the car because the server has no path to the adapter. It is off by default and fail-closed: it needs `db/002_live_mcp.sql`, `LIVE_ENABLED=1` and the account in `LIVE_ALLOWED_USERS`.
 
 ```mermaid
 flowchart LR
-  E["engine.js values"] --> L["PLANNED live.js: 2 s batches, urgent at once"]
+  E["engine.js values"] --> L["live.js: 2 s batches, urgent at once"]
   L -->|"POST frames (JWT)"| A["api/ on Vercel"]
   R["rec.js + cloud.js outbox (exists)"] -->|"full trip at the end"| A
   A --> D[("Neon gru1, RLS")]
-  G["PLANNED: Claude Code or other agent"] -->|"POST /api/mcp, read-only"| A
+  G["Claude Code or other agent"] -->|"POST /api/mcp, read-only"| A
 ```
 
 Design, contract, migration, free-plan math and phases: [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md) (Portuguese).
 
-Full diagrams (components, user flows, connect + PID request sequence, data model, state machine, planned live mode): [docs/architecture.md](docs/architecture.md).
+Full diagrams (components, user flows, connect + PID request sequence, data model, state machine, live mode): [docs/architecture.md](docs/architecture.md).
 
 ## Getting started
 
@@ -174,7 +174,8 @@ node --test    # PID and trouble code decoding
 - [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) - system design, decisions and known limits
 - [docs/api.md](docs/api.md) - HTTP contract of the optional account API (Portuguese)
 - [docs/fase0.md](docs/fase0.md) - steps used to provision Neon and Vercel (Portuguese)
-- [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md) - PLANNED live mode and read-only MCP server: design, contract, limits, phases (Portuguese)
+- [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md) - live mode and read-only MCP server: design, contract, limits, phases (Portuguese)
+- [docs/mcp.md](docs/mcp.md) - how to connect an agent (Portuguese)
 - [docs/design-system.md](docs/design-system.md) - color tokens, typography, components, accessibility ([PT-BR](docs/design-system.pt-BR.md))
 - [docs/VISAO.md](docs/VISAO.md) - vision document (Portuguese): the patterns the app uses, current limits, product ideas and what was built
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to run, where to start and code rules (Portuguese, English issues/PRs welcome)
@@ -196,7 +197,7 @@ From the "next steps" in [docs/VISAO.md](docs/VISAO.md):
 - [ ] Map background (MapLibre or Leaflet) under the recorded GPS track (first external service dependency, needs a CSP change)
 - [ ] Migrate to ES modules, starting with `rec.js`, `motion.js` and `inspect.js`
 - [ ] Automated end-to-end tests against the simulator (headless Chrome in demo mode)
-- [ ] Live mode and read-only MCP for agents (planned in [docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md))
+- [x] Live mode and read-only MCP for agents ([docs/ao-vivo-mcp.md](docs/ao-vivo-mcp.md))
 - [ ] Later: the camera-based driver-attention module
 
 ## Contributing

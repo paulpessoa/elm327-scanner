@@ -1,8 +1,11 @@
-# Ao vivo e MCP (PLANEJADO, nada disto está implementado)
+# Ao vivo e MCP
 
-> Status em 20/12/2026: **planejado**. Não existe MCP no projeto hoje, nem rota ao vivo, nem tabela para isso.
-> Este documento é o desenho e o roteiro. O resto da documentação (README, `SYSTEM_DESIGN.md`,
-> `architecture*.md`, `api.md`) aponta para cá e marca a melhoria como planejada.
+> Status em 20/12/2026: **implementado** (branch `feat/ao-vivo`), desligado por padrão e fechado em caso de dúvida. Só
+> funciona com `LIVE_ENABLED=1` no servidor e o `user_id` da conta em `LIVE_ALLOWED_USERS`. Para ir ao ar em produção
+> falta aplicar `db/002_live_mcp.sql` e definir essas variáveis. O contrato vigente é o de [api.md](api.md): onde o
+> desenho abaixo diferir, valem o código e o `api.md`.
+>
+> Este documento guarda o desenho, as razões e o roteiro. Para conectar um agente, ver [mcp.md](mcp.md).
 
 ## 1. O pedido e a resposta curta
 
@@ -12,10 +15,10 @@ sobrecarregar o servidor.
 
 Resposta curta:
 
-- **Hoje o app já é tempo real dentro do aparelho.** O laço de leitura (`js/engine.js`) publica cada valor em
+- **O app já é tempo real dentro do aparelho.** O laço de leitura (`js/engine.js`) publica cada valor em
   memória na hora (`store.set` → `emit('value')`), e a gravação local (`js/rec.js`) fecha um pedaço no IndexedDB a
-  cada 5 s. O que não é tempo real é a nuvem: hoje ela só recebe a viagem **depois** que termina, pela fila
-  (`js/cloud.js`, store `outbox`).
+  cada 5 s. Sem o ao vivo, a nuvem só recebe a viagem **depois** que termina, pela fila (`js/cloud.js`, store
+  `outbox`).
 - **Não precisa de WebSocket na v1.** A Vercel aceita WebSocket com Fluid compute, mas no plano Hobby a conexão
   cai aos 300 s, a distribuição entre instâncias pede Redis, e a memória é cobrada enquanto a conexão fica aberta
   (seção 5). Para um carro mandando dados e um agente lendo, **pedidos HTTP curtos** ganham em custo e simplicidade.
@@ -49,7 +52,7 @@ banco cruza o continente. Ver "Depende do dono" (seção 11).
 ```mermaid
 flowchart LR
   subgraph PHONE["Celular (navegador)"]
-    ENG["engine.js: valores na hora"] --> LIVE["live.js (PLANEJADO): junta 2 s, só o que mudou"]
+    ENG["engine.js: valores na hora"] --> LIVE["live.js: junta 2 s, só o que mudou"]
     EVT["drive, alerta, DTC novo, conectou/caiu"] -->|"urgente, na hora"| LIVE
     ENG --> REC["rec.js: IndexedDB a cada 5 s (já existe)"]
     REC --> OUT["cloud.js: fila outbox, viagem inteira no fim (já existe)"]
@@ -57,9 +60,9 @@ flowchart LR
   LIVE -->|"POST lote (JWT)"| API["api/ na Vercel"]
   OUT -->|"PUT pedaços (já existe)"| API
   API --> DB[("Neon gru1: live_session, live_frame, live_event, agent_token")]
-  AG["Claude Code ou outro agente"] -->|"POST /api/mcp (token pessoal)"| MCP["api/_lib/mcp.js (PLANEJADO, só leitura)"]
+  AG["Claude Code ou outro agente"] -->|"POST /api/mcp (token pessoal)"| MCP["api/_lib/mcp.js (só leitura)"]
   MCP --> DB
-  VIEW["Tela 'Ao vivo' de outro aparelho (fase 4)"] -->|"GET com cursor"| API
+  VIEW["Outro aparelho do dono (só a rota, sem tela)"] -->|"GET com cursor"| API
 ```
 
 Duas trilhas, de propósito:
@@ -77,36 +80,40 @@ segundos da consulta do agente. Com B = 2 s e o agente consultando a cada 10 s, 
 se estiver usando a espera de até 20 s). Para um agente de IA, cuja própria resposta leva segundos, isso já é
 "praticamente instantâneo"; uma tela de acompanhamento humana pode consultar a cada 2 s.
 
-### 3.2 O cliente (`js/live.js`, planejado)
+**Medido em 20/12/2026** (local, servidor `--stub`, modo demonstração, 15 amostras): do envio do quadro pelo celular
+até o agente recebê-lo por `wait_for_update`, p50 1,8 s, p90 2,0 s, máximo 2,0 s. Da leitura no carro até o quadro
+somam-se até 2 s do lote, então de ponta a ponta fica em cerca de 2 a 4 s. Eventos urgentes não esperam o lote.
 
-- Liga só por ação do usuário ("Transmitir ao vivo"), exige login e termo aceito, e mostra um indicador fixo
+### 3.2 O cliente (`js/live.js`)
+
+- Liga só por ação do usuário (botão "Ao vivo"), exige login e termo aceito, e mostra um indicador fixo
   enquanto transmite.
 - A cada B = 2 s (o servidor pode pedir mais devagar, campo `nextInMs` da resposta) manda o **último valor de cada
   chave que mudou** desde o lote anterior, não cada amostra. Sem mudança, manda um pulso a cada 15 s.
 - **Urgentes vão na hora** (agrupados em 300 ms): evento `drive` (aceleração, frenagem, curva fortes, de
-  `js/trips.js`), alerta disparado (`fireAlert` em `js/alerts.js` hoje não emite evento: a fase 3 acrescenta
-  `dispatchEvent(new CustomEvent('alert', …))`), códigos novos (`health.fresh` em `js/health.js`), `connected`,
+  `js/trips.js`), alerta disparado (evento `alert` de `js/alerts.js`), códigos novos (`health.fresh` em `js/health.js`), `connected`,
   `disconnected` (com `lost`), `runstart` e `runend`.
 - GPS e VIN saem pela mesma regra do envio que já existe: `scrub()` de `js/cloud.js` antes de mandar, com o termo
   atual. VIN nunca vai no ao vivo, nem com termo (não serve para acompanhar a viagem).
-- **Sem rede:** guarda em memória até 30 lotes (60 s) e os urgentes no IndexedDB até 1 h; quando volta, manda um
-  lote com o estado atual e os urgentes pendentes, não a fila inteira. O trecho perdido está na gravação.
+- **Sem rede:** não acumula fila. Guarda o quadro que falhou (reenviado igual, o servidor ignora `seq` repetido), o
+  estado atual e os eventos pendentes (até 1 h no `localStorage`); quando volta, manda isso, não a fila inteira. O
+  trecho perdido está na gravação.
 - **Desliga sozinho:** fim da viagem (`runend`), adaptador desconectado por mais de 2 min, 4 h de sessão, cota do
   dia, 10 falhas seguidas, `403`, `404` ou `503` do servidor. Ao fechar a aba, `pagehide` manda o último lote com
   `fetch(..., { keepalive: true })`.
 - Aba em segundo plano: o navegador atrasa `setInterval`. O envio é disparado também pelo evento `value` (quando
   passou de B desde o último), e o laço já roda com a tela apagada (`sleep(document.hidden ? 0 : 5)`).
 
-## 4. Contrato (planejado)
+## 4. Contrato
 
-Mesmas regras gerais de `docs/api.md`: JSON, `Content-Type: application/json` nas escritas, `Origin` igual ao do
+A versão vigente está em `docs/api.md`. Mesmas regras gerais de lá: JSON, `Content-Type: application/json` nas escritas, `Origin` igual ao do
 app quando presente (`assertSameOrigin`), erros `{"error":{"code","message"}}`, `429` com `Retry-After`.
 
 ### 4.1 Rotas do celular (JWT do login, como hoje)
 
 | Rota | Corpo | Resposta |
 |---|---|---|
-| `POST /api/live/sessions` | `{clientId: "trip:<t0>", carLabel?, startedAt, keys: {chave: {name, unit}}}` | `201 {session:{id, startedAt, maxEndsAt}, policy:{batchMs:2000, pulseS:15, maxS:14400}}`; mesmo `clientId` devolve a sessão aberta (`200`). Abrir outra encerra a anterior: uma sessão ativa por usuário |
+| `POST /api/live/sessions` | `{clientId: "trip:<t0>", carLabel?, startedAt, keys: {chave: {name, unit}}}` | `201 {session:{id, startedAt, maxEndsAt, lastSeq, includeGps}, policy:{batchMs:2000, pulseS:15, maxS:14400}}`; mesmo `clientId` devolve a sessão aberta (`200`). Abrir outra encerra a anterior: uma sessão ativa por usuário |
 | `POST /api/live/sessions/:id/frames` | `{frames:[{seq, t, v:{chave: valor}, g?:[lat,lon,acc], e?:[[t, tipo, valor]]}]}` (1 a 30 quadros, até 16 KB) | `200 {ack: maiorSeq, nextInMs}`; `seq` repetido é ignorado (idempotente) |
 | `POST /api/live/sessions/:id/end` | `{reason: "trip_end"|"disconnected"|"user"|"max"|"idle"}` | `200 {success:true}` |
 | `GET /api/live` | | `{session|null, state:{chave:{v,t}}, events:[…últimos 50]}` (o dono, de outro aparelho) |
@@ -253,9 +260,9 @@ conta opcional inteira. Por isso o servidor impõe orçamento, não o cliente:
 - Agente: 30 chamadas por minuto por token; no máximo 2 esperas abertas por token (contagem em memória, melhor
   esforço).
 
-## 6. Migration necessária (`db/002_live_mcp.sql`, planejada)
+## 6. Migration (`db/002_live_mcp.sql`)
 
-Idempotente como a 001, aplicada pela conexão direta como dono. Esboço:
+Idempotente como a 001, aplicada pela conexão direta como dono. O arquivo é a fonte; abaixo, o esboço do desenho:
 
 ```sql
 create table if not exists app.live_session (
@@ -372,6 +379,10 @@ RLS (`enable` + `force` em todas, como na 001):
 
 Cada fase numa branch e worktree própria; os arquivos não se cruzam entre fases que rodam juntas.
 
+**Situação em 20/12/2026:** fases 1 a 5 feitas no código (branch `feat/ao-vivo`); a migration foi testada num Postgres local (001 + 002, aplicada duas vezes, RLS com `app_rw`), não num branch do Neon. Revisão de segurança feita; conferência visual em 360 e 1440 px e aprovação dos textos pelo dono continuam pendentes. Fase 6 parcial: só a latência foi
+medida, em ambiente local (seção 3.1); invocações, CPU, memória e CU-h seguem como estimativas. Falta a entrada em
+produção: aplicar a migration e definir `LIVE_ENABLED` e `LIVE_ALLOWED_USERS`.
+
 | Fase | Modelo | Arquivos (só estes) | Pronto quando |
 |---|---|---|---|
 | 1. Banco | opus | `db/002_live_mcp.sql`, `db/README.md`, `api/_lib/store.js` (memória), `api/_lib/neon-store.js`, `api/_lib/limits.js`, `test/api/live-store.test.js` | Migration roda duas vezes sem erro num branch do Neon; RLS testada com `app_rw` (outro usuário não vê, token revogado não vê); store em memória e Neon passam os mesmos testes; `node --test` verde |
@@ -393,6 +404,9 @@ para conectores do claude.ai, resumo automático da viagem pelo servidor, Neon R
 aceitar RLS.
 
 ## 11. Depende do dono
+
+Situação na branch: o item 1 está no `vercel.json` (`"regions": ["gru1"]`, vale a partir do próximo deploy) e o item 5
+foi decidido (termo na versão 2). Os itens 2, 3 e 4 continuam pendentes.
 
 1. **Região da função**: hoje roda em iad1 com o banco em gru1. Pôr `"regions": ["gru1"]` no `vercel.json` corta
    ~120 ms por ida ao banco e reduz a memória gasta por pedido. Muda todas as rotas da API.

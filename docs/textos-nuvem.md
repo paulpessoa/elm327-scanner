@@ -1,13 +1,13 @@
 # Textos da nuvem (rascunho)
 
-Textos das telas de conta, envio, compartilhamento, fila e erros. Status: rascunho para revisão do Paul. Nada aqui está
-no app ainda.
+Textos das telas de conta, envio, compartilhamento, fila e erros. Status: rascunho para revisão do Paul. O modo ao vivo
+e os tokens já estão implementados, e os textos da tela podem diferir dos daqui.
 
 Regras de uso:
 
 - Termos fixos: "conta", "nuvem", "envio" (o que sobe), "Meus envios", "Fila de envio", "compartilhar", "link".
 - Os textos entre chaves (`{nome}`, `{e-mail}`) são preenchidos pelo app.
-- Textos marcados com (2a), (2b), (3) ou (4) só entram quando a fase correspondente do plano for mergeada. (3) é o modo ao vivo (`docs/ao-vivo-mcp.md`, fase 3); (4) é o token para agentes e a tela de tokens (fase 4).
+- Textos marcados com (2a), (2b), (3) ou (4) indicam a fase do plano a que pertencem. (3) é o modo ao vivo (`docs/ao-vivo-mcp.md`, fase 3); (4) é o token para agentes e a tela de tokens (fase 4). As fases 3 e 4 já estão implementadas.
 - Textos do modo ao vivo e de tokens usam "modo ao vivo", "token" e "agente". Nunca "streaming", "API" ou "MCP" nas telas.
 - O aviso de retenção (12 meses) só vai ao ar depois que o cron da fase 2a existir.
 

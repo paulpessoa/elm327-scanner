@@ -2,7 +2,7 @@
 
 # Arquitetura
 
-O ELM327 Scanner é uma PWA estática e local-first. O navegador conversa direto com o adaptador OBD-II ELM327, guarda uma série temporal curta na memória e salva configuração e gravações de viagem no próprio aparelho. Uma conta opcional pode enviar logs, viagens e relatórios para uma API (`api/`, Vercel e Neon Postgres). Essa API está em produção na Vercel (https://elm327-pi.vercel.app) com o Neon Postgres em gru1. Um modo ao vivo e um servidor MCP somente leitura para agentes estão PLANEJADOS, ver a seção 7. O raciocínio por trás está no [VISAO.md](VISAO.md); este documento traduz isso em diagramas.
+O ELM327 Scanner é uma PWA estática e local-first. O navegador conversa direto com o adaptador OBD-II ELM327, guarda uma série temporal curta na memória e salva configuração e gravações de viagem no próprio aparelho. Uma conta opcional pode enviar logs, viagens e relatórios para uma API (`api/`, Vercel e Neon Postgres). Essa API está em produção na Vercel (https://elm327-pi.vercel.app) com o Neon Postgres em gru1. Um modo ao vivo opcional e um servidor MCP somente leitura para agentes estão implementados e vêm desligados, ver a seção 7. O raciocínio por trás está no [VISAO.md](VISAO.md); este documento traduz isso em diagramas.
 
 ## 1. Contexto do sistema e componentes
 
@@ -36,7 +36,7 @@ flowchart TD
 
   HOST["GitHub Pages ou Vercel (hospedagem estática)"] --> UI
   API["API opcional: api/ na Vercel + Neon"]
-  AGENT["PLANEJADO: Claude Code ou outro agente"] -.->|"PLANEJADO: MCP só leitura, token pessoal"| API
+  AGENT["Claude Code ou outro agente"] -->|"MCP só leitura, token pessoal"| API
   UI -.->|"conta opcional, só quando o usuário envia"| API
   FONTS["Google Fonts (Chakra Petch)"] --> UI
   CORE -.->|"compartilhar por escolha do usuário: área de transferência, Web Share ou link com a pergunta"| AI["ChatGPT / Claude / Gemini"]
@@ -401,14 +401,14 @@ stateDiagram-v2
 - **Segurança num app estático.** CSP `script-src 'self'`, `esc()` antes de qualquer `innerHTML` e `sanitizeCfg()` reconstruindo backups importados campo a campo, com números limitados e chaves conhecidas.
 - **Testes sem mexer no app.** O `test/decode.test.js` carrega os scripts do navegador num `node:vm` com um DOM falso feito com Proxy, então a decodificação tem teste unitário sem nenhuma dependência. Trade-off: interface, transporte e agendador ainda não têm teste automatizado.
 
-## 7. PLANEJADO: modo ao vivo e MCP somente leitura (não implementado)
+## 7. Modo ao vivo e MCP somente leitura
 
-Desenho, contrato, migration, contas do plano grátis e fases: [ao-vivo-mcp.md](ao-vivo-mcp.md). Nada abaixo existe no código ainda.
+Desenho, contrato, migration, contas do plano grátis e fases: [ao-vivo-mcp.md](ao-vivo-mcp.md). O código está em `js/live.js`, `js/agent.js`, `api/_lib/live.js`, `api/_lib/mcp.js`, `api/_lib/mcp-tools.js`, `api/_lib/tokens.js` e `db/002_live_mcp.sql`; o contrato é o [api.md](api.md). Vem desligado e fecha em caso de dúvida: o servidor precisa de `LIVE_ENABLED=1` e da conta em `LIVE_ALLOWED_USERS`, com a migration aplicada.
 
 ```mermaid
 sequenceDiagram
   participant ENG as engine.js (celular)
-  participant LIVE as live.js (PLANEJADO)
+  participant LIVE as live.js
   participant API as api/ na Vercel
   participant DB as Neon gru1
   participant AG as Agente (cliente MCP)
@@ -425,6 +425,6 @@ sequenceDiagram
 ```
 
 - Duas trilhas de propósito: o ao vivo é o "agora" (melhor esforço, quadros guardados 48 h depois da sessão); a viagem em resolução total continua indo pela fila que já existe quando a viagem termina.
-- O ao vivo só liga pelo usuário e desliga sozinho (fim da viagem, adaptador fora por 2 min, 4 h, cota do dia, erros seguidos).
+- O ao vivo só liga pelo usuário (botão "Ao vivo") e desliga sozinho (fim da viagem, adaptador fora por 120 s, 4 h, cota do dia de 240 min por usuário e 600 no total, erros seguidos). Uma sessão por usuário; reabrir a mesma viagem continua do `lastSeq`.
 - Sem WebSocket, SSE nem Neon Realtime na v1: a Vercel Hobby cobra os 2 GB fixos de memória enquanto um pedido está aberto e corta aos 300 s; o Neon Realtime não existe em gru1 e recusa tabelas com RLS.
-- Tabelas novas (planejada `db/002_live_mcp.sql`): `live_session`, `live_frame`, `live_event`, `live_usage`, `agent_token`, todas com RLS forçada. O token é procurado pelo contexto `app.token_hash()`, o mesmo padrão dos links.
+- Tabelas novas (`db/002_live_mcp.sql`): `live_session`, `live_frame`, `live_event`, `live_usage`, `agent_token`, todas com RLS forçada. O token é procurado pelo contexto `app.token_hash()`, o mesmo padrão dos links.

@@ -2,7 +2,7 @@
 
 # Architecture
 
-ELM327 Scanner is a static, local-first PWA. The browser talks directly to an ELM327 OBD-II adapter, keeps a short time series in memory and persists configuration and trip recordings on the device. An optional account can send logs, trips and reports to an API (`api/`, Vercel and Neon Postgres). That API runs in production on Vercel (https://elm327-pi.vercel.app) with Neon Postgres in gru1. A live mode and a read-only MCP server for agents are PLANNED, see section 7. The design rationale (in Portuguese) is in [VISAO.md](VISAO.md); this document maps it to diagrams.
+ELM327 Scanner is a static, local-first PWA. The browser talks directly to an ELM327 OBD-II adapter, keeps a short time series in memory and persists configuration and trip recordings on the device. An optional account can send logs, trips and reports to an API (`api/`, Vercel and Neon Postgres). That API runs in production on Vercel (https://elm327-pi.vercel.app) with Neon Postgres in gru1. An opt-in live mode and a read-only MCP server for agents are implemented and off by default, see section 7. The design rationale (in Portuguese) is in [VISAO.md](VISAO.md); this document maps it to diagrams.
 
 ## 1. System context and components
 
@@ -36,7 +36,7 @@ flowchart TD
 
   HOST["GitHub Pages or Vercel (static hosting)"] --> UI
   API["Optional API: api/ on Vercel + Neon"]
-  AGENT["PLANNED: Claude Code or other agent"] -.->|"PLANNED: read-only MCP, personal token"| API
+  AGENT["Claude Code or other agent"] -->|"read-only MCP, personal token"| API
   UI -.->|"optional account, only when the user sends"| API
   FONTS["Google Fonts (Chakra Petch)"] --> UI
   CORE -.->|"user-initiated share: clipboard, Web Share or link with prompt"| AI["ChatGPT / Claude / Gemini"]
@@ -401,14 +401,14 @@ stateDiagram-v2
 - **Security for a static app.** CSP `script-src 'self'`, `esc()` before any `innerHTML`, and `sanitizeCfg()` rebuilding imported backups field by field with bounded numbers and known keys.
 - **Testing without touching the app.** `test/decode.test.js` loads the browser scripts into `node:vm` with a Proxy-based DOM stub, so decoding is unit-tested with zero dependencies. Trade-off: UI, transport and scheduler are not covered by automated tests yet.
 
-## 7. PLANNED: live mode and read-only MCP (not implemented)
+## 7. Live mode and read-only MCP
 
-Design, contract, migration, free-plan math and phases: [ao-vivo-mcp.md](ao-vivo-mcp.md) (Portuguese). Nothing below exists in the code yet.
+Design, contract, migration, free-plan math and phases: [ao-vivo-mcp.md](ao-vivo-mcp.md) (Portuguese). The code is in `js/live.js`, `js/agent.js`, `api/_lib/live.js`, `api/_lib/mcp.js`, `api/_lib/mcp-tools.js`, `api/_lib/tokens.js` and `db/002_live_mcp.sql`; [api.md](api.md) is the contract. It is off by default and fail-closed: the server needs `LIVE_ENABLED=1` and the account in `LIVE_ALLOWED_USERS`, after the migration is applied.
 
 ```mermaid
 sequenceDiagram
   participant ENG as engine.js (phone)
-  participant LIVE as live.js (PLANNED)
+  participant LIVE as live.js
   participant API as api/ on Vercel
   participant DB as Neon gru1
   participant AG as Agent (MCP client)
@@ -425,6 +425,6 @@ sequenceDiagram
 ```
 
 - Two tracks on purpose: live mode is the "now" (best effort, frames kept 48 h after the session); the full-resolution trip still goes through the existing outbox when the trip ends.
-- Live mode turns on only by the user and off by itself (trip end, adapter lost for 2 min, 4 h, daily quota, repeated errors).
+- Live mode turns on only by the user (button "Ao vivo") and off by itself (trip end, adapter lost for 120 s, 4 h, daily quota of 240 min per user and 600 in total, repeated errors). One session per user; reopening the same trip continues from `lastSeq`.
 - No WebSocket, SSE or Neon Realtime in v1: Vercel Hobby bills its fixed 2 GB of memory while a request is open and cuts at 300 s; Neon Realtime is not offered in gru1 and rejects RLS tables.
-- New tables (planned `db/002_live_mcp.sql`): `live_session`, `live_frame`, `live_event`, `live_usage`, `agent_token`, all with forced RLS. The token is looked up through an `app.token_hash()` context, the same pattern as share links.
+- New tables (`db/002_live_mcp.sql`): `live_session`, `live_frame`, `live_event`, `live_usage`, `agent_token`, all with forced RLS. The token is looked up through an `app.token_hash()` context, the same pattern as share links.
