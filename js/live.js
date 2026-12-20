@@ -13,6 +13,8 @@ const live = (() => {
   let s = null;            // transmissão em andamento
   let starting = false, linked = false, note = '', noteTimer = null;
   const used = new Set();  // viagens já transmitidas: religar na mesma abre outra sessão
+  const allowed = new Map();   // id da conta → o servidor tem ao vivo para ela?
+  let probing = null;
 
   const consent = () => cloud.state().consent;
   const value = v => typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null)
@@ -123,6 +125,19 @@ const live = (() => {
     } catch {}   // sessão já encerrada: não há o que fazer
   }
 
+  /* ---- Quem não pode transmitir não vê o botão ---- */
+  const available = () => allowed.get(cloud.state().user?.id) === true;
+  function probe(){
+    const id = cloud.state().user?.id;
+    if (!id || allowed.has(id) || probing) return probing;
+    probing = cloud.live('GET', 'live').then(() => allowed.set(id, true), e => {
+      // 403 live_disabled, 404 (servidor sem a rota): fica escondido. Sem rede: pergunta de novo depois
+      if (e.code === 'consent_required') allowed.set(id, true);
+      else if (e.status === 403 || e.status === 404) allowed.set(id, false);
+    }).finally(() => { probing = null; paint(); });
+    return probing;
+  }
+
   /* ---- Ligar e desligar ---- */
   function say(text){
     note = text; clearTimeout(noteTimer);
@@ -132,7 +147,7 @@ const live = (() => {
   async function start(){
     if (s || starting) return;
     const st = cloud.state();
-    if (!st.available || !st.user) return;
+    if (!st.available || !st.user || !available()) return;
     if (st.needsConsent) return void go('conta');
     if (!linked) return say('Conecte o adaptador para ligar.');
     starting = true; say('');
@@ -201,7 +216,7 @@ const live = (() => {
     if (lost) s.lostAt = Date.now(); else stop('disconnected');
     paint();
   });
-  addEventListener('online', () => { if (s){ s.waitUntil = 0; tick(); paint(); } });
+  addEventListener('online', () => { probe(); if (s){ s.waitUntil = 0; tick(); paint(); } });
   addEventListener('offline', () => paint());
   addEventListener('pagehide', () => {
     if (!s) return;
@@ -215,13 +230,15 @@ const live = (() => {
     const st = cloud.state();
     if (s && st.user?.id !== s.owner) return drop();
     if (s && st.needsConsent) stop(null, 'Parou: aceite o termo em Minha conta.');
+    if (!st.user) allowed.clear();   // o próximo login pergunta de novo
+    probe();
     paint();
   });
 
   /* ---- Tela: a faixa do topo, só para quem entrou na conta ---- */
   function paint(){
     const st = cloud.state(), bar = $('liveBar');
-    bar.hidden = !(st.available && st.user);
+    bar.hidden = !(st.available && st.user && (s || available()));
     if (bar.hidden) return;
     const waiting = s && (s.fails > 0 || navigator.onLine === false);
     const text = starting ? 'Ligando…'
@@ -230,10 +247,11 @@ const live = (() => {
     if ($('liveTxt').textContent !== text) $('liveTxt').textContent = text;   // leitor de tela só ouve mudança
     bar.className = 'livebar' + (s ? waiting || s.lostAt ? ' on wait' : ' on' : '');
     $('liveBtn').setAttribute('aria-pressed', !!s);
-    $('liveBtn').disabled = starting || (!s && !linked);
+    // aria-disabled e não disabled: quem usa teclado ainda chega no botão e ouve o porquê
+    $('liveBtn').setAttribute('aria-disabled', starting || (!s && !linked));
   }
   $('liveBtn').onclick = () => s ? stop('user') : start();
-  cloud.ready.then(() => { paint(); recover(); });
+  cloud.ready.then(() => { probe(); paint(); recover(); });
 
-  return { start, stop, tick, active: () => !!s, flushed: () => s?.flight };
+  return { start, stop, tick, probe, available, active: () => !!s, flushed: () => s?.flight };
 })();

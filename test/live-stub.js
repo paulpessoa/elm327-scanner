@@ -58,6 +58,7 @@ async function createStub({ env = { AUTH_MODE: 'stub' }, now = Date.now } = {}){
     }
 
     if (state.liveError) return fail(...state.liveError);
+    if (p === 'live' && req.method === 'GET') return reply(200, { session: null, state: {}, events: [] });
     if (consent?.version !== 2) return fail(403, 'consent_required');
     const [, , id, action] = p.split('/');
     if (!id){

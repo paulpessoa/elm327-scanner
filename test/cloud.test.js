@@ -531,11 +531,13 @@ test('banco travado por outra aba: aviso visível, some ao liberar e volta se a 
 
 /* ---- Ao vivo (js/live.js) e tokens de agente, contra o stub de test/live-stub.js ---- */
 const idle = () => new Promise(r => setTimeout(r, 20));
-async function liveApp(consent = { gps: false, vin: false }){
+async function liveApp(consent = { gps: false, vin: false }, liveError = null){
   const app = await signedIn(consent);
+  app.server.api.state.liveError = liveError;
   app.run('navigator.onLine = true; var renderAlertBar, dashNeed = () => {}, kickDraw = () => {}');
   for (const f of ['alerts', 'live']) vm.runInContext(src('js/' + f + '.js'), app.ctx, { filename: f + '.js' });
   app.live = app.run('live');
+  await idle();
   app.run("link = { kind: 'Demo', name: 'demo', send: async () => {}, close(){} }");
   app.events.dispatchEvent(new Event('connected'));
   app.state = app.server.api.state;
@@ -637,6 +639,17 @@ test('ao vivo não gasta a cota de escrita da fila de envio; fechar a aba manda 
   await idle();
   assert.equal(app.net.keepalive, true);
   assert.equal(app.state.frames.at(-1).v.p0D, 33);
+});
+
+test('ao vivo: conta fora da lista (403) ou servidor sem a rota (404) não vê o botão nem transmite', async () => {
+  for (const error of [[403, 'live_disabled'], [404, 'not_found']]){
+    const app = await liveApp(undefined, error);
+    assert.equal(app.live.available(), false);
+    await started(app);
+    assert.equal(app.live.active(), false);
+    assert.deepEqual(app.net.calls.filter(c => c.includes('/live')), ['GET /api/live']);
+  }
+  assert.equal((await liveApp()).live.available(), true);
 });
 
 test('termo antigo (versão 1) pede aceite de novo', async () => {
