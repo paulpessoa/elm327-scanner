@@ -174,6 +174,17 @@ O texto que veio do usuário ou do adaptador (nome do carro, título, linhas de 
 (`"source": "user"`), nunca misturado às instruções da resposta. Nenhuma ferramenta escreve, apaga ou envia
 comando.
 
+**Como ficou a fase 4** (diferenças para o texto acima):
+
+- Limite de tokens ativos: `409 token_limit` (não `422 token_quota`).
+- Só `tools/call` consulta o banco; `initialize`, `server/discover`, `tools/list` e `ping` conferem só o formato do
+  token. Assim conectar o agente não acorda o Neon; um token revogado só leva `401` na primeira ferramenta.
+- Sem sessão ativa, `get_live_status` e `wait_for_update` respondem `retryAfterS: 1800` e, por 60 s, repetem a
+  resposta da memória, sem banco (no lugar do `429` da seção 5).
+- `wait_for_update` recebe e devolve um cursor `{sessionId, afterSeq, afterEventId}`, para não perder eventos.
+- `get_trip_summary` devolve metadados e a sessão ao vivo da mesma viagem, com `summary: null`: a coluna
+  `app.item.summary` (opcional, fase 5) não existe.
+
 ## 5. Contas: o que cabe no plano grátis
 
 Limites conferidos em 20/12/2026: Vercel Hobby (1 milhão de invocações/mês, 4 h de Active CPU, 360 GB-h de

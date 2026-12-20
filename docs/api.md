@@ -181,9 +181,29 @@ Para o cliente: `400`, `413` e `422` são definitivos (marcar erro, não repetir
 para a fila e mostra o termo; `404` ao enviar para um item apagado descarta a entrada; `503 auth_unavailable` esconde a
 nuvem e para de enviar; `429`, outros `5xx` e falha de rede, tentar de novo com recuo.
 
-## Planejado: ao vivo, tokens pessoais e MCP
+## Tokens pessoais (acesso de agente)
 
-Nada disto existe ainda. Rotas `/api/live/*`, `/api/tokens` e `POST /api/mcp`, com erros novos (`live_disabled`,
+Com o JWT do login. O token (`elm_pat_` + 32 bytes base64url) só serve no MCP: nas outras rotas é `401`.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `POST /api/tokens` | `{name, days: 7|30|90, includeGps?: false}` | `201 {token, info}`; o `token` aparece só aqui. Exige o termo atual |
+| `GET /api/tokens` | | `{tokens:[{id,name,includeGps,createdAt,expiresAt,lastUsedAt,revokedAt}]}` |
+| `DELETE /api/tokens/:id` | | `{success:true}` (revoga) |
+
+Máximo de 5 ativos: `409 token_limit`.
+
+## MCP (`POST /api/mcp`, só leitura)
+
+`Authorization: Bearer elm_pat_...`. Streamable HTTP sem estado, revisão 2026-07-28 e `initialize` de 2025-03-26 a
+2025-11-25; `GET`/`DELETE` dão `405`, `Origin` de outro site `403`. Ferramentas: `get_live_status`,
+`get_live_series`, `wait_for_update`, `list_live_sessions`, `list_items`, `get_trip_summary`. Só `tools/call` vai ao
+banco, com 30 por minuto por token (`429`, contado em memória). Token inválido, vencido ou revogado: `401` no
+`tools/call` (10 recusas por minuto por IP e vem `429`).
+
+## Planejado: ao vivo
+
+Rotas `/api/live/*`, com erros novos (`live_disabled`,
 `live_ended`, `live_quota`) e um balde de limite próprio para os lotes: contrato em [ao-vivo-mcp.md](ao-vivo-mcp.md),
 seção 4. Quando a fase 2 entrar, o contrato passa para este arquivo.
 
