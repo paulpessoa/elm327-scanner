@@ -138,6 +138,14 @@ Máximo de 5 tokens ativos por conta. `includeGps` só tem efeito se o termo tam
   `Mcp-Session-Id`. `GET` e `DELETE` respondem `405`. Responde sempre `application/json`; SSE só se uma
   ferramenta precisar de progresso (nenhuma na v1). A fase 4 confere qual revisão o Claude Code instalado envia,
   antes de escolher a ordem dos testes.
+- **Duas eras, regras diferentes.** A conferência de `Mcp-Method`/`Mcp-Name` contra o corpo (e o `-32020`) vale
+  só quando `MCP-Protocol-Version` é 2026-07-28 ou mais novo: clientes de 2025 não mandam esses cabeçalhos e
+  levariam `400` em toda chamada. Na era 2025: `MCP-Protocol-Version` é opcional no POST do `initialize`;
+  qualquer notificação JSON-RPC (por exemplo `notifications/initialized`) recebe `202` sem corpo, nunca
+  `-32601`; `GET` com `405` também é permitido.
+- **Somente leitura também no banco:** as consultas do caminho MCP rodam numa transação que começa com
+  `set transaction read only`, antes dos `set_config`. Mesmo que um bug chame uma escrita, o Postgres recusa. A
+  única escrita, `last_used_at` (no máximo 1 vez por minuto), vai numa transação separada.
 - Autenticação: `Authorization: Bearer elm_pat_…`. Nunca na URL. `Origin` presente e diferente do app: `403` (a
   especificação exige validar `Origin`; `assertSameOrigin` já faz isso).
 - `subscriptions/listen` (fluxo de notificações longo) **fica fora da v1**: seria um SSE aberto, com o custo de
@@ -185,7 +193,7 @@ Por hora de viagem ao vivo, com um agente acompanhando:
 | Memória, pedidos curtos (est. w = 0,2 s em iad1, 0,05 s em gru1) | invocações × w × 2 GB | 0,24 GB-h | 0,48 GB-h | 360 GB-h | ~1.500 / ~750 |
 | Memória, **long-poll contínuo** | ~1 instância aberta a hora toda × 2 GB | +2 GB-h | +2 GB-h | 360 GB-h | **~160** |
 | Neon compute (suposição: CU-h = tamanho × horas acordado, mín. = máx. = 0,25 CU) | 0,25 × (1 h + 5 min de cauda) | 0,27 CU-h | 0,27 CU-h | 100 CU-h | ~370 |
-| Escritas no banco | 1 transação por lote (`rate_hit` + quadro + estado) | 1.800 | 3.600 | sem teto próprio | entra no compute |
+| Escritas no banco | 1 transação por lote (`rate_hit` + termo + sessão + quadro + estado; critério da fase 2) | 1.800 | 3.600 | sem teto próprio | entra no compute |
 | Armazenamento (est. ~0,6 KB/quadro com índice) | 3600/B × 0,6 KB | ~1,1 MB | ~2,2 MB | 1 GB projeto; 48 h de retenção | não limita |
 | Saída do Neon | ~2 KB por consulta do agente | ~0,7 MB | ~1,4 MB | 5 GB | ~7.000 / ~3.500 |
 | Fast Origin Transfer | ~1 KB por lote + ~3 KB por consulta | ~3 MB | ~6 MB | 10 GB | ~3.300 / ~1.600 |
@@ -202,9 +210,18 @@ Por hora de viagem ao vivo, com um agente acompanhando:
 **O custo escondido: agente consultando sem viagem.** Cada consulta com o banco parado o acorda por 5 min
 (~0,02 CU-h). 100 CU-h dão ~4.800 despertares no mês, ~160 por dia, já contando nada de viagem. Um agente
 verificando a cada 10 min o dia inteiro deixa o banco acordado metade do tempo (~90 CU-h/mês) e derruba a nuvem
-inteira. Defesas: `wait_for_update` e `get_live_status` sem sessão respondem `retryAfterS: 600`; a função guarda
-em memória, por 60 s, o resultado "token válido, sem sessão ativa" (revogação vale em até 60 s) e responde `429`
-a mais de 1 consulta por minuto por token sem sessão, sem tocar o banco.
+inteira. Defesas na v1: `wait_for_update` e `get_live_status` sem sessão respondem `retryAfterS: 1800` e a
+descrição das ferramentas diz ao agente para não consultar sem viagem; a função guarda em memória, por 60 s, o
+resultado "token válido, sem sessão ativa" (revogação vale em até 60 s) e responde `429` a mais de 1 consulta por
+minuto por token sem sessão, sem tocar o banco.
+
+**Limite aceito:** essas defesas seguram rajadas, não um agente que insiste a cada 10 min. Cada chamada chega
+depois do cache de 60 s, precisa conferir o hash do token no banco e o acorda. Pior caso: ~90 CU-h/mês por
+agente mal comportado; respeitando o `retryAfterS` de 30 min, ~30 CU-h/mês. Na v1 isso é aceito porque só o
+dono tem token (5 no máximo) e há a chave `LIVE_ENABLED`. Saída para depois, se precisar: token assinado (HMAC
+com segredo do servidor, `elm_pat_<id>.<assinatura>`), conferido sem banco, mais um sinal "usuário X está ao
+vivo" fora do Postgres. O Vercel Global Config caberia nas leituras (50 mil/mês), mas as 250 escritas/mês do
+Hobby dariam só ~125 sessões (início e fim), por isso não foi escolhido.
 
 **Uso esperado do dono:** 2 h de estrada por dia ≈ 60 h/mês, ~16% do recurso mais apertado no padrão.
 
@@ -345,15 +362,16 @@ Cada fase numa branch e worktree própria; os arquivos não se cruzam entre fase
 | Fase | Modelo | Arquivos (só estes) | Pronto quando |
 |---|---|---|---|
 | 1. Banco | opus | `db/002_live_mcp.sql`, `db/README.md`, `api/_lib/store.js` (memória), `api/_lib/neon-store.js`, `api/_lib/limits.js`, `test/api/live-store.test.js` | Migration roda duas vezes sem erro num branch do Neon; RLS testada com `app_rw` (outro usuário não vê, token revogado não vê); store em memória e Neon passam os mesmos testes; `node --test` verde |
-| 2. Rotas ao vivo | sonnet | `api/_lib/live.js` (novo), `api/_lib/app.js` (só registrar rotas), `api/_lib/validate.js`, `test/api/live.test.js`, `docs/api.md` | Contrato da seção 4.1 coberto por teste: idempotência de `seq`, uma sessão por usuário, `gps_not_allowed`, `vin_not_allowed`, `live_quota`, `live_disabled`, balde `l:` separado do `w:` |
+| 2. Rotas ao vivo e autenticação | sonnet | `api/_lib/live.js` (novo), `api/_lib/app.js` (rotas e a troca do `requireUser`: balde de limite por rota e um ponto de entrada para o token pessoal que a fase 4 usa), `api/_lib/validate.js`, `test/api/live.test.js`, `docs/api.md` | Contrato da seção 4.1 coberto por teste: idempotência de `seq`, uma sessão por usuário, `gps_not_allowed`, `vin_not_allowed`, `live_quota`, `live_disabled`, balde `l:` separado do `w:`; **um único `sql.transaction` por lote** (limite, termo, dono da sessão e gravação juntos; o `putChunk` de hoje faz 4 a 5 idas ao banco, ~0,5 s a partir de iad1) |
 | 3. Cliente | sonnet | `js/live.js` (novo), `js/alerts.js` (só o `dispatchEvent`), `index.html` (script e botão), `app.css`, `sw.js` (`FILES`) | No simulador: liga, manda a cada 2 s só o que mudou, urgente em < 1 s, para no `runend`, sobrevive a modo avião sem reenviar a fila inteira; conferido em 360 px e 1440 px pelas regras de `docs/design-system.md` |
-| 4. MCP e tokens | sonnet, revisão opus | `api/_lib/mcp.js` (novo), `api/_lib/tokens.js` (novo), `api/_lib/app.js` (só registrar), `js/account.js` (tela de tokens), `test/api/mcp.test.js` | `claude mcp add` conecta e lista 6 ferramentas; `initialize` sem sessão, `GET` 405, cabeçalho divergente `-32020`; token revogado para em ≤ 60 s; GPS ausente sem `include_gps`; revisão de segurança sem achado aberto |
+| 4. MCP e tokens | sonnet, revisão opus | `api/_lib/mcp.js` (novo), `api/_lib/tokens.js` (novo), `api/_lib/app.js` (só registrar), `js/account.js` (tela de tokens), `test/api/mcp.test.js` | `claude mcp add` conecta e lista 6 ferramentas; cliente da era 2025 completa `initialize` → `notifications/initialized` (202) → `tools/list`; cliente 2026-07-28 com cabeçalho divergente leva `-32020`; `GET` 405; escrita no caminho MCP recusada pelo banco (transação read only); token revogado para em ≤ 60 s; GPS ausente sem `include_gps`; revisão de segurança sem achado aberto |
 | 5. Textos | haiku | `privacidade.html`, `docs/textos-nuvem.md`, README EN e PT (tirar "PLANEJADO" do que entrou) | Textos aprovados pelo dono antes do deploy |
 | 6. Medir | sonnet | nenhum código; registro em `docs/ao-vivo-mcp.md` seção 5 | 1 h de simulador ao vivo em preview com um agente: invocações, CPU, memória e CU-h medidos substituem as estimativas |
 
-Paralelismo: 1 primeiro (contrato do store). Depois 2, 3 e 4 em paralelo (3 testa contra `scripts/dev.mjs --stub`;
-4 depende só do store). 5 junto com 3. 6 no fim. Fase 4 só tem `app.js` em comum com a 2: as duas apenas
-acrescentam linhas na tabela `routes`, conflito trivial.
+Paralelismo: 1 primeiro (contrato do store). Depois 2 e 3 em paralelo (3 testa contra `scripts/dev.mjs --stub`
+seguindo o contrato da seção 4.1). A fase 2 é dona da troca do `requireUser` em `app.js` (balde por rota e ponto de
+entrada do token); a 4 começa **depois** que a 2 entrar, para não mexerem as duas na autenticação ao mesmo tempo.
+5 junto com 3. 6 no fim.
 
 ## 10. Fora da v1
 
