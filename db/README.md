@@ -142,7 +142,7 @@ has no `BYPASSRLS` attribute (checked in Phase 0, see below).
 14. **Minutes per UTC day** live in `app.live_usage` (`user_id` and the global row `'*'`): one minute is counted
     when a session opens and on the first batch of each new minute. Like `rate_limit`, any `app_rw` context can
     read and bump these counters (same trust model: they are opaque numbers, the gate is in the API).
-15. **Agent tokens**: only `sha256(token)` is stored. At most 5 active per account (`QT006` -> 422 `token_quota`,
+15. **Agent tokens**: only `sha256(token)` is stored. At most 5 active per account (`QT006` -> 409 `token_limit`,
     trigger that locks the account row). The owner (no `app.token_hash` in the context) reads, creates and revokes.
 16. **Token context (MCP), one read-only transaction:**
     ```sql
@@ -206,5 +206,5 @@ On a throwaway local Postgres 18 cluster (no Docker), with an owner role that ha
 - another user and a context without `app.user_id` see 0 live rows and 0 tokens; another user cannot write frames;
 - a token context sees the owner's live rows but only its own token row, cannot create or revoke tokens, and under
   `set transaction read only` every write (consent, item, live tables, `live_append`) fails with `25006`;
-- revoked and expired tokens see nothing; the sixth active token fails with `token_quota`;
+- revoked and expired tokens see nothing; the sixth active token fails with `token_limit`;
 - `app_maint` cannot insert or update; `purge_stale()` removes sessions over 48 h and old tokens.

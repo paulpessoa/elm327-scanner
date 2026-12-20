@@ -222,7 +222,7 @@ for (const [name, b] of Object.entries(backends)) {
         assert.deepEqual([info.name, info.revokedAt, info.lastUsedAt], ['Claude ' + i, null, null]);
         assert.ok(!JSON.stringify(info).includes(h));
       }
-      assert.equal(await code(store.insertAgentToken(u, { hash: newHash(), name: 'sexto', days: 7 })), 'token_quota');
+      assert.equal(await code(store.insertAgentToken(u, { hash: newHash(), name: 'sexto', days: 7 })), 'token_limit');
       assert.equal(await code(store.insertAgentToken(u, { hash: newHash(), name: 'x', days: 365 })), 'invalid_request');
       const list = await store.listAgentTokens(u);
       assert.equal(list.length, 5);
@@ -483,7 +483,7 @@ describe('store do Neon com sql falso (contrato, sem banco)', () => {
     const { sql } = fakeSql(q => q.map(() => [{ r: { status: 'ended' } }]));
     assert.equal(await code((await createNeonStore({ sql })).openLiveSession(UID, { clientId: 'x' })), 'live_ended');
     const { sql: q6 } = fakeSql(() => { throw Object.assign(new Error('token limit'), { code: 'QT006' }); });
-    assert.equal(await code((await createNeonStore({ sql: q6 })).insertAgentToken(UID, { hash: HASH, name: 'x', days: 7 })), 'token_quota');
+    assert.equal(await code((await createNeonStore({ sql: q6 })).insertAgentToken(UID, { hash: HASH, name: 'x', days: 7 })), 'token_limit');
   });
 });
 

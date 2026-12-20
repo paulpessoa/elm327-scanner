@@ -101,7 +101,7 @@ as $$ select decode(nullif(current_setting('app.token_hash', true), ''), 'hex') 
 
 -- ---------------------------------------------------------------------------
 -- Limits
---   QT006 more than 5 active agent tokens -> 422 token_quota
+--   QT006 more than 5 active agent tokens -> 409 token_limit
 -- ---------------------------------------------------------------------------
 create or replace function app.agent_token_before_insert() returns trigger
 language plpgsql
