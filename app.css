@@ -96,6 +96,21 @@ summary{cursor:pointer;color:var(--muted);padding:4px 0}
 .xout:empty{display:none}
 .xout a{color:var(--blue);font-weight:600}
 button.ai{border-color:var(--blue);color:var(--blue)}
+.aimsg{white-space:pre-wrap;line-height:1.5;margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--panel2);overflow-wrap:anywhere}
+.aimsg.eu{background:var(--line);margin-left:32px}
+/* Cartões de duração do Mecânico IA */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.plan{display:flex;flex-direction:column;gap:4px;background:var(--panel);border-radius:12px;padding:12px;text-align:center}
+.plan b{font-size:1.6rem;color:var(--lcd);font-variant-numeric:tabular-nums}
+.plan b small{font-size:.5em;color:var(--muted)}
+.plan .save{color:var(--ok);min-height:1.2em}
+.plan button,.plan .btn{margin-top:auto}
+.plan .btn{display:block;padding:12px;border-radius:10px;background:var(--lcd);color:#1b1300;font-weight:600;text-decoration:none}
+#aiPortal,#aiDlg .ibody>p a{color:var(--blue)}
+#aiDlg label.small{display:block;margin-top:8px}
+#aiDlg input.wide{margin:6px 0}
+#aiDlg summary{min-height:44px;display:list-item;align-content:center}
+#aiChips{flex-wrap:wrap;overflow:visible}
 pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:280px;
   overflow:auto;font-size:.78rem;white-space:pre-wrap;word-break:break-all}
 

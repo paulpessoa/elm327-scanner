@@ -69,7 +69,11 @@ const cloud = (() => {
   }
   function setUser(u){
     const user = cleanUser(u);
-    if (user?.id !== st.user?.id){ token = null; st.consent = null; }
+    if (user?.id !== st.user?.id){
+      token = null; st.consent = null;
+      // Saiu ou trocou de conta: a chave própria da IA (byok.js) não fica para o próximo
+      if (st.user && typeof byok !== 'undefined') byok.clear();
+    }
     st.user = user;
     remember();
   }
@@ -134,21 +138,23 @@ const cloud = (() => {
   const vinValue = v => v !== null && v !== '' && !(typeof v === 'string' && /^não informado/i.test(v));
   // O Postgres recusa o caractere NUL (adaptadores clones às vezes mandam 0x00): sai sempre, com ou sem termo
   const noNul = s => s.includes('\0') ? s.replace(/\0/g, '') : s;
-  function scrub(value, consent, vins = knownVins()){
+  function scrub(value, consent, vins = knownVins(), vinText = VIN_TEXT){
     if (typeof value === 'string'){
       value = noNul(value);
       if (!consent.gps && value === 'g:pos') return null;
       if (consent.vin) return value;
       if (VIN_REPLY.test(value)) return '[resposta com VIN oculta]';
-      return vins.reduce((s, v) => s.split(v).join('[VIN oculto]'), value).replace(VIN_TEXT, '[VIN oculto]');
+      return vins.reduce((s, v) => s.replace(new RegExp(v, vinText.flags), '[VIN oculto]'), value).replace(vinText, '[VIN oculto]');
     }
     if (Array.isArray(value))
-      return value.filter(v => consent.gps || !(v === 'g:pos' || (Array.isArray(v) && v[1] === 'g:pos'))).map(v => scrub(v, consent, vins));
+      return value.filter(v => consent.gps || !(v === 'g:pos' || (Array.isArray(v) && v[1] === 'g:pos'))).map(v => scrub(v, consent, vins, vinText));
     if (value === null || typeof value !== 'object') return value;
     return Object.fromEntries(Object.entries(value)
       .filter(([k]) => consent.gps || !(GPS_KEY.test(k) || k === 'g:pos'))
-      .map(([k, v]) => [noNul(k), !consent.vin && VIN_KEY.test(k) && vinValue(v) ? null : scrub(v, consent, vins)]));
+      .map(([k, v]) => [noNul(k), !consent.vin && VIN_KEY.test(k) && vinValue(v) ? null : scrub(v, consent, vins, vinText)]));
   }
+  // Para a IA saem sempre os dois, sem olhar o termo, e o VIN também quando digitado em minúsculas
+  const aiScrub = v => scrub(v, { gps: false, vin: false }, knownVins(), new RegExp(VIN_TEXT.source, 'gi'));
   function scrubMeta(meta, consent){
     const m = { ...meta, title: scrub(meta.title, consent) };
     if (m.carLabel) m.carLabel = scrub(m.carLabel, consent);
@@ -461,5 +467,5 @@ const cloud = (() => {
 
   return { ready, state: snapshot, sendCode, signIn, signOut, setConsent, sendLog, sendTrip, sendReport, queue, retry, discard, flush,
     items, item, deleteItem, share, shares, revoke, downloadData, deleteAccount,
-    live: liveCall, beacon, redact, carName: () => redact(carName()), tokens, createToken, revokeToken };
+    live: liveCall, ai: liveCall, aiScrub, beacon, redact, carName: () => redact(carName()), tokens, createToken, revokeToken };
 })();

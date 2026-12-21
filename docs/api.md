@@ -143,7 +143,7 @@ GPS e VIN escondidos são removidos pelo servidor na resposta. O conteúdo é de
 |---|---|---|
 | `GET /api/account` | | `{user, usage, limits, consent}` |
 | `GET /api/account/export` | | `{exportedAt, user, consent, items:[{...,chunks:[{seq,bytes}]}], shares, liveSessions, agentTokens}` |
-| `DELETE /api/account` | `{"confirm":"APAGAR"}` | `{success:true}`; apaga dados, links e sessão |
+| `DELETE /api/account` | `{"confirm":"APAGAR"}` | `{success:true}`; apaga dados, links e sessão; `409 ai_subscription_active` se há assinatura paga ativa (cancelar antes) |
 
 "Baixar meus dados" é o `export` mais um `GET` por pedaço (a resposta de uma Function tem teto de tamanho).
 Um JWT já emitido segue válido até vencer (15 min), mas os dados já não existem.
@@ -179,6 +179,56 @@ login (token pessoal não vale). Desenho em [ao-vivo-mcp.md](ao-vivo-mcp.md).
 
 Erros próprios: `403 live_disabled`, `403 consent_required`, `404 not_found` (sessão de outro usuário),
 `409 live_ended`, `422 gps_not_allowed`, `422 vin_not_allowed`, `429 live_quota`.
+
+## Mecânico IA
+
+Login JWT como as demais rotas. O botão só existe para quem está liberado: e-mail verificado em `AI_ALLOWED_EMAILS`
+ou id em `AI_ALLOWED_USERS` (separados por vírgula; lista ausente ou malformada não libera ninguém). Quem é liberado usa
+a assinatura (chave do servidor) ou a própria chave (BYOK, direto no aparelho). A IA paga vem desligada: liga só com
+`AI_ENABLED=1` e `GEMINI_API_KEY`.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `GET /api/ai` | | não liberado: `{allowed:false}`; liberado: `{allowed, enabled, userId, plan, active, termsVersion, termsAccepted, questionsLeft, dayLeft, offers, portalUrl}` |
+| `PUT /api/ai/terms` | `{version}` (hoje 2) | `{success:true}` |
+| `POST /api/ai/ask` | `{question ≤ 1000, conversationId?: uuid ou null, snapshot?: objeto ≤ 24 KB}` | `{answer, truncated, questionsLeft, conversationId, saved}` |
+| `GET /api/ai/conversations` | | `{conversations:[{id,title,createdAt,updatedAt,questions}]}` |
+| `GET /api/ai/conversations/:id` | | `{conversation:{id,title,createdAt,updatedAt,snapshot,messages:[{role,text,at}]}}` |
+| `DELETE /api/ai/conversations/:id` | | `{success:true}` |
+| `DELETE /api/ai/conversations` | `{confirm:"APAGAR"}` | `{deleted}` |
+
+Com `enabled:false` o `GET` não traz `termsAccepted`, `questionsLeft` nem `dayLeft` (`plan:null`, `active:false`).
+
+`offers`: `[{id:"monthly"|"semiannual"|"annual", months:1|6|12, perMonth, total, savePct, url}]`, valores como
+`"19,90"`; `url` é `null` sem link configurado. `portalUrl` também pode ser `null`.
+
+`snapshot` é obrigatório sem `conversationId` e ignorado com ele (vale o guardado). Só as 6 últimas mensagens guardadas
+voltam ao modelo. Cada conversa vai até 10 perguntas; ficam as 50 mais recentes; a resposta é cortada em 8.000
+caracteres (`truncated`). Se guardar falhar, a resposta vem com `saved:false`. Ler e apagar conversas não exige plano
+ativo, e `GET /api/account/export` traz `aiConversations` (metadados).
+
+Erros: `403 ai_not_allowed` (fora da lista, em todas as rotas menos o `GET /api/ai`), `403 ai_disabled`,
+`402 ai_no_plan`, `403 ai_terms`, `404 ai_conversation_not_found`, `409 ai_conversation_full`, `409 ai_busy`,
+`429 ai_quota`, `429 rate_limited` (3 perguntas por minuto), `503 ai_global`, `502 ai_upstream` (a pergunta volta),
+`504 ai_timeout` (a pergunta é cobrada).
+
+VIN e GPS são retirados no servidor da pergunta, do retrato e da resposta, antes de ir ao provedor e de guardar.
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `AI_ALLOWED_EMAILS`, `AI_ALLOWED_USERS` | ninguém | quem vê o Mecânico IA |
+| `AI_ENABLED` | desligado | chave geral da IA paga |
+| `GEMINI_API_KEY` | | chave do dono, de um projeto com cobrança ativa |
+| `AI_MODEL` | `gemini-3.8-flash` | outro modelo exige os dois preços |
+| `AI_EFFORT` | `low` | `low`, `medium` ou `high` |
+| `AI_PRICE_IN_PER_MTOK`, `AI_PRICE_OUT_PER_MTOK` | pela tabela do modelo | US$ por milhão de tokens |
+| `AI_USER_MONTH_USD` | 1.5 | teto de custo por usuário |
+| `AI_GLOBAL_DAY_USD`, `AI_GLOBAL_MONTH_USD` | 5 e 40 | teto de custo do app |
+| `STRIPE_LINK_MONTHLY`, `STRIPE_LINK_SEMIANNUAL`, `STRIPE_LINK_ANNUAL` | sem link | `https://buy.stripe.com/...`; o app acrescenta `client_reference_id` e `prefilled_email` |
+| `AI_PRICE_MONTHLY`, `AI_PRICE_SEMIANNUAL`, `AI_PRICE_ANNUAL` | `19,90`, `16,90`, `14,90` | preço por mês exibido (inválido cai no padrão) |
+| `STRIPE_PORTAL_URL` | sem link | `https://billing.stripe.com/...` |
+
+Perguntas por mês vêm do plano (padrão 30); por dia, 10. Valor inválido em `AI_*` de custo ou modelo desliga a IA paga.
 
 ## Limites
 

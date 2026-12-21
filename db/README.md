@@ -6,6 +6,23 @@ The app works without any of this. These files only matter for the optional logi
 |---|---|
 | `001_init.sql` | Schema `app`: accounts, consent, items (log/trip/report), chunks, share links, rate limits. Idempotent. Down script at the bottom. |
 | `002_live_mcp.sql` | Live mode and personal tokens for the read-only MCP (`docs/ao-vivo-mcp.md`): `live_session`, `live_frame`, `live_event`, `live_usage`, `agent_token`. Additive and idempotent. Down script at the bottom. |
+| `003_ai.sql` | Paid AI mechanic: `ai_entitlement`, `ai_usage`, `ai_request`, `ai_billing_event`, `billing_customer` (Stripe ids), `ai_conversation` / `ai_message` (history, VIN and GPS removed by the API), role `app_billing`. Additive and idempotent. Down script at the bottom. |
+
+## AI mechanic (003)
+
+Apply after 002 (`psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f db/003_ai.sql`). It redefines `app.purge_stale()`
+again, so if 001 or 002 is ever re-run alone, re-run 003 after it.
+
+The app role (`app_rw`) can never create or extend a plan. Only `app_billing` can, through `app.ai_grant()`.
+Give it a password once (`alter role app_billing login password '...'`). The Stripe webhook
+(`POST /api/webhooks/stripe`, setup in `docs/stripe.md`) needs its pooled URL in Vercel as `DATABASE_URL_BILLING`;
+only that route uses it. It calls `ai_bind`, `ai_grant` and `ai_revoke` and reads `app.billing_customer`.
+Manual grant from your machine. The user has to open the Mecânico IA screen once first, with the feature on (that creates
+their account row and shows their ID); before that the grant answers `no_user`:
+
+```bash
+DATABASE_URL_BILLING=postgres://app_billing:...@.../neondb node scripts/grant-ai.mjs <user_id> 30 30
+```
 
 ## Apply
 
