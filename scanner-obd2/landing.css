@@ -1,0 +1,221 @@
+/* Landing do ELM327 Scanner (/scanner-obd2/). Mesmas cores e fonte do app (docs/design-system.pt-BR.md):
+   tema escuro de painel de carro, âmbar como única cor de destaque, verde/âmbar só para estado. */
+:root{
+  --night:#0f151c; --bg:#1b2430; --panel:#243140; --line:#34465a;
+  --text:#e9e6de; --muted:#93a1b1; --amber:#ffb000; --on-amber:#1b1300;
+  --ok:#4cc38a; --warn:#f0b429; --blue:#5aa9e6; --bad-text:#ff7572;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Chakra Petch",system-ui,sans-serif;
+  font-size:1.0625rem;line-height:1.5;overflow-x:clip}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:700}
+p{margin:0}
+a{color:var(--amber)}
+a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
+
+/* ---- Botões ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:12px;
+  font-weight:600;font-size:1.05rem;text-decoration:none;border:1px solid var(--line);color:var(--text);white-space:nowrap}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
+.btn.primary:hover{background:#ffc233}
+.btn.ghost{background:rgba(15,21,28,.55)}
+.btn.ghost:hover{border-color:var(--muted)}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+
+/* ---- Barra do topo, sobre a foto ---- */
+.bar{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;justify-content:space-between;
+  max-width:1180px;margin:0 auto;padding:18px max(20px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:600;font-size:1.05rem}
+.bar-cta{color:var(--text);text-decoration:none;font-weight:600;padding:10px 4px}
+.bar-cta:hover{color:var(--amber)}
+
+/* ---- 1. Herói ---- */
+.hero{position:relative;isolation:isolate;background:var(--night);min-height:min(92svh,860px);display:flex;align-items:center;overflow:hidden}
+/* A foto vem por CSS: se o arquivo faltar, sobra o degradê escuro com o brilho âmbar do painel */
+.hero-photo{position:absolute;inset:0;z-index:-1;
+  background:
+    url(img/hero.webp) 70% center/cover no-repeat,
+    radial-gradient(ellipse 45% 40% at 74% 62%,rgba(255,176,0,.14),transparent 70%),
+    linear-gradient(160deg,#18222e 0%,#0f151c 70%)}
+.hero-photo::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,var(--night) 0%,rgba(15,21,28,.9) 30%,rgba(15,21,28,.35) 55%,rgba(15,21,28,0) 72%),
+             linear-gradient(0deg,var(--night) 0%,rgba(15,21,28,0) 22%)}
+.hero-text{width:100%;padding-top:110px;padding-bottom:90px}
+.hero-text>*{max-width:560px}
+.mil{width:58px;height:auto;fill:none;stroke:var(--amber);stroke-width:2.2;stroke-linejoin:round;
+  filter:drop-shadow(0 0 10px rgba(255,176,0,.55));margin-bottom:22px;display:block}
+.hero h1{font-size:clamp(2.75rem,6.4vw,5.4rem);line-height:.96;letter-spacing:-.025em}
+.hero-text>h1{max-width:min(100%,800px)}
+.lede{text-wrap:pretty;margin-top:22px;font-size:clamp(1.12rem,1.6vw,1.35rem);line-height:1.4;color:#cfd6de;max-width:30ch}
+.hero .ctas{margin-top:34px}
+.note{margin-top:16px;color:var(--muted);font-size:.95rem}
+
+/* ---- Seções ---- */
+.sec{padding:clamp(72px,10vw,128px) 0}
+.sec h2{font-size:clamp(2rem,4.2vw,3.4rem);line-height:1;letter-spacing:-.02em}
+.sub{margin-top:16px;color:var(--muted);font-size:1.15rem;max-width:44ch}
+.caption,figcaption{color:var(--muted);font-size:.9rem}
+
+/* ---- 2. Do código à explicação ---- */
+.code{background:var(--bg)}
+.translate{margin:48px 0 0;display:grid;grid-template-columns:minmax(0,.8fr) auto minmax(0,1.2fr);align-items:center;gap:28px}
+.raw{background:var(--night);border:1px solid var(--line);border-radius:16px;padding:28px 30px 34px}
+.raw-label{display:block;color:var(--muted);font-size:.95rem}
+.dtc-code{display:block;margin-top:8px;font-family:var(--mono);font-size:clamp(3.2rem,7vw,5.6rem);line-height:1;
+  color:var(--bad-text);letter-spacing:.02em}
+.arrow{width:52px;fill:none;stroke:var(--amber);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.explain{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:16px;padding:28px 30px}
+.explain-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--muted)}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:600;font-size:.95rem}
+.pill.warn{background:rgba(240,180,41,.16);color:var(--warn)}
+.explain-main{margin-top:18px;font-size:clamp(1.35rem,2.4vw,1.9rem);line-height:1.2;font-weight:600}
+.explain-more{margin-top:12px;font-size:1.1rem;color:#cfd6de}
+.explain-tip{margin-top:18px;color:var(--amber);font-weight:600}
+.translate figcaption{grid-column:1/-1}
+
+/* ---- 3. Painel ao vivo ---- */
+.live{background:var(--night)}
+.cluster{margin-top:48px;position:relative;display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:end;gap:20px 40px;
+  background:radial-gradient(ellipse 60% 80% at 30% 100%,#16202b,transparent),#0b1016;
+  border:1px solid var(--line);border-radius:28px;padding:56px clamp(20px,4vw,56px) 44px}
+.tells{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:22px;margin:0;padding:0;list-style:none}
+.tells svg{width:34px;height:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;display:block}
+.tells li{color:var(--line)}
+.g{text-align:center;min-width:0}
+.g svg{display:block;width:100%;height:auto;margin:0 auto}
+.dial{max-width:300px}
+.face{fill:#121a23;stroke:var(--line);stroke-width:2}
+.marks path{stroke:#93a1b1;stroke-width:2.4;stroke-linecap:round}
+.redline{fill:none;stroke:#ef5350;stroke-width:5;stroke-linecap:round}
+.nums text{fill:var(--text);font-size:17px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.unit-x{fill:var(--muted);font-size:11px;text-anchor:middle}
+.needle{transform-origin:100px 100px;transform:rotate(-102deg)}  /* 850 rpm numa escala de 0 a 7000 */
+.needle path{stroke:var(--amber);stroke-width:4;stroke-linecap:round}
+.needle circle{fill:var(--amber)}
+.arc{max-width:260px}
+.arc path{fill:none;stroke-width:14;stroke-linecap:round}
+.arc .track{stroke:#1c2733}
+.arc .fill{stroke:var(--amber);stroke-dasharray:100;stroke-dashoffset:24}  /* 90 °C numa escala de -40 a 130 */
+.read{margin-top:6px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.read b{font-size:clamp(2.2rem,4vw,3.2rem);color:var(--amber);line-height:1;text-shadow:0 0 18px rgba(255,176,0,.35)}
+.read.big b{font-size:clamp(3.6rem,7vw,6rem)}
+.g-temp .read{margin-top:-36px}
+.g-name{margin-top:6px;color:var(--muted);font-size:.95rem}
+.live .caption{margin-top:18px}
+
+/* O painel "acorda": só com JavaScript e sem preferência por menos movimento (landing.js põe as classes).
+   Sem isso, o estado acima (aceso, valores na tela) é o que aparece. */
+.cluster.asleep .needle{transform:rotate(-135deg)}
+.cluster.asleep .arc .fill{stroke-dashoffset:100}
+.cluster.asleep .read b{opacity:.12;text-shadow:none}
+.cluster.wake .needle{animation:sweep 2.8s cubic-bezier(.45,0,.3,1) both}
+.cluster.wake .arc .fill{animation:fillup 2.8s cubic-bezier(.45,0,.3,1) both}
+.cluster.wake .read b{animation:digits 2.8s ease-out both}
+.cluster.wake .tells li{animation:tell 2.8s steps(1,end) both}
+@keyframes sweep{0%{transform:rotate(-135deg)}32%{transform:rotate(135deg)}62%{transform:rotate(-135deg)}78%{transform:rotate(-80deg)}100%{transform:rotate(-102deg)}}
+@keyframes fillup{0%{stroke-dashoffset:100}32%{stroke-dashoffset:0}62%{stroke-dashoffset:100}100%{stroke-dashoffset:24}}
+@keyframes digits{0%,64%{opacity:.12;text-shadow:none}74%{opacity:1;text-shadow:0 0 30px rgba(255,176,0,.8)}100%{opacity:1;text-shadow:0 0 18px rgba(255,176,0,.35)}}
+@keyframes tell{0%{color:var(--line)}6%{color:var(--amber)}64%{color:var(--line)}}
+.cluster.wake .tells li:nth-child(2),.cluster.wake .tells li:nth-child(3){animation-name:tellred}
+@keyframes tellred{0%{color:var(--line)}6%{color:#ef5350}64%{color:var(--line)}}
+@media (prefers-reduced-motion:reduce){
+  .cluster.wake *{animation:none!important}
+}
+
+/* ---- 4. O que dá para fazer ---- */
+.feats{background:var(--bg)}
+.feats-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:40px 64px;align-items:start}
+.feat-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:34px 40px}
+.feat-list li{display:flex;align-items:center;gap:18px;font-size:clamp(1.25rem,2vw,1.6rem);font-weight:600;line-height:1.15}
+.feat-list svg{flex:0 0 auto;width:44px;height:44px;fill:none;stroke:var(--amber);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- 5. Como funciona ---- */
+.how{background:var(--night)}
+.how-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:64px;align-items:center}
+.how-photo{aspect-ratio:4/3;border-radius:20px;border:1px solid var(--line);
+  background:url(img/adaptador.webp) center/cover no-repeat,
+    radial-gradient(ellipse 50% 45% at 50% 55%,rgba(90,169,230,.16),transparent 70%),
+    linear-gradient(160deg,#18222e,#0b1016)}
+.steps{list-style:none;margin:36px 0 0;padding:0;counter-reset:s;display:grid;gap:32px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:56px 1fr;column-gap:8px}
+.steps li::before{content:counter(s);grid-row:span 3;font-size:2.6rem;font-weight:700;line-height:1;color:var(--amber)}
+.steps h3{font-size:1.45rem;line-height:1.15;align-self:center}
+.steps p{margin-top:6px;color:#cfd6de}
+.steps .buy{margin-top:12px;color:var(--muted);font-size:.95rem}
+
+/* ---- 6. Compatibilidade ---- */
+.compat{background:var(--bg)}
+.compat-list{list-style:none;margin:40px 0 0;padding:0;max-width:860px}
+.compat-list li{display:grid;grid-template-columns:18px 150px 1fr;gap:14px;align-items:baseline;padding:16px 0;font-size:1.1rem}
+.compat-list li::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--muted);transform:translateY(-1px)}
+.compat-list li.ok::before{background:var(--ok)}
+.compat-list li.warn::before{background:var(--warn)}
+.compat-list li.info::before{background:var(--blue)}
+.compat-list b{font-weight:600}
+.compat-list span{color:#cfd6de}
+
+/* ---- 7. Privacidade ---- */
+.priv{background:var(--night)}
+.priv-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px 72px;align-items:end}
+.priv h2{font-size:clamp(2.4rem,5.4vw,4.6rem);line-height:.98}
+.priv-facts{display:grid;gap:18px;font-size:1.15rem;color:#cfd6de}
+
+/* ---- 8. Técnico (discreto) ---- */
+.tech{background:var(--bg);padding:64px 0}
+.tech h2{font-size:1.35rem;letter-spacing:0;color:var(--muted)}
+.tech-list{margin:16px 0 0;padding-left:1.2em;color:var(--muted);columns:2;column-gap:48px;max-width:900px}
+.tech-list li{padding:4px 0;break-inside:avoid}
+.tech code{font-family:var(--mono);font-size:.9em;color:var(--text)}
+
+/* ---- 9. Final e rodapé ---- */
+.final{background:var(--night);border-top:1px solid var(--line)}
+.final h2{max-width:16ch}
+.final .ctas{margin-top:36px}
+.foot{background:var(--night);color:var(--muted);font-size:.95rem;padding:28px 0 40px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px}
+.foot nav{display:flex;gap:20px}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--text)}
+
+/* ---- CTA fixo no celular ---- */
+.sticky{display:none}
+
+@media (max-width:860px){
+  .translate{grid-template-columns:1fr;gap:16px}
+  .arrow{transform:rotate(90deg);justify-self:center;width:40px}
+  .cluster{grid-template-columns:1fr 1fr;padding-top:64px}
+  .g-rpm{grid-column:1/-1}
+  .feats-grid,.how-grid,.priv-grid{grid-template-columns:1fr}
+  .how-photo{order:2}
+  .tech-list{columns:1}
+}
+
+@media (max-width:720px){
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .bar-cta{display:none}
+  /* celular: título primeiro, foto depois */
+  .hero{flex-direction:column;align-items:stretch;min-height:0}
+  .hero-text{padding-top:88px;padding-bottom:0}
+  .hero-photo{position:relative;inset:auto;aspect-ratio:16/11;margin-top:28px;order:2;background-position:72% center,72% 62%,0 0}
+  .hero-photo::after{background:linear-gradient(180deg,var(--night) 0%,rgba(15,21,28,0) 30%,rgba(15,21,28,0) 75%,var(--night) 100%)}
+  .hero .ctas .btn{flex:1 1 100%}
+  .feat-list{grid-template-columns:1fr;gap:22px}
+  .compat-list li{grid-template-columns:18px 1fr;row-gap:2px}
+  .compat-list span{grid-column:2}
+  .final .ctas .btn{flex:1 1 100%}
+  .sticky{display:flex;gap:8px;position:fixed;inset:auto 0 0;z-index:10;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));
+    background:rgba(15,21,28,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    transition:transform .25s ease}
+  .sticky .btn{flex:1 1 0;min-width:0;padding:0 10px;font-size:.98rem}
+  .sticky.away{transform:translateY(110%)}
+}
+@media (max-width:360px){
+  .sticky .btn.ghost{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .sticky{transition:none}
+}
