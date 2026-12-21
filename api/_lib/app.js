@@ -2,8 +2,9 @@
 // no scripts/dev.mjs e nos testes. Contrato em docs/api.md.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readConfig, isDeployed } from './config.js';
+import { aiRoutes } from './ai.js';
 import { ApiError, assertSameOrigin, errorResponse, json, readJson } from './http.js';
-import { CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes, liveGate } from './limits.js';
+import { aiGate, CONSENT_VERSION, LIMITS, TOKENS, hasNul, jsonbTextBytes, liveGate } from './limits.js';
 import { createMcp } from './mcp.js';
 import { containsGps, containsVin, scrub } from './privacy.js';
 import { liveRoutes } from './live.js';
@@ -41,7 +42,7 @@ export function requireAgentToken({ req }) {
 /** Balde padrão das escritas. */
 const WRITES = { key: 'w', max: LIMITS.writesPerMinute };
 
-export function createApi({ env = process.env, now = Date.now, store = createMemoryStore({ now }), auth = createStubAuth({ now }) } = {}) {
+export function createApi({ env = process.env, now = Date.now, store = createMemoryStore({ now }), auth = createStubAuth({ now }), askModel } = {}) {
   const iso = () => new Date(now()).toISOString();
   // IP e e-mail nunca entram crus na tabela de limites. Sem sal configurado (só no stub), um por processo.
   const salt = env.IP_HASH_SALT || randomBytes(16).toString('hex');
@@ -145,7 +146,9 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
   // Só metadados: a resposta de uma Function tem teto, os pedaços o cliente baixa um a um
   async function exportAccount(ctx) {
     const user = await requireUser(ctx);
-    return json(200, { exportedAt: iso(), user, ...(await store.exportUser(user.id)) });
+    // O plano só existe com o Mecânico ligado (e a 003 aplicada)
+    const ai = aiGate(env) ? { aiPlan: (await store.aiStatus(user.id)).plan } : {};
+    return json(200, { exportedAt: iso(), user, ...(await store.exportUser(user.id)), ...ai });
   }
   async function deleteAccount(ctx) {
     const user = await requireUser(ctx);
@@ -284,6 +287,7 @@ export function createApi({ env = process.env, now = Date.now, store = createMem
     [`shares/${ID}`, { DELETE: revokeShare }],
     ['share/open', { POST: openShare }],
     ...liveRoutes({ store, requireUser, canLive: liveGate(env), ID }),
+    ...aiRoutes({ store, requireUser, env, now, askModel }),
     ['tokens', { GET: tokens.list, POST: tokens.create }],
     [`tokens/${ID}`, { DELETE: tokens.revoke }],
     ['mcp', { POST: mcp }],

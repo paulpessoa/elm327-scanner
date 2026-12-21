@@ -461,5 +461,5 @@ const cloud = (() => {
 
   return { ready, state: snapshot, sendCode, signIn, signOut, setConsent, sendLog, sendTrip, sendReport, queue, retry, discard, flush,
     items, item, deleteItem, share, shares, revoke, downloadData, deleteAccount,
-    live: liveCall, beacon, redact, carName: () => redact(carName()), tokens, createToken, revokeToken };
+    live: liveCall, ai: liveCall, beacon, redact, carName: () => redact(carName()), tokens, createToken, revokeToken };
 })();

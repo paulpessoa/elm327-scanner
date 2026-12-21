@@ -180,6 +180,33 @@ login (token pessoal não vale). Desenho em [ao-vivo-mcp.md](ao-vivo-mcp.md).
 Erros próprios: `403 live_disabled`, `403 consent_required`, `404 not_found` (sessão de outro usuário),
 `409 live_ended`, `422 gps_not_allowed`, `422 vin_not_allowed`, `429 live_quota`.
 
+## Mecânico IA
+
+Assinatura, desligada por padrão. Liga só com `AI_ENABLED=1` e `GEMINI_API_KEY`. Login JWT como as demais rotas.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `GET /api/ai` | | `{enabled, userId, plan, active, termsVersion, termsAccepted, questionsLeft, dayLeft}` |
+| `PUT /api/ai/terms` | `{version}` | `{success:true}` |
+| `POST /api/ai/ask` | `{question ≤ 1000, snapshot: objeto ≤ 24 KB, history?: [{role, text}] em pares, ≤ 6}` | `{answer, truncated, questionsLeft}` |
+
+Erros: `403 ai_disabled`, `402 ai_no_plan`, `403 ai_terms`, `409 ai_busy`, `429 ai_quota`, `429 rate_limited`
+(3 por minuto), `503 ai_global`, `502 ai_upstream` (a pergunta volta), `504 ai_timeout` (a pergunta é cobrada).
+
+VIN e GPS são retirados no servidor antes de ir ao provedor. Pergunta e resposta não são guardadas.
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `AI_ENABLED` | desligado | chave geral |
+| `GEMINI_API_KEY` | | chave do dono, de um projeto com cobrança ativa |
+| `AI_MODEL` | `gemini-3.8-flash` | outro modelo exige os dois preços |
+| `AI_EFFORT` | `low` | `low`, `medium` ou `high` |
+| `AI_PRICE_IN_PER_MTOK`, `AI_PRICE_OUT_PER_MTOK` | pela tabela do modelo | US$ por milhão de tokens |
+| `AI_USER_MONTH_USD` | 4 | teto de custo por usuário |
+| `AI_GLOBAL_DAY_USD`, `AI_GLOBAL_MONTH_USD` | 5 e 40 | teto de custo do app |
+
+Perguntas por mês vêm do plano (padrão 30); por dia, 10. Qualquer valor inválido desliga o recurso.
+
 ## Limites
 
 | O quê | Limite | Erro |

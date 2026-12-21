@@ -68,6 +68,16 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
   const items = new Map();      // itemId -> {userId, item, chunks: Map<seq, {body, bytes, lines}>}
   const shares = new Map();     // id (sha256 do token, hex) -> share
   const hits = new Map();       // chave -> {start, n}
+  const plans = new Map();      // userId -> plano do Mecânico IA
+  const asks = new Map();       // id -> reserva de uma pergunta (sem conteúdo)
+  const spending = new Map();   // 'm:2026-12|userId' -> {questions, micro}
+  const periodKey = kind => kind + ':' + new Date(now()).toISOString().slice(0, kind === 'd' ? 10 : 7);
+  const usageRow = (period, who) => {
+    const k = period + '|' + who;
+    if (!spending.has(k)) spending.set(k, { questions: 0, micro: 0 });
+    return spending.get(k);
+  };
+  const spent = (kind, who) => spending.get(periodKey(kind) + '|' + who) ?? { questions: 0, micro: 0 };
   const sessions = new Map();   // id -> sessão ao vivo {..., userId, state, lastGps, frames: Map<seq, frame>}
   const events = [];            // {id, sessionId, t, kind, v}
   const usage = new Map();      // 'AAAA-MM-DD|userId' (ou '|*') -> minutos
@@ -224,6 +234,9 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
       };
     },
     async deleteUser(userId) {
+      plans.delete(userId);
+      for (const [id, r] of asks) if (r.userId === userId) asks.delete(id);
+      for (const k of spending.keys()) if (k.endsWith('|' + userId)) spending.delete(k);
       consents.delete(userId);
       for (const [id, e] of items) if (e.userId === userId) items.delete(id);
       for (const [key, s] of shares) if (s.userId === userId) shares.delete(key);
@@ -379,6 +392,64 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
         listItems: wrap((tok, { kind, limit } = {}) => mine(tok.userId).reverse().map(view)
           .filter(i => !kind || i.kind === kind).slice(0, clampInt(limit, 1, 50, 50))),
       };
+    },
+
+    // ---- Mecânico IA: mesmas regras de app.ai_reserve / ai_settle / ai_grant (db/003_ai.sql) ----
+
+    async aiStatus(userId) {
+      const p = plans.get(userId);
+      return {
+        plan: p ? { status: p.status, source: p.source, validUntil: p.validUntil, questionsMax: p.questions } : null,
+        termsVersion: p?.termsVersion ?? null,
+        monthQuestions: spent('m', userId).questions,
+        dayQuestions: spent('d', userId).questions,
+      };
+    },
+    async aiAcceptTerms(userId, version) {
+      const p = plans.get(userId);
+      if (p) p.termsVersion = version;
+      return Boolean(p);
+    },
+    async aiReserve(userId, o) {
+      const no = (status, resetsAt = null) => ({ status, requestId: null, questionsLeft: null, resetsAt });
+      for (const r of asks.values()) {
+        if (r.userId === userId && !r.done && now() - r.at > 5 * 60_000) r.done = true;
+      }
+      const p = plans.get(userId);
+      if (!p || !['active', 'canceled'].includes(p.status) || Date.parse(p.validUntil) <= now()) return no('no_plan');
+      if (p.termsVersion !== o.termsVersion) return no('terms');
+      if ([...asks.values()].some(r => r.userId === userId && !r.done)) return no('busy');
+      const d = new Date(now());
+      const nextDay = iso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));
+      const nextMonth = iso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+      const month = { ...spent('m', userId) }, day = spent('d', userId);
+      if (month.questions >= p.questions || month.micro + o.reserveMicro > o.userMonthMicro) return no('quota', nextMonth);
+      if (day.questions >= o.userDayQ) return no('quota', nextDay);
+      if (spent('d', '*').micro + o.reserveMicro > o.globDayMicro) return no('global', nextDay);
+      if (spent('m', '*').micro + o.reserveMicro > o.globMonthMicro) return no('global', nextMonth);
+      const id = randomUUID();
+      const periods = [periodKey('d'), periodKey('m')];
+      asks.set(id, { userId, at: now(), periods, reserved: o.reserveMicro, done: false });
+      for (const period of periods) for (const who of [userId, '*']) {
+        const u = usageRow(period, who);
+        u.questions++; u.micro += o.reserveMicro;
+      }
+      return { status: 'ok', requestId: id, questionsLeft: p.questions - month.questions - 1, resetsAt: null };
+    },
+    async aiSettle(userId, id, { costMicro, refundQuestion = false }) {
+      const r = asks.get(id);
+      if (!r || r.userId !== userId || r.done) return;
+      r.done = true;
+      for (const period of r.periods) for (const who of [userId, '*']) {
+        const u = usageRow(period, who);
+        u.micro = Math.max(0, u.micro + costMicro - r.reserved);
+        if (refundQuestion) u.questions = Math.max(0, u.questions - 1);
+      }
+    },
+    /** Só no store em memória (testes e stub). Em produção é app.ai_grant, pelo papel app_billing. */
+    async aiGrant({ userId, status = 'active', validUntil, questions = 30, source = 'manual' }) {
+      plans.set(userId, { ...plans.get(userId), status, validUntil, questions, source });
+      return 'ok';
     },
 
     /** Janela fixa. Devolve 0 se pode, ou os segundos até liberar. */

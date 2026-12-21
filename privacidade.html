@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=14">
+<link rel="stylesheet" href="app.css?v=15">
 </head>
 <body class="doc">
 <main>
@@ -41,6 +41,12 @@
   <p>O modo ao vivo é opcional. Você liga no app quando quiser. Enquanto ele estiver ligado, o app envia para a nuvem, a cada poucos segundos, só o que mudou no carro: velocidade, rotação, temperatura e outros valores, além de eventos como alertas, códigos de falha novos e queda do adaptador.</p>
   <p>O modo ao vivo desliga sozinho quando a viagem termina, quando o aparelho fica sem dados por um tempo e no máximo depois de 4 horas. Sem rede, o app não acumula fila: guarda na memória o último envio que falhou e o estado atual, e deixa salvo no aparelho, por até 1 hora, o que é urgente. Quando a conexão volta, ele envia o mais recente. O histórico completo da viagem continua indo para a nuvem só no fim, como já acontece.</p>
   <p>Os dados do modo ao vivo ficam guardados por até 48 horas depois que a sessão termina.</p>
+
+  <h2>Mecânico IA</h2>
+  <p>É um recurso por assinatura. Quando você faz uma pergunta, enviamos ao Google (serviço Gemini, que opera o modelo de inteligência artificial e pode processar os dados em outros países) a sua pergunta, as perguntas e respostas anteriores da mesma conversa e um resumo das leituras do carro. O VIN e a localização são retirados antes, mesmo que você tenha aceitado enviá-los para a nuvem. Não escreva dados pessoais na pergunta.</p>
+  <p>Não guardamos perguntas nem respostas. Guardamos o seu plano, o aceite dos termos e a contagem de uso (quantidade de perguntas e custo), por até 13 meses.</p>
+  <p>Pelos termos da API do Gemini para uso pago, o Google não usa as perguntas e respostas para melhorar os produtos dele, e as registra por tempo limitado, só para detectar violações de uso.</p>
+  <p>[PENDENTE: antes de publicar, confirmar que a chave usada é de um projeto com cobrança ativa. No nível gratuito o Google usa o conteúdo para melhorar os produtos, e o parágrafo acima deixa de valer.]</p>
 
   <h2>Token para agentes</h2>
   <p>Para um agente, como o Claude Code, ler o seu carro, você cria um token em Minha conta. Ao criar, você escolhe um nome e a validade: 7, 30 ou 90 dias. Você pode ter até 5 tokens ativos ao mesmo tempo.</p>

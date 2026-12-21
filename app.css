@@ -96,6 +96,8 @@ summary{cursor:pointer;color:var(--muted);padding:4px 0}
 .xout:empty{display:none}
 .xout a{color:var(--blue);font-weight:600}
 button.ai{border-color:var(--blue);color:var(--blue)}
+.aimsg{white-space:pre-wrap;line-height:1.5;margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--panel2);overflow-wrap:anywhere}
+.aimsg.eu{background:none;border:1px solid var(--line);color:var(--muted)}
 pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:280px;
   overflow:auto;font-size:.78rem;white-space:pre-wrap;word-break:break-all}
 

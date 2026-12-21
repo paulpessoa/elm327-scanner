@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/driver/driver.css?v=14">
-<link rel="stylesheet" href="app.css?v=14">
+<link rel="stylesheet" href="vendor/driver/driver.css?v=15">
+<link rel="stylesheet" href="app.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -902,10 +902,47 @@
       <button data-a="copy">Copiar dados</button>
       <button data-a="dl">Baixar arquivo</button>
       <button id="shareSend" class="cl">Enviar para a nuvem</button>
+      <button id="btnMechanic" type="button" class="cl ai">Mecânico IA</button>
     </div>
     <p id="shareOut" class="xout" aria-live="polite"></p>
   </div>
   <div class="row dlgbtns"><button id="shareClose">Fechar</button></div>
+</dialog>
+
+<dialog id="aiDlg" class="sheet" aria-labelledby="aiTitle">
+  <div class="ibody">
+    <h2 id="aiTitle">Mecânico IA</h2>
+    <p class="small muted">Pode errar e não substitui o mecânico. <a href="termos.html" target="_blank" rel="noopener">Termos</a></p>
+    <div id="aiLogin" hidden><button id="aiLoginBtn" type="button" class="primary">Entrar para usar</button></div>
+    <p id="aiOff" class="banner" hidden>O Mecânico IA está desligado no momento.</p>
+    <div id="aiNoPlan" hidden>
+      <p class="small">O Mecânico IA lê os dados do seu carro e responde suas dúvidas. É por assinatura.</p>
+      <p class="small">Seu ID: <code id="aiUserId"></code></p>
+      <div class="row"><button id="aiCopyId" type="button" class="mini">Copiar ID</button><button type="button" disabled>Assinar (em breve)</button></div>
+    </div>
+    <div id="aiTerms" hidden>
+      <p class="small">Sua pergunta e um resumo das leituras do carro vão para o Google (Gemini), sem VIN e sem localização. Não escreva dados pessoais na pergunta. Não guardamos a conversa.</p>
+      <div class="row"><button id="aiAccept" type="button" class="primary">Li os termos e aceito</button></div>
+    </div>
+    <div id="aiChat" hidden>
+      <div id="aiLog" aria-live="polite"></div>
+      <p id="aiWait" class="small muted" role="status" hidden>Analisando os dados… pode levar até 1 minuto.</p>
+      <form id="aiForm">
+        <div id="aiChips" class="chips" role="group" aria-label="Perguntas prontas">
+          <button type="button" class="chip">O que está fora do normal?</button>
+          <button type="button" class="chip">Posso viajar assim?</button>
+          <button type="button" class="chip">Como está a bateria?</button>
+        </div>
+        <label for="aiQ" class="small">Sua pergunta</label>
+        <textarea id="aiQ" rows="2" maxlength="1000" required></textarea>
+        <div class="row"><button id="aiSend" class="primary">Perguntar</button></div>
+      </form>
+      <button id="aiNew" type="button" class="mini" hidden>Nova conversa</button>
+      <p id="aiLeft" class="small muted"></p>
+    </div>
+    <p id="aiErr" class="small c-bad" role="alert"></p>
+  </div>
+  <div class="row dlgbtns"><button id="aiClose" type="button">Fechar</button></div>
 </dialog>
 
 <dialog id="lkDlg" class="sheet" aria-labelledby="lkTitle">
@@ -975,32 +1012,33 @@
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
-<script src="js/config.js?v=14"></script>
-<script src="js/engine.js?v=14"></script>
-<script src="js/core.js?v=14"></script>
-<script src="js/gauges.js?v=14"></script>
-<script src="js/dash.js?v=14"></script>
-<script src="js/alerts.js?v=14"></script>
-<script src="js/lambda.js?v=14"></script>
-<script src="js/outside.js?v=14"></script>
-<script src="js/explain.js?v=14"></script>
-<script src="js/gps.js?v=14"></script>
-<script src="js/cars.js?v=14"></script>
-<script src="js/trips.js?v=14"></script>
-<script src="js/health.js?v=14"></script>
-<script src="js/maint.js?v=14"></script>
-<script src="js/settings.js?v=14"></script>
-<script src="js/demo.js?v=14"></script>
-<script src="js/motion.js?v=14"></script>
-<script src="js/rec.js?v=14"></script>
-<script src="js/inspect.js?v=14"></script>
-<script src="js/nav.js?v=14"></script>
-<script src="js/main.js?v=14"></script>
-<script src="js/cloud.js?v=14"></script>
-<script src="js/account.js?v=14"></script>
-<script src="js/live.js?v=14"></script>
-<script src="js/agent.js?v=14"></script>
-<script src="vendor/driver/driver.js.iife.js?v=14"></script>
-<script src="js/guide.js?v=14"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/engine.js?v=15"></script>
+<script src="js/core.js?v=15"></script>
+<script src="js/gauges.js?v=15"></script>
+<script src="js/dash.js?v=15"></script>
+<script src="js/alerts.js?v=15"></script>
+<script src="js/lambda.js?v=15"></script>
+<script src="js/outside.js?v=15"></script>
+<script src="js/explain.js?v=15"></script>
+<script src="js/gps.js?v=15"></script>
+<script src="js/cars.js?v=15"></script>
+<script src="js/trips.js?v=15"></script>
+<script src="js/health.js?v=15"></script>
+<script src="js/maint.js?v=15"></script>
+<script src="js/settings.js?v=15"></script>
+<script src="js/demo.js?v=15"></script>
+<script src="js/motion.js?v=15"></script>
+<script src="js/rec.js?v=15"></script>
+<script src="js/inspect.js?v=15"></script>
+<script src="js/nav.js?v=15"></script>
+<script src="js/main.js?v=15"></script>
+<script src="js/cloud.js?v=15"></script>
+<script src="js/account.js?v=15"></script>
+<script src="js/live.js?v=15"></script>
+<script src="js/agent.js?v=15"></script>
+<script src="js/mechanic.js?v=15"></script>
+<script src="vendor/driver/driver.js.iife.js?v=15"></script>
+<script src="js/guide.js?v=15"></script>
 </body>
 </html>

@@ -56,6 +56,47 @@ export const TOKENS = {
 export const CONSENT_VERSION = 2;
 
 /**
+ * Mecânico IA (pago). Cada pergunta custa dinheiro do dono, então os tetos são impostos pelo servidor e tudo
+ * falha fechado. Dinheiro em micro-dólar: tokens × preço em US$ por milhão já dá micro-dólar.
+ */
+export const AI = {
+  termsVersion: 1,            // termo próprio (termos.html); não mexe no CONSENT_VERSION
+  questionsPerMinute: 3,
+  userDayQuestions: 10,
+  questionChars: 1000,
+  snapshotBytes: 24_576,      // o mesmo teto em js/mechanic.js
+  bodyBytes: 65_536,
+  historyTurns: 6,
+  historyChars: 16_000,
+  maxTokens: 12_000,          // o pensamento do modelo conta aqui
+  timeoutMs: 90_000,          // abaixo do maxDuration do vercel.json
+  userMonthUsd: 4,
+  globalDayUsd: 5,
+  globalMonthUsd: 40,
+};
+const AI_PRICES = {           // US$ por milhão de tokens [entrada, saída]; o pensamento conta como saída
+  'gemini-3.8-flash': [1.5, 7.5],   // preço de 2027; até 31/12/2026 é a metade
+};
+
+/**
+ * Configuração do Mecânico IA, ou null se desligado. Falha fechado: sem `AI_ENABLED=1`, sem chave ou com
+ * qualquer valor inválido, ninguém pergunta.
+ */
+export function aiGate(env = {}) {
+  if (env.AI_ENABLED !== '1' || !env.GEMINI_API_KEY) return null;
+  const model = env.AI_MODEL || 'gemini-3.8-flash';
+  const effort = env.AI_EFFORT || 'low';
+  const [listIn, listOut] = AI_PRICES[model] ?? [];
+  const num = (v, dflt) => (v === undefined || v === '' ? dflt : Number(v));
+  const priceIn = num(env.AI_PRICE_IN_PER_MTOK, listIn), priceOut = num(env.AI_PRICE_OUT_PER_MTOK, listOut);
+  const usd = [num(env.AI_USER_MONTH_USD, AI.userMonthUsd), num(env.AI_GLOBAL_DAY_USD, AI.globalDayUsd),
+    num(env.AI_GLOBAL_MONTH_USD, AI.globalMonthUsd)];
+  if (![priceIn, priceOut, ...usd].every(n => Number.isFinite(n) && n > 0) || !['low', 'medium', 'high'].includes(effort)) return null;
+  const [userMonthMicro, globDayMicro, globMonthMicro] = usd.map(n => Math.round(n * 1e6));
+  return { model, effort, priceIn, priceOut, userMonthMicro, globDayMicro, globMonthMicro };
+}
+
+/**
  * Quem pode transmitir ao vivo. Falha fechado: `LIVE_ENABLED` diferente de "1" ou lista vazia, malformada ou
  * ausente em `LIVE_ALLOWED_USERS` = ninguém. A lista é de `user_id` separados por vírgula (sem curinga).
  * @returns {(userId: string) => boolean}

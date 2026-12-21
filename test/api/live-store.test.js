@@ -446,7 +446,7 @@ describe('store do Neon com sql falso (contrato, sem banco)', () => {
     await store.exportUser(UID);
     await store.deleteUser(UID);
     calls.push(...log);
-    assert.equal(calls.length, 13);
+    assert.equal(calls.length, 14);
     for (const t of calls) {
       assert.match(t[0].text, /^select set_config\('app\.user_id', \$1, true\)$/);
       assert.deepEqual(t[0].params, [UID]);
