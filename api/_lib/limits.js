@@ -60,17 +60,20 @@ export const CONSENT_VERSION = 2;
  * falha fechado. Dinheiro em micro-dólar: tokens × preço em US$ por milhão já dá micro-dólar.
  */
 export const AI = {
-  termsVersion: 1,            // termo próprio (termos.html); não mexe no CONSENT_VERSION
+  termsVersion: 2,            // termo próprio (termos.html); não mexe no CONSENT_VERSION
   questionsPerMinute: 3,
   userDayQuestions: 10,
   questionChars: 1000,
   snapshotBytes: 24_576,      // o mesmo teto em js/mechanic.js
   bodyBytes: 65_536,
-  historyTurns: 6,
-  historyChars: 16_000,
+  historyTurns: 6,            // mensagens guardadas que voltam ao modelo
+  answerChars: 8000,          // o mesmo teto em db/003_ai.sql
+  titleChars: 120,
+  conversationsMax: 50,       // as mais antigas saem
+  conversationQuestions: 10,
   maxTokens: 12_000,          // o pensamento do modelo conta aqui
   timeoutMs: 90_000,          // abaixo do maxDuration do vercel.json
-  userMonthUsd: 4,
+  userMonthUsd: 1.5,
   globalDayUsd: 5,
   globalMonthUsd: 40,
 };
@@ -94,6 +97,22 @@ export function aiGate(env = {}) {
   if (![priceIn, priceOut, ...usd].every(n => Number.isFinite(n) && n > 0) || !['low', 'medium', 'high'].includes(effort)) return null;
   const [userMonthMicro, globDayMicro, globMonthMicro] = usd.map(n => Math.round(n * 1e6));
   return { model, effort, priceIn, priceOut, userMonthMicro, globDayMicro, globMonthMicro };
+}
+
+/**
+ * Quem vê o Mecânico IA (assinante ou BYOK): e-mail em `AI_ALLOWED_EMAILS` ou `user_id` em `AI_ALLOWED_USERS`,
+ * separados por vírgula. Falha fechado: lista ausente ou malformada não libera ninguém. Não depende de `aiGate`.
+ * @returns {(user: {id?: string, email?: string|null, emailVerified?: boolean}) => boolean}
+ */
+export function aiAllowed(env = {}) {
+  const list = (raw, ok) => {
+    const parts = typeof raw === 'string' ? raw.split(',').map(s => s.trim()) : [];
+    return new Set(parts.every(p => ok.test(p)) ? parts : []);
+  };
+  const emails = list(env.AI_ALLOWED_EMAILS?.toLowerCase(), /^[^\s@]+@[^\s@]+$/);
+  const ids = list(env.AI_ALLOWED_USERS, /^[A-Za-z0-9_.:@-]{1,128}$/);
+  return user => ids.has(user?.id)
+    || (typeof user?.email === 'string' && user.emailVerified !== false && emails.has(user.email.trim().toLowerCase()));
 }
 
 /**

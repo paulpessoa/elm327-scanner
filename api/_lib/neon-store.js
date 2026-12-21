@@ -180,6 +180,11 @@ export async function createNeonStore({ sql, url, liveQuota } = {}) {
     return { token, data: agentSafe(built ? built.shape(r.slice(4), s => agentMayGps(token, s)) : null) };
   }
 
+  // Num banco ainda sem a 003 (42P01) não há conversa nenhuma: ler, exportar e apagar não podem quebrar
+  async function chatQuery(userId, queries, none) {
+    try { return await asUser(userId, queries); } catch (e) { if (e.code !== '42P01') throw e; return none; }
+  }
+
   const store = {
     kind: 'neon',
 
@@ -355,7 +360,12 @@ export async function createNeonStore({ sql, url, liveQuota } = {}) {
     /** Apaga em cascata: consentimento, itens, pedaços, links, sessões ao vivo (quadros e eventos) e tokens. */
     async deleteUser(userId) {
       // Em separado e tolerante: num banco ainda sem a 003 (42P01), apagar a conta não pode quebrar
-      try { await asUser(userId, [sql`delete from app.ai_usage where user_id = ${userId}`]); }
+      try {
+        await asUser(userId, [
+          sql`delete from app.ai_usage where user_id = ${userId}`,
+          sql`delete from app.ai_conversation where user_id = ${userId}`,   // as mensagens saem em cascata
+        ]);
+      }
       catch (e) { if (e.code !== '42P01') throw e; }
       await asUser(userId, [
         sql`delete from app.live_usage where user_id = ${userId}`, // contadores não têm chave estrangeira
@@ -492,6 +502,50 @@ export async function createNeonStore({ sql, url, liveQuota } = {}) {
       await asUser(userId, [
         sql`select app.ai_settle(${id}::uuid, ${inTok}::int, ${outTok}::int, ${costMicro}::bigint, ${stop}, ${refundQuestion}::boolean)`,
       ]);
+    },
+
+    async aiConversations(userId) {
+      const r = await chatQuery(userId, [
+        sql`select c.id, c.title, c.created_at, c.updated_at, c.questions from app.ai_conversation c
+             where c.user_id = ${userId} order by c.updated_at desc, c.created_at desc, c.id desc`,
+      ], [[]]);
+      return last(r).map(c => ({ id: c.id, title: c.title, createdAt: iso(c.created_at), updatedAt: iso(c.updated_at), questions: Number(c.questions) }));
+    },
+    async aiConversation(userId, id) {
+      if (!UUID.test(id)) return null;
+      const r = await chatQuery(userId, [
+        sql`select c.id, c.title, c.snapshot, c.created_at, c.updated_at from app.ai_conversation c
+             where c.id = ${id}::uuid and c.user_id = ${userId}`,
+        sql`select m.role, m.text, m.created_at from app.ai_message m
+             where m.conversation_id = ${id}::uuid and m.user_id = ${userId} order by m.seq`,
+      ], null);
+      const c = r?.[1][0];
+      if (!c) return null;
+      return {
+        id: c.id, title: c.title, createdAt: iso(c.created_at), updatedAt: iso(c.updated_at), snapshot: c.snapshot,
+        messages: r[2].map(m => ({ role: m.role, text: m.text, at: iso(m.created_at) })),
+      };
+    },
+    /** As regras (limites, poda das antigas) são de app.ai_save_turn; o dono vem de app.uid(). */
+    async aiSaveTurn(userId, { conversationId, title, snapshot, question, answer, maxConversations, maxQuestions }) {
+      if (conversationId && !UUID.test(conversationId)) return { status: 'not_found', conversationId: null };
+      const r = await asUser(userId, [
+        sql`select * from app.ai_save_turn(${conversationId ?? null}::uuid, ${title}, ${snapshot ? JSON.stringify(snapshot) : null}::jsonb,
+                                           ${question}, ${answer}, ${maxConversations}::int, ${maxQuestions}::int)`,
+      ]);
+      const row = last(r)[0];
+      return { status: row.status, conversationId: row.conversation_id };
+    },
+    async aiDeleteConversation(userId, id) {
+      if (!UUID.test(id)) return false;
+      const r = await chatQuery(userId, [
+        sql`delete from app.ai_conversation where id = ${id}::uuid and user_id = ${userId} returning id`,
+      ], [[]]);
+      return last(r).length > 0;
+    },
+    async aiDeleteConversations(userId) {
+      const r = await chatQuery(userId, [sql`delete from app.ai_conversation where user_id = ${userId} returning id`], [[]]);
+      return last(r).length;
     },
 
     /** Janela fixa no banco (atômica entre instâncias). Devolve 0 se pode, ou os segundos até liberar. */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1b2430">
 <meta name="description" content="Scanner OBD-II no navegador para adaptadores ELM327: painel personalizável, osciloscópio das sondas lambda, alertas, consumo e códigos de falha.">
@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/driver/driver.css?v=15">
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="vendor/driver/driver.css?v=16">
+<link rel="stylesheet" href="app.css?v=16">
 </head>
 <body>
 <header class="top">
@@ -902,7 +902,7 @@
       <button data-a="copy">Copiar dados</button>
       <button data-a="dl">Baixar arquivo</button>
       <button id="shareSend" class="cl">Enviar para a nuvem</button>
-      <button id="btnMechanic" type="button" class="cl ai">Mecânico IA</button>
+      <button id="btnMechanic" type="button" class="cl ai" hidden>Mecânico IA</button>
     </div>
     <p id="shareOut" class="xout" aria-live="polite"></p>
   </div>
@@ -912,19 +912,36 @@
 <dialog id="aiDlg" class="sheet" aria-labelledby="aiTitle">
   <div class="ibody">
     <h2 id="aiTitle">Mecânico IA</h2>
-    <p class="small muted">Pode errar e não substitui o mecânico. <a href="termos.html" target="_blank" rel="noopener">Termos</a></p>
-    <div id="aiLogin" hidden><button id="aiLoginBtn" type="button" class="primary">Entrar para usar</button></div>
-    <p id="aiOff" class="banner" hidden>O Mecânico IA está desligado no momento.</p>
-    <div id="aiNoPlan" hidden>
-      <p class="small">O Mecânico IA lê os dados do seu carro e responde suas dúvidas. É por assinatura.</p>
-      <p class="small">Seu ID: <code id="aiUserId"></code></p>
-      <div class="row"><button id="aiCopyId" type="button" class="mini">Copiar ID</button><button type="button" disabled>Assinar (em breve)</button></div>
+    <p class="small muted">Pode errar e não substitui o mecânico. <a href="termos.html" target="_blank" rel="noopener">Termos</a> · <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+    <div id="aiModes" class="chips" role="group" aria-label="Como usar a IA">
+      <button type="button" class="chip" data-mode="sub" aria-pressed="true">Assinatura</button>
+      <button type="button" class="chip" data-mode="own" aria-pressed="false">Minha chave</button>
     </div>
+    <p id="aiOff" class="banner" hidden>O Mecânico IA por assinatura está desligado no momento. Com a sua chave ele continua funcionando.</p>
     <div id="aiTerms" hidden>
-      <p class="small">Sua pergunta e um resumo das leituras do carro vão para o Google (Gemini), sem VIN e sem localização. Não escreva dados pessoais na pergunta. Não guardamos a conversa.</p>
+      <p class="small">Sua pergunta e um resumo das leituras do carro vão para o Google (Gemini), sem VIN e sem localização. A conversa fica guardada na sua conta até você apagar, ou por 12 meses sem uso. Não escreva dados pessoais na pergunta.</p>
       <div class="row"><button id="aiAccept" type="button" class="primary">Li os termos e aceito</button></div>
     </div>
+    <div id="aiOwn" hidden>
+      <details id="aiKeyBox">
+        <summary>Sua chave de API</summary>
+        <p class="small muted">A chave fica só neste aparelho. Ela, a pergunta e o resumo do carro (sem VIN e sem localização) vão direto daqui para o provedor escolhido, sem passar pelo nosso servidor. O uso é cobrado na sua conta de lá, pelos termos dele.</p>
+        <form id="aiKeyForm">
+          <label class="small" for="aiProv">Provedor</label>
+          <select id="aiProv" class="wide"><option value="gemini">Gemini (Google)</option><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI</option></select>
+          <label class="small" for="aiModel">Modelo (escolha ou digite)</label>
+          <input id="aiModel" class="wide" list="aiModels" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <datalist id="aiModels"></datalist>
+          <label class="small" for="aiKey">Chave</label>
+          <input id="aiKey" class="wide" type="password" maxlength="400" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <label class="opt"><input type="checkbox" id="aiRemember"> <span>Lembrar neste aparelho</span></label>
+          <div class="row"><button class="primary">Salvar chave</button><button id="aiKeyClear" type="button" class="danger">Apagar chave</button></div>
+          <p id="aiKeyMsg" class="small muted" role="status"></p>
+        </form>
+      </details>
+    </div>
     <div id="aiChat" hidden>
+      <p id="aiMem" class="small muted" hidden>Com a sua chave a conversa fica só na memória: ao fechar o app, ela some.</p>
       <div id="aiLog" aria-live="polite"></div>
       <p id="aiWait" class="small muted" role="status" hidden>Analisando os dados… pode levar até 1 minuto.</p>
       <form id="aiForm">
@@ -941,6 +958,22 @@
       <p id="aiLeft" class="small muted"></p>
     </div>
     <p id="aiErr" class="small c-bad" role="alert"></p>
+    <details id="aiHist" hidden>
+      <summary>Conversas guardadas</summary>
+      <div id="aiList"></div>
+      <button id="aiWipe" type="button" class="mini danger">Apagar todas</button>
+    </details>
+    <div id="aiPlans" hidden>
+      <h3>Um plano, um preço</h3>
+      <p class="small">Os mesmos recursos em qualquer duração: 30 perguntas por mês, até 10 por dia, com as conversas guardadas.</p>
+      <div id="aiCards" class="plans"></div>
+      <p class="small muted">Seu ID: <code id="aiUserId"></code> <button id="aiCopyId" type="button" class="mini">Copiar ID</button></p>
+    </div>
+    <p><a id="aiPortal" target="_blank" rel="noopener" hidden>Gerenciar assinatura</a></p>
+    <h3>Sem assinatura e sem chave?</h3>
+    <p class="small muted">Copie a pergunta com os dados e cole no Google, no ChatGPT ou em outra IA.</p>
+    <div class="row"><button id="aiExport" type="button" class="ai">Copiar para outra IA</button></div>
+    <p id="aiExportOut" class="xout" aria-live="polite"></p>
   </div>
   <div class="row dlgbtns"><button id="aiClose" type="button">Fechar</button></div>
 </dialog>
@@ -1012,33 +1045,34 @@
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
-<script src="js/config.js?v=15"></script>
-<script src="js/engine.js?v=15"></script>
-<script src="js/core.js?v=15"></script>
-<script src="js/gauges.js?v=15"></script>
-<script src="js/dash.js?v=15"></script>
-<script src="js/alerts.js?v=15"></script>
-<script src="js/lambda.js?v=15"></script>
-<script src="js/outside.js?v=15"></script>
-<script src="js/explain.js?v=15"></script>
-<script src="js/gps.js?v=15"></script>
-<script src="js/cars.js?v=15"></script>
-<script src="js/trips.js?v=15"></script>
-<script src="js/health.js?v=15"></script>
-<script src="js/maint.js?v=15"></script>
-<script src="js/settings.js?v=15"></script>
-<script src="js/demo.js?v=15"></script>
-<script src="js/motion.js?v=15"></script>
-<script src="js/rec.js?v=15"></script>
-<script src="js/inspect.js?v=15"></script>
-<script src="js/nav.js?v=15"></script>
-<script src="js/main.js?v=15"></script>
-<script src="js/cloud.js?v=15"></script>
-<script src="js/account.js?v=15"></script>
-<script src="js/live.js?v=15"></script>
-<script src="js/agent.js?v=15"></script>
-<script src="js/mechanic.js?v=15"></script>
-<script src="vendor/driver/driver.js.iife.js?v=15"></script>
-<script src="js/guide.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/engine.js?v=16"></script>
+<script src="js/core.js?v=16"></script>
+<script src="js/gauges.js?v=16"></script>
+<script src="js/dash.js?v=16"></script>
+<script src="js/alerts.js?v=16"></script>
+<script src="js/lambda.js?v=16"></script>
+<script src="js/outside.js?v=16"></script>
+<script src="js/explain.js?v=16"></script>
+<script src="js/gps.js?v=16"></script>
+<script src="js/cars.js?v=16"></script>
+<script src="js/trips.js?v=16"></script>
+<script src="js/health.js?v=16"></script>
+<script src="js/maint.js?v=16"></script>
+<script src="js/settings.js?v=16"></script>
+<script src="js/demo.js?v=16"></script>
+<script src="js/motion.js?v=16"></script>
+<script src="js/rec.js?v=16"></script>
+<script src="js/inspect.js?v=16"></script>
+<script src="js/nav.js?v=16"></script>
+<script src="js/main.js?v=16"></script>
+<script src="js/cloud.js?v=16"></script>
+<script src="js/account.js?v=16"></script>
+<script src="js/live.js?v=16"></script>
+<script src="js/agent.js?v=16"></script>
+<script src="js/byok.js?v=16"></script>
+<script src="js/mechanic.js?v=16"></script>
+<script src="vendor/driver/driver.js.iife.js?v=16"></script>
+<script src="js/guide.js?v=16"></script>
 </body>
 </html>

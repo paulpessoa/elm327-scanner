@@ -5,6 +5,7 @@ import { createApi } from './app.js';
 import { neonReady } from './config.js';
 import { createNeonAuthWebhook } from './neon-webhook.js';
 import { createPurge } from './purge.js';
+import { createStripeWebhook } from './stripe-webhook.js';
 
 /** Monta o handler da API para este ambiente. Exportado para os testes. */
 export async function buildApi(env = process.env, loaders = {}) {
@@ -29,11 +30,13 @@ let api;
 const purge = createPurge({ env: process.env });
 // Fora do createApi: precisa do corpo cru (assinatura) e não depende do banco nem do login estarem prontos
 const webhook = createNeonAuthWebhook({ env: process.env });
+const stripeWebhook = createStripeWebhook({ env: process.env });
 
 export async function handle(req) {
   const url = new URL(req.url);
   if (isPath(url, 'cron/purge')) return purge(req);
   if (isPath(url, 'webhooks/neon-auth')) return webhook(req);
+  if (isPath(url, 'webhooks/stripe')) return stripeWebhook(req);
   // Se a montagem falhar de um jeito inesperado, a próxima requisição tenta de novo
   api ??= buildApi(process.env).catch(e => { api = undefined; throw e; });
   return (await api)(req);

@@ -1,13 +1,21 @@
 // Mecânico IA (contrato em docs/api.md): uma chamada ao modelo por pergunta, sem ferramentas. O prompt fica no
-// servidor; do cliente vêm a pergunta e um retrato limitado dos dados do carro. Nada disso é guardado.
+// servidor; do cliente vêm a pergunta e um retrato limitado dos dados do carro. A conversa do assinante é guardada,
+// já sem VIN e GPS.
+import { offers, portalUrl } from './checkout.js';
 import { createAskModel } from './gemini.js';
 import { ApiError, json, readJson } from './http.js';
-import { AI, aiGate, hasNul } from './limits.js';
-import { scrub } from './privacy.js';
+import { AI, aiAllowed, aiGate, hasNul } from './limits.js';
+import { containsVin, scrub } from './privacy.js';
 import { bad } from './validate.js';
 
 const ASKS = { key: 'ai', max: AI.questionsPerMinute };
 const HIDE = { gps: true, vin: true };   // VIN e GPS nunca saem para o provedor de IA, com ou sem termo
+// A regra de privacy.js só vê VIN em maiúsculas; aqui também o digitado em minúsculas
+const lowerVin = s => s.replace(/(?<![A-Za-z0-9])[A-Za-z0-9]{17}(?![A-Za-z0-9])/g,
+  w => (containsVin(w.toUpperCase()) ? '[VIN oculto]' : w));
+const clean = value => JSON.parse(JSON.stringify(scrub(value, HIDE)), (_, v) => (typeof v === 'string' ? lowerVin(v) : v));
+// Corta sem deixar meio caractere (o banco recusa)
+const cut = (s, max) => s.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
 
 export const SYSTEM = `Você é um mecânico especialista em injeção eletrônica e diagnóstico OBD-II, dentro de um app que lê o carro com um adaptador ELM327.
 Responda em português do Brasil, em texto simples, sem Markdown, de forma objetiva e para quem não é mecânico.
@@ -18,45 +26,57 @@ Se houver risco à segurança (freio, superaquecimento, óleo, fumaça, cheiro d
 Se a pergunta não for sobre carro, diga que só ajuda com o carro.`;
 
 const ERRORS = {
+  not_allowed: () => new ApiError(403, 'ai_not_allowed', 'O Mecânico IA não está liberado para esta conta.'),
   no_plan: () => new ApiError(402, 'ai_no_plan', 'O Mecânico IA é para assinantes.'),
   terms: () => new ApiError(403, 'ai_terms', 'Aceite os termos do Mecânico IA.'),
   busy: () => new ApiError(409, 'ai_busy', 'Espere a resposta da pergunta anterior.'),
-  quota: r => new ApiError(429, 'ai_quota', 'Suas perguntas acabaram. Renova em ' + r.resetsAt.slice(0, 10) + '.'),
-  global: () => new ApiError(503, 'ai_global', 'O Mecânico IA atingiu o limite de hoje. Tente mais tarde.'),
+  quota: r => new ApiError(429, 'ai_quota', 'Você atingiu o limite de uso do Mecânico IA. Renova em ' + r.resetsAt.slice(0, 10) + '.'),
+  global: r => new ApiError(503, 'ai_global', 'O Mecânico IA atingiu o limite geral de uso. Volta em ' + r.resetsAt.slice(0, 10) + '.'),
+  not_found: () => new ApiError(404, 'ai_conversation_not_found', 'Conversa não encontrada.'),
+  full: () => new ApiError(409, 'ai_conversation_full', 'Esta conversa chegou ao limite de perguntas. Comece outra.'),
 };
 
 function askInput(value) {
-  const { question, snapshot, history = [] } = value;
+  const { question, snapshot, conversationId = null } = value;
   if (typeof question !== 'string' || !question.trim() || question.length > AI.questionChars) throw bad('Pergunta vazia ou longa demais.');
-  if (snapshot === null || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw bad('Campo "snapshot" deve ser um objeto.');
-  if (Buffer.byteLength(JSON.stringify(snapshot)) > AI.snapshotBytes) throw new ApiError(413, 'payload_too_large', 'Dados do carro grandes demais.');
-  // Pares pergunta/resposta, na ordem: nada de prompt de sistema nem de turno solto vindo do cliente
-  const turns = Array.isArray(history) && history.length <= AI.historyTurns && history.length % 2 === 0
-    && history.every((t, i) => t && t.role === (i % 2 ? 'assistant' : 'user') && typeof t.text === 'string' && t.text.trim());
-  if (!turns || history.reduce((n, t) => n + t.text.length, 0) > AI.historyChars) throw bad('Histórico inválido.');
+  if (conversationId !== null && (typeof conversationId !== 'string' || !conversationId)) throw bad('Campo "conversationId" inválido.');
+  if (conversationId === null) {   // numa conversa que já existe, vale o retrato guardado
+    if (snapshot === null || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw bad('Campo "snapshot" deve ser um objeto.');
+    if (Buffer.byteLength(JSON.stringify(snapshot)) > AI.snapshotBytes) throw new ApiError(413, 'payload_too_large', 'Dados do carro grandes demais.');
+  }
   if (hasNul(value)) throw bad('Dados recusados (caractere nulo).');
-  return { question: question.trim(), snapshot, history };
+  return { question: question.trim(), snapshot: conversationId === null ? snapshot : null, conversationId };
 }
 
-function buildMessages({ question, snapshot, history }) {
-  const clean = text => scrub(text, HIDE);
+/** `question` e `snapshot` já limpos; o histórico é limpo de novo por garantia. */
+function buildMessages(question, snapshot, history) {
   // "<" escapado: um nome de sensor não consegue fechar a marca <dados>
-  const data = '<dados>' + JSON.stringify(scrub(snapshot, HIDE)).replace(/</g, '\\u003c') + '</dados>\n\n';
-  const turns = [...history.map(t => ({ role: t.role, content: clean(t.text) })), { role: 'user', content: clean(question) }];
+  const data = '<dados>' + JSON.stringify(snapshot).replace(/</g, '\\u003c') + '</dados>\n\n';
+  const turns = [...history.slice(-AI.historyTurns).map(t => ({ role: t.role, content: clean(t.text) })), { role: 'user', content: question }];
   turns[0] = { role: 'user', content: data + turns[0].content };
   return turns;
 }
 
-export function aiRoutes({ store, requireUser, env, now, askModel = createAskModel(env) }) {
+export function aiRoutes({ store, requireUser, env, now, askModel = createAskModel(env), ID }) {
   const gate = aiGate(env);
+  const allowed = aiAllowed(env);
+
+  async function allowedUser(ctx, opts) {
+    const user = await requireUser(ctx, opts);
+    if (!allowed(user)) throw ERRORS.not_allowed();
+    return user;
+  }
 
   async function status(ctx) {
     const user = await requireUser(ctx);
-    if (!gate) return json(200, { enabled: false, userId: user.id, plan: null });
+    if (!allowed(user)) return json(200, { allowed: false });
+    const base = { allowed: true, enabled: Boolean(gate), userId: user.id, offers: offers(env, user), portalUrl: portalUrl(env) };
+    // Sem a IA paga não toca o banco dela (que pode nem ter a 003); o BYOK continua
+    if (!gate) return json(200, { ...base, plan: null, active: false, termsVersion: AI.termsVersion });
     const s = await store.aiStatus(user.id);
     const active = !!s.plan && s.plan.status !== 'past_due' && Date.parse(s.plan.validUntil) > now();
     return json(200, {
-      enabled: true, userId: user.id, plan: s.plan, active, termsVersion: AI.termsVersion,
+      ...base, plan: s.plan, active, termsVersion: AI.termsVersion,
       termsAccepted: s.termsVersion === AI.termsVersion,
       questionsLeft: active ? Math.max(0, s.plan.questionsMax - s.monthQuestions) : 0,
       dayLeft: active ? Math.max(0, AI.userDayQuestions - s.dayQuestions) : 0,
@@ -64,7 +84,7 @@ export function aiRoutes({ store, requireUser, env, now, askModel = createAskMod
   }
 
   async function acceptTerms(ctx) {
-    const user = await requireUser(ctx);
+    const user = await allowedUser(ctx);
     const { value } = await readJson(ctx.req, 1024);
     if (value.version !== AI.termsVersion) throw bad('Versão dos termos desatualizada.', 'terms_version');
     if (!(await store.aiAcceptTerms(user.id, AI.termsVersion))) throw ERRORS.no_plan();
@@ -72,10 +92,20 @@ export function aiRoutes({ store, requireUser, env, now, askModel = createAskMod
   }
 
   async function ask(ctx) {
-    const user = await requireUser(ctx, { bucket: ASKS });
+    const user = await allowedUser(ctx, { bucket: ASKS });
     if (!gate) throw new ApiError(403, 'ai_disabled', 'O Mecânico IA está desligado.');
     const input = askInput((await readJson(ctx.req, AI.bodyBytes)).value);
-    const messages = buildMessages(input);
+    let { conversationId } = input, snapshot = input.snapshot, history = [];
+    // Conversa inexistente ou cheia é recusada antes de reservar: não custa pergunta
+    if (conversationId !== null) {
+      const c = await store.aiConversation(user.id, conversationId);
+      if (!c) throw ERRORS.not_found();
+      if (c.messages.filter(m => m.role === 'user').length >= AI.conversationQuestions) throw ERRORS.full();
+      ({ snapshot, messages: history } = c);
+    }
+    const question = clean(input.question);
+    snapshot = clean(snapshot);
+    const messages = buildMessages(question, snapshot, history);
     // Reserva o pior caso antes de gastar; o acerto vem depois com o uso real. 2 bytes por token é folgado.
     const inputGuess = Math.ceil(Buffer.byteLength(SYSTEM + JSON.stringify(messages)) / 2);
     const reserveMicro = Math.ceil(inputGuess * gate.priceIn + AI.maxTokens * gate.priceOut);
@@ -99,19 +129,61 @@ export function aiRoutes({ store, requireUser, env, now, askModel = createAskMod
     }
 
     const stop = res.stop_reason;
-    const answer = stop === 'refusal' ? 'Não posso ajudar com essa pergunta.'
-      : res.text;
+    const full = stop === 'refusal' ? 'Não posso ajudar com essa pergunta.' : clean(res.text ?? '').replaceAll('\0', '');
+    const answer = cut(full, AI.answerChars);
     const inTok = res.usage?.input_tokens ?? 0, outTok = res.usage?.output_tokens ?? 0;
     // Sem contagem de uso, cobra a reserva, que é o pior caso
     const costMicro = !res.usage ? reserveMicro : Math.ceil(inTok * gate.priceIn + outTok * gate.priceOut);
     await store.aiSettle(user.id, slot.requestId, { inTok, outTok, costMicro, stop, refundQuestion: !answer });
     if (!answer) throw new ApiError(502, 'ai_upstream', 'O Mecânico IA não conseguiu responder. Pergunte de forma mais curta.');
-    return json(200, { answer, truncated: stop === 'max_tokens', questionsLeft: slot.questionsLeft });
+
+    // A resposta já foi paga: se guardar falhar, ela é entregue mesmo assim, com saved:false
+    let saved = false;
+    try {
+      const r = await store.aiSaveTurn(user.id, {
+        conversationId, title: cut(question.replace(/\s+/g, ' '), AI.titleChars),
+        snapshot: conversationId === null ? snapshot : null, question, answer,
+        maxConversations: AI.conversationsMax, maxQuestions: AI.conversationQuestions,
+      });
+      saved = r.status === 'ok';
+      if (saved) conversationId = r.conversationId;
+    } catch (e) {
+      console.error('ai save:', e?.name, e?.code ?? '');
+    }
+    return json(200, {
+      answer, truncated: stop === 'max_tokens' || full.length > answer.length,
+      questionsLeft: slot.questionsLeft, conversationId, saved,
+    });
+  }
+
+  /* ---- histórico: vale mesmo sem plano ativo ---- */
+  async function listConversations(ctx) {
+    const user = await allowedUser(ctx);
+    return json(200, { conversations: await store.aiConversations(user.id) });
+  }
+  async function getConversation(ctx, id) {
+    const user = await allowedUser(ctx);
+    const conversation = await store.aiConversation(user.id, id);
+    if (!conversation) throw ERRORS.not_found();
+    return json(200, { conversation });
+  }
+  async function deleteConversation(ctx, id) {
+    const user = await allowedUser(ctx);
+    if (!(await store.aiDeleteConversation(user.id, id))) throw ERRORS.not_found();
+    return json(200, { success: true });
+  }
+  async function deleteConversations(ctx) {
+    const user = await allowedUser(ctx);
+    const { value } = await readJson(ctx.req, 1024);
+    if (value.confirm !== 'APAGAR') throw bad('Confirme com {"confirm":"APAGAR"}.', 'confirm_required');
+    return json(200, { deleted: await store.aiDeleteConversations(user.id) });
   }
 
   return [
     ['ai', { GET: status }],
     ['ai/terms', { PUT: acceptTerms }],
     ['ai/ask', { POST: ask }],
+    ['ai/conversations', { GET: listConversations, DELETE: deleteConversations }],
+    [`ai/conversations/${ID}`, { GET: getConversation, DELETE: deleteConversation }],
   ];
 }

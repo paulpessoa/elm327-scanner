@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=16">
 </head>
 <body class="doc">
 <main>
@@ -33,7 +33,8 @@
     <li>as sessões do modo ao vivo, com o estado do carro e os valores enviados, pelo prazo indicado em Por quanto tempo guardamos;</li>
     <li>os tokens de acesso para agentes que você criar, guardados só como resumo (hash), nunca o token em si;</li>
     <li>o seu consentimento, com a data e as opções escolhidas;</li>
-    <li>os links de compartilhamento que você criar, com a validade e as opções de ocultar.</li>
+    <li>os links de compartilhamento que você criar, com a validade e as opções de ocultar;</li>
+    <li>as conversas do Mecânico IA por assinatura: perguntas, respostas e o resumo das leituras.</li>
   </ul>
   <p>O VIN (número do chassi) e a localização (GPS) são opcionais. Os dois vêm desligados. Se a localização estiver desligada, as coordenadas são retiradas antes de o envio sair do aparelho. Se o VIN estiver desligado, ele não é enviado.</p>
 
@@ -43,8 +44,11 @@
   <p>Os dados do modo ao vivo ficam guardados por até 48 horas depois que a sessão termina.</p>
 
   <h2>Mecânico IA</h2>
-  <p>É um recurso por assinatura. Quando você faz uma pergunta, enviamos ao Google (serviço Gemini, que opera o modelo de inteligência artificial e pode processar os dados em outros países) a sua pergunta, as perguntas e respostas anteriores da mesma conversa e um resumo das leituras do carro. O VIN e a localização são retirados antes, mesmo que você tenha aceitado enviá-los para a nuvem. Não escreva dados pessoais na pergunta.</p>
-  <p>Não guardamos perguntas nem respostas. Guardamos o seu plano, o aceite dos termos e a contagem de uso (quantidade de perguntas e custo), por até 13 meses.</p>
+  <p>Há duas formas de usar. Nas duas, o VIN e a localização são retirados antes, mesmo que você tenha aceitado enviá-los para a nuvem. Não escreva dados pessoais na pergunta.</p>
+  <p><strong>Por assinatura:</strong> quando você faz uma pergunta, enviamos ao Google (serviço Gemini, que opera o modelo de inteligência artificial e pode processar os dados em outros países) a sua pergunta, as perguntas e respostas anteriores da mesma conversa e um resumo das leituras do carro.</p>
+  <p>Guardamos o histórico na sua conta: as perguntas, as respostas e o resumo das leituras de cada conversa. Ficam até 50 conversas (as mais antigas saem) e uma conversa parada por 12 meses é apagada. Você pode abrir e apagar uma ou todas no próprio app, mesmo sem plano ativo. O arquivo de dados em Minha conta lista as conversas (sem o texto, que você lê no app).</p>
+  <p>Guardamos também o seu plano, o aceite dos termos e a contagem de uso (quantidade de perguntas e custo), por até 13 meses. O pagamento é feito na página do processador (Stripe), que ao abrir o checkout recebe o seu e-mail e o identificador da sua conta: não recebemos o número do cartão, só os identificadores de cliente e assinatura.</p>
+  <p><strong>Com a sua própria chave</strong> (Gemini, Claude ou OpenAI): a pergunta, o resumo das leituras e a chave vão do seu aparelho direto para o provedor que você escolher. Nada disso passa pelo nosso servidor nem é guardado por nós. A chave fica no aparelho (até fechar o app, ou até você apagar, se marcar para lembrar) e é apagada ao sair da conta. A conversa fica só na memória. Valem os termos de privacidade do provedor na sua conta, e alguns níveis gratuitos usam o conteúdo para melhorar os produtos.</p>
   <p>Pelos termos da API do Gemini para uso pago, o Google não usa as perguntas e respostas para melhorar os produtos dele, e as registra por tempo limitado, só para detectar violações de uso.</p>
   <p>[PENDENTE: antes de publicar, confirmar que a chave usada é de um projeto com cobrança ativa. No nível gratuito o Google usa o conteúdo para melhorar os produtos, e o parágrafo acima deixa de valer.]</p>
 
@@ -72,16 +76,16 @@
   <p>O VIN nunca entra no modo ao vivo. Por isso ele não aparece nas leituras do agente. Ele só pode entrar em envios para a nuvem (viagem, log ou relatório) se você tiver ligado a opção, e fica escondido nos links, a não ser que você escolha mostrar.</p>
 
   <h2>Para que usamos</h2>
-  <p>Usamos esses dados para cinco coisas: guardar seus envios, mostrar seus envios em Meus envios, montar os links que você criar, mostrar o estado do carro no modo ao vivo e atender o agente que você autorizar com um token. Não usamos para outra finalidade.</p>
+  <p>Usamos esses dados para seis coisas: guardar seus envios, mostrar seus envios em Meus envios, montar os links que você criar, mostrar o estado do carro no modo ao vivo, atender o agente que você autorizar com um token e responder e guardar as conversas do Mecânico IA. Não usamos para outra finalidade.</p>
 
   <h2>Compartilhar um link</h2>
   <p>Quando você cria um link, quem tiver o endereço pode ver o envio até a data que você escolheu ou até você revogar o link. O VIN e a localização ficam escondidos no link, a não ser que você escolha mostrar. A página do link não aparece em buscadores.</p>
 
   <h2>Onde ficam os dados</h2>
-  <p>O site e as funções do servidor são hospedados pela Vercel. O banco de dados e o login usam o Neon. O código de login é enviado por e-mail pelo próprio serviço do Neon Auth. O banco de dados, as sessões ao vivo e os tokens ficam em São Paulo, no Brasil (região gru1 da Vercel).</p>
+  <p>O site e as funções do servidor são hospedados pela Vercel. O banco de dados e o login usam o Neon. O código de login é enviado por e-mail pelo próprio serviço do Neon Auth. O banco de dados (incluindo o histórico do Mecânico IA), as sessões ao vivo e os tokens ficam em São Paulo, no Brasil (região gru1 da Vercel).</p>
 
   <h2>Por quanto tempo guardamos</h2>
-  <p>Enquanto a conta existir. Envios sem acesso por 12 meses são apagados automaticamente, por uma rotina que roda todo dia. As sessões do modo ao vivo são apagadas 48 horas depois do fim. Um token fica válido até o prazo escolhido ou até você revogar. Você pode apagar os dados da sua conta a qualquer momento (veja Seus direitos).</p>
+  <p>Enquanto a conta existir. Envios sem acesso e conversas do Mecânico IA paradas por 12 meses são apagados automaticamente, por uma rotina que roda todo dia. As sessões do modo ao vivo são apagadas 48 horas depois do fim. Um token fica válido até o prazo escolhido ou até você revogar. Você pode apagar os dados da sua conta a qualquer momento (veja Seus direitos).</p>
 
   <h2>Cookies</h2>
   <p>Usamos um cookie de sessão para manter você logado. Ele é necessário para a conta funcionar.</p>
@@ -94,14 +98,14 @@
     <li><strong>Desligar o modo ao vivo:</strong> use o botão no app. A sessão para na hora e o aparelho deixa de enviar.</li>
     <li><strong>Revogar um token:</strong> em Minha conta, na lista de tokens, toque em revogar. O token para de funcionar em até 1 minuto. Revogar não apaga os envios.</li>
     <li><strong>Retirar o consentimento de GPS ou VIN:</strong> em Minha conta. Vale para os próximos envios e para o modo ao vivo.</li>
-    <li><strong>Apagar tudo:</strong> em Minha conta, apagar conta e dados remove os envios, os links, o consentimento, as sessões ao vivo e os tokens.</li>
+    <li><strong>Apagar tudo:</strong> em Minha conta, apagar conta e dados remove os envios, os links, o consentimento, as sessões ao vivo, os tokens e as conversas do Mecânico IA.</li>
   </ul>
 
   <h2>Termo versão 2</h2>
   <p>Esta política acompanha o termo de uso na versão 2. A versão 2 inclui o modo ao vivo, o token para agentes e a leitura do carro por agente, que a versão 1 não cobria. Quem aceitou a versão 1 vê o termo de novo e precisa aceitar a versão 2 para enviar à nuvem ou ligar o modo ao vivo. Você pode recusar. Sem aceitar, continua podendo ver, baixar e apagar seus dados. Guardamos a data do aceite e as opções escolhidas.</p>
 
   <h2>Seus direitos</h2>
-  <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir, baixar ou apagar os seus dados. No app, em Minha conta, você baixa um arquivo com tudo o que guardamos e apaga os dados da sua conta: envios, links, consentimento, sessões ao vivo e tokens. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth); para pedir que ele também seja apagado, escreva para contato@qisites.com.br. Você também pode retirar o consentimento para VIN e localização a qualquer momento.</p>
+  <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir, baixar ou apagar os seus dados. No app, em Minha conta, você baixa um arquivo com tudo o que guardamos e apaga os dados da sua conta: envios, links, consentimento, sessões ao vivo, tokens e conversas do Mecânico IA. O seu e-mail de login pode continuar guardado no serviço de autenticação (Neon Auth); para pedir que ele também seja apagado, escreva para contato@qisites.com.br. Você também pode retirar o consentimento para VIN e localização a qualquer momento.</p>
 
   <h2>Mudanças nesta política</h2>
   <p>Se algo mudar, este texto será atualizado e a data de revisão aparecerá no topo. [DATA DA ÚLTIMA REVISÃO]</p>

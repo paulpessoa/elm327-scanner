@@ -69,6 +69,7 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
   const shares = new Map();     // id (sha256 do token, hex) -> share
   const hits = new Map();       // chave -> {start, n}
   const plans = new Map();      // userId -> plano do Mecânico IA
+  const chats = new Map();      // id -> conversa do Mecânico IA {id, userId, title, snapshot, messages, datas}
   const asks = new Map();       // id -> reserva de uma pergunta (sem conteúdo)
   const spending = new Map();   // 'm:2026-12|userId' -> {questions, micro}
   const periodKey = kind => kind + ':' + new Date(now()).toISOString().slice(0, kind === 'd' ? 10 : 7);
@@ -145,6 +146,12 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
     },
   };
   const ownerGps = () => true; // o dono vê o próprio GPS (só subiu com o termo permitindo)
+
+  const ownChat = (userId, id) => { const c = chats.get(id); return c && c.userId === userId ? c : null; };
+  const questionsIn = c => c.messages.filter(m => m.role === 'user').length;
+  // Mais recente primeiro; no empate, a que entrou por último
+  const userChats = userId => [...chats.values()].filter(c => c.userId === userId).reverse()
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 
   return {
     kind: 'memory',
@@ -235,6 +242,7 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
     },
     async deleteUser(userId) {
       plans.delete(userId);
+      for (const c of userChats(userId)) chats.delete(c.id);
       for (const [id, r] of asks) if (r.userId === userId) asks.delete(id);
       for (const k of spending.keys()) if (k.endsWith('|' + userId)) spending.delete(k);
       consents.delete(userId);
@@ -450,6 +458,37 @@ export function createMemoryStore({ now = Date.now, liveQuota } = {}) {
     async aiGrant({ userId, status = 'active', validUntil, questions = 30, source = 'manual' }) {
       plans.set(userId, { ...plans.get(userId), status, validUntil, questions, source });
       return 'ok';
+    },
+
+    async aiConversations(userId) {
+      return userChats(userId).map(c => ({ id: c.id, title: c.title, createdAt: c.createdAt, updatedAt: c.updatedAt, questions: questionsIn(c) }));
+    },
+    async aiConversation(userId, id) {
+      const c = ownChat(userId, id);
+      if (!c) return null;
+      const { userId: _, ...view } = c;
+      return structuredClone(view);
+    },
+    /** Grava pergunta e resposta (app.ai_save_turn). Sem conversationId, abre a conversa e tira as mais antigas. */
+    async aiSaveTurn(userId, { conversationId, title, snapshot, question, answer, maxConversations, maxQuestions }) {
+      const t = iso(now());
+      let c = conversationId ? ownChat(userId, conversationId) : null;
+      if (conversationId && !c) return { status: 'not_found', conversationId: null };
+      if (c && questionsIn(c) >= maxQuestions) return { status: 'full', conversationId: c.id };
+      if (!c) {
+        c = { id: randomUUID(), userId, title, createdAt: t, updatedAt: t, snapshot: structuredClone(snapshot), messages: [] };
+        chats.set(c.id, c);
+        for (const old of userChats(userId).slice(maxConversations)) chats.delete(old.id);
+      }
+      c.messages.push({ role: 'user', text: question, at: t }, { role: 'assistant', text: answer, at: t });
+      c.updatedAt = t;
+      return { status: 'ok', conversationId: c.id };
+    },
+    async aiDeleteConversation(userId, id) { return Boolean(ownChat(userId, id)) && chats.delete(id); },
+    async aiDeleteConversations(userId) {
+      const list = userChats(userId);
+      for (const c of list) chats.delete(c.id);
+      return list.length;
     },
 
     /** Janela fixa. Devolve 0 se pode, ou os segundos até liberar. */

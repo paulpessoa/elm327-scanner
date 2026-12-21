@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { createNeonStore } from '../../api/_lib/neon-store.js';
 import { AI } from '../../api/_lib/limits.js';
 import { pgSql } from './sqldouble.js';
+import { createBillingStore } from '../../api/_lib/billing-store.js';
 
 const { ELM_PG_APP, ELM_PG_MAINT, ELM_PG_BILLING, ELM_DEPS_DIR } = process.env;
 const skip = !(ELM_PG_APP && ELM_PG_MAINT && ELM_PG_BILLING && ELM_DEPS_DIR) && 'sem ELM_PG_* (Postgres local)';
@@ -71,4 +72,66 @@ test('Mecânico IA: o papel do app não consegue se dar um plano; o expurgo roda
   await query(ELM_PG_MAINT, 'select * from app.purge_stale()');
   await store.deleteUser(user);
   assert.equal((await store.aiStatus(user)).plan, null);
+});
+
+test('Mecânico IA: histórico guardado, com RLS, limite de conversas e expurgo', { skip }, async () => {
+  const store = await createNeonStore({ sql: pgSql(pg, ELM_PG_APP) });
+  const a = 'ai-h-' + run, b = 'ai-i-' + run;
+  await store.aiStatus(a); await store.aiStatus(b);
+  const save = (who, over = {}) => store.aiSaveTurn(who, {
+    conversationId: null, title: 't', snapshot: { dados: { v: 13.1 } }, question: 'q', answer: 'r', maxConversations: 2, maxQuestions: 2, ...over,
+  });
+  const one = await save(a);
+  assert.equal(one.status, 'ok');
+  assert.equal((await save(a, { conversationId: one.conversationId })).status, 'ok');
+  assert.equal((await save(a, { conversationId: one.conversationId })).status, 'full');
+  assert.equal((await save(b, { conversationId: one.conversationId })).status, 'not_found');
+  const got = await store.aiConversation(a, one.conversationId);
+  assert.deepEqual(got.messages.map(m => m.role), ['user', 'assistant', 'user', 'assistant']);
+  assert.equal(await store.aiConversation(b, one.conversationId), null);
+  assert.equal(await store.aiDeleteConversation(b, one.conversationId), false);
+  await save(a); await save(a);                      // a mais antiga sai
+  assert.equal((await store.aiConversations(a)).length, 2);
+  assert.equal(await store.aiConversation(a, one.conversationId), null);
+  // Retrato grande, com muitos números curtos (o jsonb acrescenta espaços), ainda cabe
+  assert.equal((await save(b, { snapshot: { n: Array(11_000).fill(1) } })).status, 'ok');
+  await query(ELM_PG_MAINT, 'select * from app.purge_stale()');
+  assert.equal(await store.aiDeleteConversations(a), 2);
+  await store.deleteUser(b);
+});
+
+test('Stripe no banco: vincular, liberar, não encurtar, cancelar; o app não consegue', { skip }, async () => {
+  const store = await createNeonStore({ sql: pgSql(pg, ELM_PG_APP) });
+  const billing = createBillingStore({ sql: (strings, ...values) => query(ELM_PG_BILLING, strings.reduce((t, s, i) => t + '$' + i + s), values) });
+  const u = 'ai-s-' + run, sub = 'sub_' + run, cus = 'cus_' + run;
+  await store.aiStatus(u);
+  assert.equal(await billing.bind('ninguem-' + run, 'cus_x' + run, 'sub_x' + run, 'e0' + run), 'no_user');
+  assert.equal(await billing.bind(u, cus, sub, 'e1' + run), 'ok');
+  assert.equal(await billing.bind(u, cus, sub, 'e1' + run), 'duplicate');
+  assert.equal((await billing.userBySubscription(sub)).user, u);
+  const later = new Date(Date.now() + 60 * 86400_000), sooner = new Date(Date.now() + 10 * 86400_000);
+  assert.equal(await billing.grant({ user: u, validUntil: later, questions: 30, subscription: sub, eventId: 'e2' + run }), 'ok');
+  await billing.grant({ user: u, validUntil: sooner, questions: 30, subscription: sub, eventId: 'e3' + run });
+  assert.ok(Date.parse((await store.aiStatus(u)).plan.validUntil) > sooner.getTime() + 86400_000);
+  // Outra assinatura com a atual ainda paga, ou cliente de outra conta: nada é trocado
+  assert.equal(await billing.bind(u, cus, 'sub_nova' + run, 'e6' + run), 'conflict');
+  assert.equal((await billing.userBySubscription(sub)).user, u);
+  await store.aiStatus('ai-s2-' + run);
+  assert.equal(await billing.bind('ai-s2-' + run, cus, 'sub_2' + run, 'e7' + run), 'conflict');
+  await billing.revoke({ user: u, subscription: 'sub_antiga', status: 'canceled', until: new Date(), eventId: 'e4' + run });
+  assert.equal((await store.aiStatus(u)).plan.status, 'active');
+  await billing.revoke({ user: u, subscription: sub, status: 'canceled', until: new Date(), eventId: 'e5' + run });
+  assert.ok(Date.parse((await store.aiStatus(u)).plan.validUntil) <= Date.now() + 1000);
+  // A mesma assinatura já encerrada não volta (fatura atrasada); uma nova entra
+  assert.equal(await billing.grant({ user: u, validUntil: later, questions: 30, subscription: sub, eventId: 'e8' + run }), 'ok');
+  const ended = (await store.aiStatus(u)).plan;
+  assert.equal(ended.status, 'canceled');
+  assert.ok(Date.parse(ended.validUntil) <= Date.now() + 1000);
+  assert.equal(await billing.bind(u, cus, 'sub_nova' + run, 'e9' + run), 'ok');
+  assert.equal(await billing.grant({ user: u, validUntil: later, questions: 30, subscription: 'sub_nova' + run, eventId: 'e10' + run }), 'ok');
+  assert.equal((await store.aiStatus(u)).plan.status, 'active');
+  await store.deleteUser('ai-s2-' + run);
+  await assert.rejects(query(ELM_PG_APP, `select app.ai_bind('${u}', 'c', 's', null)`), { code: '42501' });
+  await assert.rejects(query(ELM_PG_APP, `select app.ai_revoke('${u}', '${sub}', 'canceled', null, null)`), { code: '42501' });
+  await assert.rejects(query(ELM_PG_APP, 'select * from app.billing_customer'), { code: '42501' });
 });
