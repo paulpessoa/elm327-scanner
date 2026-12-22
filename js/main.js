@@ -29,5 +29,11 @@ bindVehicle(); bindAlertList(); renderAlertList(); bindOutsideSettings(); lamBin
 if (cfg.vehicle.dist === 'gps') gpsStart();
 renderDash();
 showTab(location.hash.slice(1));
+// ?demo=1 (botão "Testar sem adaptador" da página /scanner-obd2/): entra no Modo demonstração como o
+// "Testar sem carro" do Painel e tira o parâmetro do endereço para um recarregar não reconectar.
+if (new URLSearchParams(location.search).get('demo') === '1'){
+  history.replaceState(null, '', location.pathname + location.hash);
+  $('btnTryDemo').click();
+}
 
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

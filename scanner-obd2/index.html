@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f151c">
+<link rel="canonical" href="https://elm327-pi.vercel.app/scanner-obd2/">
+<meta property="og:url" content="https://elm327-pi.vercel.app/scanner-obd2/">
+<title>Scanner OBD2 pelo celular: leia o código de falha | ELM327 Scanner</title>
+<meta name="description" content="Leia e entenda o código de falha do carro com um adaptador ELM327, pelo celular ou pelo computador, direto no navegador. Sem instalar nada e sem conta. Dá para testar sem adaptador.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="ELM327 Scanner">
+<meta property="og:title" content="A luz do painel acendeu? Leia o código de falha pelo celular">
+<meta property="og:description" content="Scanner OBD2 no navegador para adaptadores ELM327. Sem instalar nada e sem conta.">
+<meta property="og:image" content="https://elm327-pi.vercel.app/scanner-obd2/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css">
+<script src="landing.js" defer></script>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../"><img src="../icon.svg" alt="" width="28" height="28"> ELM327 Scanner</a>
+  <a class="bar-cta" href="../">Abrir o scanner</a>
+</header>
+
+<main>
+
+<!-- 1. Herói: foto de fundo no computador, abaixo do título no celular -->
+<section class="hero" aria-labelledby="titulo">
+  <div class="hero-photo" role="img" aria-label="Painel de carro à noite com a luz de injeção acesa, um adaptador ELM327 na tomada OBD e um celular no suporte mostrando o painel"></div>
+  <div class="wrap hero-text">
+    <svg class="mil" viewBox="0 0 48 32" aria-hidden="true"><path d="M8 10h5V7h12v3h6l3 4h4v-3h4v12h-4v-3h-4v6H17l-4-4H8v-4H4v-4h4z"/></svg>
+    <h1 id="titulo">A luz do painel acendeu?</h1>
+    <p class="lede">Com um adaptador ELM327 Bluetooth, leia o código de falha pelo celular e entenda o que ele quer dizer antes de ir à oficina.</p>
+    <div class="ctas" id="heroCtas">
+      <a class="btn primary" href="../">Abrir o scanner</a>
+      <a class="btn ghost" href="../?demo=1">Testar sem adaptador</a>
+    </div>
+    <p class="note">Abre no navegador, sem instalar nada e sem conta. No iPhone, só pelo app Bluefy.</p>
+  </div>
+</section>
+
+<!-- 2. Do código à explicação -->
+<section class="sec code" aria-labelledby="h-codigo">
+  <div class="wrap">
+    <h2 id="h-codigo">Do código à explicação</h2>
+    <p class="sub">O carro grava um código. O app explica os mais comuns em português simples.</p>
+    <figure class="translate">
+      <div class="raw">
+        <span class="raw-label">O carro responde</span>
+        <b class="dtc-code">P0171</b>
+      </div>
+      <svg class="arrow" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M32 3l10 9-10 9"/></svg>
+      <div class="explain">
+        <p class="explain-head"><span class="pill warn">Atenção</span></p>
+        <p class="explain-main">Mistura pobre: está faltando combustível ou sobrando ar.</p>
+        <p class="explain-more">Comum: entrada falsa de ar, bomba ou bico fraco.</p>
+        <p class="explain-tip">Mostre este código ao mecânico.</p>
+      </div>
+      <figcaption>Exemplo: o código P0171 e o texto que o app mostra para ele.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 3. O painel ao vivo: o momento de movimento (o painel acorda quando o carro liga) -->
+<section class="sec live" aria-labelledby="h-painel">
+  <div class="wrap">
+    <h2 id="h-painel">O painel acorda com o motor</h2>
+    <p class="sub">Rotação, temperatura, consumo e o que mais o carro informar. Você escolhe o que fica na tela.</p>
+
+    <div class="cluster" id="cluster">
+      <ul class="tells" aria-hidden="true">
+        <li><svg viewBox="0 0 48 32"><path d="M8 10h5V7h12v3h6l3 4h4v-3h4v12h-4v-3h-4v6H17l-4-4H8v-4H4v-4h4z"/></svg></li>
+        <li><svg viewBox="0 0 48 32"><path d="M8 9h32v18H8zM14 9V6h6v3M28 9V6h6v3M14 18h6M31 15v6M28 18h6"/></svg></li>
+        <li><svg viewBox="0 0 48 32"><path d="M24 4v14M19 9h10M24 18a5 5 0 1 0 0.01 0M10 26c4-3 8 3 14 0s10 3 14 0"/></svg></li>
+        <li><svg viewBox="0 0 48 32"><path d="M6 14h6l4-4h12l4 6 10-4-6 10H14v-8M38 20c0 3 4 3 4 0s-2-5-2-5"/></svg></li>
+      </ul>
+
+      <div class="g g-rpm">
+        <svg viewBox="0 0 200 200" class="dial" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" class="face"/>
+          <path d="M183.5 109.4 A84 84 0 0 1 159.4 159.4" class="redline"/>
+          <g class="marks"><path d="M40.6 159.4L47.7 152.3"/><path d="M24.3 136.4L28.8 134.3"/><path d="M16.5 109.4L26.5 108.3"/><path d="M18.1 81.3L23.0 82.4"/><path d="M28.9 55.3L37.3 60.6"/><path d="M47.6 34.3L50.7 38.2"/><path d="M72.3 20.7L75.6 30.2"/><path d="M100.0 16.0L100.0 21.0"/><path d="M127.7 20.7L124.4 30.2"/><path d="M152.4 34.3L149.3 38.2"/><path d="M171.1 55.3L162.7 60.6"/><path d="M181.9 81.3L177.0 82.4"/><path d="M183.5 109.4L173.5 108.3"/><path d="M175.7 136.4L171.2 134.3"/><path d="M159.4 159.4L152.3 152.3"/></g>
+          <g class="nums"><text x="56" y="144">0</text><text x="38" y="107">1</text><text x="48" y="67">2</text><text x="80" y="41">3</text><text x="120" y="41">4</text><text x="152" y="67">5</text><text x="162" y="107">6</text><text x="144" y="144">7</text></g>
+          <text x="100" y="74" class="unit-x">×1000</text>
+          <g class="needle"><path d="M100 100 L100 28"/><circle cx="100" cy="100" r="8"/></g>
+        </svg>
+        <p class="read"><b>850</b> <span>rpm</span></p>
+        <p class="g-name">Rotação</p>
+      </div>
+
+      <div class="g g-temp">
+        <svg viewBox="0 0 200 130" class="arc" aria-hidden="true">
+          <path d="M20 115 A80 80 0 0 1 180 115" class="track" pathLength="100"/>
+          <path d="M20 115 A80 80 0 0 1 180 115" class="fill" pathLength="100"/>
+        </svg>
+        <p class="read"><b>90</b> <span>°C</span></p>
+        <p class="g-name">Temperatura do motor</p>
+      </div>
+
+      <div class="g g-fuel">
+        <p class="read big"><b>12,4</b> <span>km/L</span></p>
+        <p class="g-name">Consumo agora</p>
+      </div>
+    </div>
+    <p class="caption">Valores ilustrativos. No seu carro, o painel mostra o que ele informar.</p>
+  </div>
+</section>
+
+<!-- 4. O que dá para fazer -->
+<section class="sec feats" aria-labelledby="h-faz">
+  <div class="wrap feats-grid">
+    <h2 id="h-faz">O que dá para fazer</h2>
+    <ul class="feat-list">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17v.5"/></svg>Ler e apagar falhas</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0M12 16l4-5"/></svg>Painel do seu jeito</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M3 20h14M8 8h4M15 9l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>Consumo e viagens</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg>Alertas que você define</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13l2 2 4-4"/></svg>Vistoria de usado em PDF</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>Sondas lambda ao vivo</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 5. Como funciona -->
+<section class="sec how" aria-labelledby="h-como">
+  <div class="wrap how-grid">
+    <div class="how-photo" role="img" aria-label="Adaptador ELM327 pequeno e azul"></div>
+    <div>
+      <h2 id="h-como">Como funciona</h2>
+      <ol class="steps">
+        <li>
+          <h3>Encaixe o adaptador</h3>
+          <p>Um ELM327 Bluetooth BLE na tomada OBD, embaixo do painel, do lado do motorista.</p>
+          <p class="buy">Não tem um? O que usamos nos testes é o <a href="https://meli.la/1EeJTqr" target="_blank" rel="noopener sponsored">mini ELM327 azul</a>. Link de indicação: o app ganha uma comissão e você não paga a mais.</p>
+        </li>
+        <li>
+          <h3>Abra no Chrome ou no Edge</h3>
+          <p>Ligue a chave na posição ON e abra o scanner no navegador.</p>
+        </li>
+        <li>
+          <h3>Toque em Conectar</h3>
+          <p>Escolha Bluetooth ou USB. O app descobre sozinho o protocolo do carro.</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Compatibilidade, com honestidade -->
+<section class="sec compat" aria-labelledby="h-compat">
+  <div class="wrap">
+    <h2 id="h-compat">Funciona no seu aparelho?</h2>
+    <ul class="compat-list">
+      <li class="ok"><b>Android</b><span>No Chrome, com adaptador Bluetooth BLE. Não funciona no Samsung Internet, no Firefox nem com o link aberto dentro do WhatsApp ou do Instagram.</span></li>
+      <li class="ok"><b>Computador</b><span>Chrome ou Edge no Windows, Mac ou Linux.</span></li>
+      <li class="warn"><b>iPhone</b><span>Só pelo app Bluefy, e só com adaptador Bluetooth BLE.</span></li>
+      <li class="warn"><b>Seu carro</b><span>Carros com OBD-II (no Brasil, em geral a partir de 2010). Lê a central do motor, não ABS nem airbag. Nem todo carro informa todos os dados: quando falta um, o app avisa.</span></li>
+      <li class="info"><b>Adaptador</b><span>Precisa de um ELM327 Bluetooth BLE. No computador, também Bluetooth clássico ou USB. A versão Wi-Fi não funciona. Sem adaptador, dá para testar no Modo demonstração.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7. Privacidade e código aberto -->
+<section class="sec priv" aria-labelledby="h-priv">
+  <div class="wrap priv-grid">
+    <h2 id="h-priv">Seus dados ficam no seu aparelho.</h2>
+    <div class="priv-facts">
+      <p>Sem conta, o app funciona inteiro. A nuvem é opcional: só sobe o que você mandar, depois de entrar.</p>
+      <p>O código é aberto, com licença MIT. Dá para ler cada linha <a href="https://github.com/paulpessoa/elm327-scanner" target="_blank" rel="noopener">no GitHub</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Para quem é técnico -->
+<section class="sec tech" aria-labelledby="h-tech">
+  <div class="wrap">
+    <h2 id="h-tech">Para quem é técnico</h2>
+    <ul class="tech-list">
+      <li>Osciloscópio das sondas lambda</li>
+      <li>Comando manual ao adaptador, como <code>ATDP</code> ou <code>010C</code></li>
+      <li>Gravação das leituras em CSV</li>
+      <li>Agente de IA ao vivo por MCP, só leitura, desligado por padrão no servidor (<a href="https://github.com/paulpessoa/elm327-scanner/blob/main/docs/ao-vivo-mcp.md" target="_blank" rel="noopener">como ligar</a>)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 9. Chamada final -->
+<section class="sec final" aria-labelledby="h-final">
+  <div class="wrap">
+    <h2 id="h-final">Veja o que o seu carro está dizendo.</h2>
+    <div class="ctas">
+      <a class="btn primary" href="../">Abrir o scanner</a>
+      <a class="btn ghost" href="../?demo=1">Testar sem adaptador</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>ELM327 Scanner. Código aberto, licença MIT.</p>
+    <nav aria-label="Rodapé">
+      <a href="../privacidade.html">Privacidade</a>
+      <a href="../termos.html">Termos</a>
+      <a href="https://github.com/paulpessoa/elm327-scanner" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="sticky" id="sticky">
+  <a class="btn primary" href="../">Abrir o scanner</a>
+  <a class="btn ghost" href="../?demo=1">Testar sem adaptador</a>
+</div>
+
+</body>
+</html>
