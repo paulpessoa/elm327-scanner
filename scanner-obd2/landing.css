@@ -99,7 +99,7 @@ a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:
 .arc{max-width:260px}
 .arc path{fill:none;stroke-width:14;stroke-linecap:round}
 .arc .track{stroke:#1c2733}
-.arc .fill{stroke:var(--amber);stroke-dasharray:100;stroke-dashoffset:24}  /* 90 °C numa escala de -40 a 130 */
+.arc .fill{stroke:var(--amber);stroke-dasharray:100;stroke-dashoffset:50}  /* 90 °C no meio do arco, como no marcador do carro */
 .read{margin-top:6px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .read b{font-size:clamp(2.2rem,4vw,3.2rem);color:var(--amber);line-height:1;text-shadow:0 0 18px rgba(255,176,0,.35)}
 .read.big b{font-size:clamp(3.6rem,7vw,6rem)}
@@ -117,7 +117,7 @@ a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:
 .cluster.wake .read b{animation:digits 2.8s ease-out both}
 .cluster.wake .tells li{animation:tell 2.8s steps(1,end) both}
 @keyframes sweep{0%{transform:rotate(-135deg)}32%{transform:rotate(135deg)}62%{transform:rotate(-135deg)}78%{transform:rotate(-80deg)}100%{transform:rotate(-102deg)}}
-@keyframes fillup{0%{stroke-dashoffset:100}32%{stroke-dashoffset:0}62%{stroke-dashoffset:100}100%{stroke-dashoffset:24}}
+@keyframes fillup{0%{stroke-dashoffset:100}32%{stroke-dashoffset:0}62%{stroke-dashoffset:100}100%{stroke-dashoffset:50}}
 @keyframes digits{0%,64%{opacity:.12;text-shadow:none}74%{opacity:1;text-shadow:0 0 30px rgba(255,176,0,.8)}100%{opacity:1;text-shadow:0 0 18px rgba(255,176,0,.35)}}
 @keyframes tell{0%{color:var(--line)}6%{color:var(--amber)}64%{color:var(--line)}}
 .cluster.wake .tells li:nth-child(2),.cluster.wake .tells li:nth-child(3){animation-name:tellred}
@@ -212,6 +212,9 @@ a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:
     transition:transform .25s ease}
   .sticky .btn{flex:1 1 0;min-width:0;padding:0 10px;font-size:.98rem}
   .sticky.away{transform:translateY(110%)}
+}
+@media (max-width:400px){
+  .sticky .btn{font-size:.9rem;padding:0 6px}
 }
 @media (max-width:360px){
   .sticky .btn.ghost{display:none}
