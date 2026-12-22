@@ -12,7 +12,7 @@
     const account = typeof cloud !== 'undefined' && cloud.state().available;
     const live = !$('liveBar').hidden;
     return [
-      step('#btnConn', 'bottom', 'end', 'Comece aqui', 'Encaixe o adaptador, ligue a chave e toque em <b>Conectar</b>. Sem carro, use <b>Modo demonstração</b>.'),
+      step('#btnConn', 'bottom', 'end', 'Comece aqui', 'Encaixe o adaptador, ligue a chave e toque em <b>Conectar</b>. Sem carro, toque em <b>Testar sem carro</b>.'),
       step(nav('painel'), 'top', 'start', 'Painel', 'Os números do carro agora.'),
       step(nav('viagens'), 'top', 'start', 'Viagens', 'Distância, consumo e como foi o pé.'),
       step(nav('falhas'), 'top', 'center', 'Falhas', 'Luz de injeção acesa? Veja o motivo aqui.'),
