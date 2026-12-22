@@ -10,13 +10,17 @@ Defined as CSS custom properties in `:root` (`app.css`). The Canvas renderer mir
 
 | Token | Hex | Usage |
 |---|---|---|
-| `--bg` | `#1b2430` | Page background, header, dialogs. Also `theme_color` / `background_color` in the manifest. |
-| `--panel` | `#243140` | Cards, tiles, buttons, list rows (`.tile`, `.scard`, `.mon`, `.dtc`). |
-| `--panel2` | `#0f151c` | Recessed surfaces: inputs, widgets, gauge face, bottom nav. Same as `C.face` in canvas. |
-| `--line` | `#34465a` | Borders and dividers. |
-| `--text` | `#e9e6de` | Primary text (warm off-white). |
+| `--bg` | `#0f151c` | Page and top bar background. Also the manifest `theme_color` / `background_color`. |
+| `--panel` | `#1b2430` | Blocks, list rows, sheets and dialogs (`.tile`, `.mon`, `.dtc`). |
+| `--raise` | `#243140` | Secondary button, block inside a sheet, AI answer. |
+| `--panel2` | `#0b1016` | Wells: fields, gauges, simple mode cluster, bottom bar. Same as `C.face` on canvas. |
+| `--line` | `#34465a` | Dividers only (below 3:1 as an outline). |
+| `--edge` | `#6b7f94` | Outline of fields and secondary buttons. |
+| `--text` | `#e9e6de` | Main text (warm white). |
+| `--soft` | `#cfd6de` | Explanatory text. |
 | `--muted` | `#93a1b1` | Secondary text, labels, inactive nav items. |
-| `--lcd` | `#ffb000` | Brand / accent amber: primary button, active tab, `h3`, big readouts, focus ring, code text. |
+| `--lcd` | `#ffb000` | Brand amber, only for live readings, primary action, active item, focus and code. |
+| `--on-amber` | `#1b1300` | Text on amber. |
 | `--ok` | `#4cc38a` | Normal state, connected dot, "Tudo certo". |
 | `--warn` | `#f0b429` | Attention state, warning banner border, connecting dot. |
 | `--bad` | `#ef5350` | Problem state, alerts, status dots and fills, danger button border, disconnected dot. |
@@ -28,8 +32,7 @@ Other fixed colors used in the CSS and canvas:
 
 | Value | Usage |
 |---|---|
-| `#1b1300` | Text on amber (primary button, selected chip). |
-| `#06210f`, `#2a1d00`, `#fff` | Icon text on ok / warn / bad status circles (`.s-ok .sicon` etc.). |
+| `#06210f`, `#2a1d00`, `#2a0605` | Icon inside the ok / warn / bad status circles (`.s-ok .sicon` etc.). |
 | `#3a2a12` | Warning banner background. |
 | `#05080b` | Lambda oscilloscope background (`.lamwrap`). |
 | `#16202b` | Secondary gauge face (`C.face2`). |
@@ -51,25 +54,27 @@ Scale (rem, relative to the browser default):
 | Element | Size |
 |---|---|
 | Battery voltage readout `.volt` | `clamp(3.5rem, 20vw, 6rem)`, amber with glow |
-| Simple-mode card value `.scard b` | 2.1rem |
+| Simple-mode value `.scard b` | 2.75rem |
 | Live tile value `.tile b` | 1.7rem, amber |
-| Status title `.sstatus b` | 1.45rem |
-| Sub-screen title `.subhead h2` | 1.15rem |
-| Section title `h2` | 1.05rem with bottom border |
-| `h3` | 0.95rem, amber |
-| Small / helper `.small` | 0.85rem |
-| Bottom nav labels | 0.72rem (0.8rem in landscape) |
+| Status title `.sstatus b` | 1.75rem |
+| Fault code `.dtc b` | 2.25rem, monospace |
+| Sub-screen and sheet title | 1.5rem |
+| Section title `h2` | 1.25rem, no border |
+| `h3` | 1.0625rem in `--text` |
+| Body / `.small` | 1.0625rem / 0.9375rem |
+| Smallest label (bottom nav, `.tile small`) | 0.8125rem |
 
 Numbers use `font-variant-numeric: tabular-nums` everywhere values change live, so digits do not jump. Line height is 1.5 for paragraphs.
 
 ## Spacing, radius and elevation
 
-- **Layout width:** `main` and the top bar are capped at `820px`, padding `12px 16px 32px`.
+- **Layout width:** `main` and the top bar are capped at `1080px`; paragraphs at 68ch.
 - **Layout tokens:** `--top` (76 px) reserves the height of the fixed top bar and `--bnav` (62 px) the height of the bottom nav. The `html` scroll padding uses both, and the `body` bottom padding uses `--bnav`, so focus and anchors do not hide behind either bar. On short landscape screens they drop to 52 px and 46 px.
-- **Spacing rhythm:** gaps of 6, 8 and 10 px between items; 12 px inner padding on buttons, 10 to 16 px on cards.
+- **Spacing rhythm:** 8, 12, 16, 24 and 32 px. Buttons are at least 48 px (52 px for the main action on a screen), chips 44 px.
 - **Grids:** tiles `repeat(auto-fill, minmax(150px, 1fr))`; tools `minmax(230px, 1fr)`; dashboard grid driven by `--cols` (default 2) and `--row` (default 80px) with `grid-auto-flow: row dense`.
-- **Radius scale:** 7-8 px (mini buttons, pills in replay), 10 px (buttons, inputs, tiles, rows), 12 px (widgets, cards, healthbar), 14 px (gauge, simple cards, tool buttons), 16 px (status card, dialog), 18 px (bottom sheet top corners), 999 px / 50% (chips, level pills, dots, swatches).
-- **Elevation:** flat surfaces separated by color and 1 px borders, not drop shadows. Glow is used as a signal: connected dot (`0 0 8px var(--ok)`), amber text glow on the voltage readout, and a pulsing red box-shadow (`@keyframes wpulse`) on a widget in alert.
+- **Radius scale:** `--r-ctl` 12 px (controls), `--r-card` 16 px (blocks), `--r-hero` 20 px (cluster and sheets), 999 px / 50% (chips, pills, dots).
+- **Elevation:** surfaces separated by color and 1 px borders. Shadow (`--lift`) only on sheets and dialogs. Glow is a signal: connected dot, live number (`--glow`) and the pulsing red (`@keyframes wpulse`) on a widget in alert.
+- **Motion:** `--t-fast` 120 ms for touch, `--t-base` 200 ms for sheets and state.
 
 ## Breakpoints and modes
 
@@ -87,7 +92,7 @@ Numbers use `font-variant-numeric: tabular-nums` everywhere values change live, 
 
 - Inline SVG, 24x24 viewBox, stroke only (`fill: none; stroke: currentColor; stroke-width: 1.8; round caps and joins`), rendered at 22 px (20 px in landscape). Used in the bottom nav (gauge, route, warning triangle, wrench, sliders) and the share button.
 - Unicode glyphs for small affordances: `‹` back, `▾` car switcher, `＋` add to dashboard, `✓` added.
-- A few emoji in content text (for example a thumbs-up on "no faults", a pin on the GPS button), not as UI icons.
+- Icon-only buttons (edit and full screen) swap the drawing with the `on` class and carry an `aria-label`. A few emoji in content text, such as a pin on the GPS button, not as UI icons.
 - App icon: `icon.svg` plus 192/512 PNG and a maskable 512.
 
 ## Core components
@@ -103,11 +108,11 @@ Numbers use `font-variant-numeric: tabular-nums` everywhere values change live, 
 | Banner | `.banner` | amber-bordered warning for browser/environment problems; hidden when empty |
 | Health bar | `.healthbar` | `.warn`, `.bad` translucent backgrounds |
 | Status card | `.sstatus` + `.sicon` | `.s-ok`, `.s-warn`, `.s-bad` (border and filled circle icon) |
-| Simple card | `.scard` | big number + unit, `.lvl` pill, helper text, "i" button |
+| Simple card | `.scards` / `.scard` | one block with dividers (the "cluster"); big number + unit, `.lvl` pill, "i" button; warn and bad tint the cell |
 | Level pill | `.lvl` | `.lvl-ok`, `.lvl-warn`, `.lvl-bad`, `.lvl-info`, `.lvl-na` |
 | Live tile | `.tile` | `.na` (gray, unsupported), `.txt` (text value), info and add buttons |
 | Dashboard widget | `.wg` + canvas | 6 types from `WTYPES`: `dial` (needle), `arc`, `digital`, `hbar`, `vbar`, `graph`; options for color, size (w x h), peak marker, min/avg/max, history window; `.alerting` pulse |
-| Fault row | `.dtc` | monospace red code, plain-language text, search link |
+| Fault row | `.dtc` | large red code, plain-language text (`.dtc-main`), type (`.dtc-type`), search link |
 | Monitor row | `.mon` | label + `ok` / `warn` value |
 | Diagnosis line | `.dg` | left border colored by level |
 | Dialog / bottom sheet | `dialog`, `dialog.sheet` | centered dialog or bottom sheet (`max-height: 85dvh`), closes on backdrop tap |

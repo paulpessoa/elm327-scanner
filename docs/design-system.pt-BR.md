@@ -10,13 +10,17 @@ Definidas como variáveis CSS em `:root` (`app.css`). O desenho em canvas repete
 
 | Token | Hex | Uso |
 |---|---|---|
-| `--bg` | `#1b2430` | Fundo da página, topo, diálogos. Também `theme_color` / `background_color` no manifest. |
-| `--panel` | `#243140` | Cartões, blocos, botões, linhas de lista (`.tile`, `.scard`, `.mon`, `.dtc`). |
-| `--panel2` | `#0f151c` | Superfícies rebaixadas: campos, mostradores, fundo do ponteiro, barra de baixo. Igual a `C.face` no canvas. |
-| `--line` | `#34465a` | Bordas e divisórias. |
+| `--bg` | `#0f151c` | Fundo da página e topo. Também `theme_color` / `background_color` no manifest. |
+| `--panel` | `#1b2430` | Blocos, linhas de lista, folhas e diálogos (`.tile`, `.mon`, `.dtc`). |
+| `--raise` | `#243140` | Botão secundário, bloco dentro de folha, resposta da IA. |
+| `--panel2` | `#0b1016` | Poços: campos, mostradores, cluster do modo simples, barra de baixo. Igual a `C.face` no canvas. |
+| `--line` | `#34465a` | Só divisória (não passa 3:1 como contorno). |
+| `--edge` | `#6b7f94` | Contorno de campo e de botão secundário. |
 | `--text` | `#e9e6de` | Texto principal (branco quente). |
+| `--soft` | `#cfd6de` | Texto de explicação. |
 | `--muted` | `#93a1b1` | Texto secundário, rótulos, itens inativos da barra. |
-| `--lcd` | `#ffb000` | Âmbar da marca: botão principal, aba ativa, `h3`, leituras grandes, anel de foco, código. |
+| `--lcd` | `#ffb000` | Âmbar da marca, só para leitura ao vivo, ação principal, item ativo, foco e código. |
+| `--on-amber` | `#1b1300` | Texto sobre âmbar. |
 | `--ok` | `#4cc38a` | Estado normal, bolinha conectada, "Tudo certo". |
 | `--warn` | `#f0b429` | Atenção, borda do aviso, bolinha conectando. |
 | `--bad` | `#ef5350` | Problema, alertas, bolinhas e preenchimentos de estado, borda do botão de perigo, bolinha desconectada. |
@@ -28,8 +32,7 @@ Outras cores fixas no CSS e no canvas:
 
 | Valor | Uso |
 |---|---|
-| `#1b1300` | Texto sobre âmbar (botão principal, chip selecionado). |
-| `#06210f`, `#2a1d00`, `#fff` | Ícone dentro dos círculos de estado ok / atenção / grave (`.s-ok .sicon` etc.). |
+| `#06210f`, `#2a1d00`, `#2a0605` | Ícone dentro dos círculos de estado ok / atenção / grave (`.s-ok .sicon` etc.). |
 | `#3a2a12` | Fundo do aviso (banner). |
 | `#05080b` | Fundo do osciloscópio das sondas (`.lamwrap`). |
 | `#16202b` | Segundo tom do mostrador (`C.face2`). |
@@ -51,25 +54,27 @@ Escala (rem, relativa ao padrão do navegador):
 | Elemento | Tamanho |
 |---|---|
 | Leitura da bateria `.volt` | `clamp(3.5rem, 20vw, 6rem)`, âmbar com brilho |
-| Valor do cartão do modo simples `.scard b` | 2.1rem |
+| Valor do modo simples `.scard b` | 2.75rem |
 | Valor do bloco ao vivo `.tile b` | 1.7rem, âmbar |
-| Título do estado `.sstatus b` | 1.45rem |
-| Título de subtela `.subhead h2` | 1.15rem |
-| Título de seção `h2` | 1.05rem com borda embaixo |
-| `h3` | 0.95rem, âmbar |
-| Pequeno / ajuda `.small` | 0.85rem |
-| Rótulos da barra de baixo | 0.72rem (0.8rem deitado) |
+| Título do estado `.sstatus b` | 1.75rem |
+| Código de falha `.dtc b` | 2.25rem, monoespaçado |
+| Título de subtela e de folha | 1.5rem |
+| Título de seção `h2` | 1.25rem, sem borda |
+| `h3` | 1.0625rem em `--text` |
+| Texto corrido / `.small` | 1.0625rem / 0.9375rem |
+| Rótulo mínimo (barra de baixo, `.tile small`) | 0.8125rem |
 
 Números usam `font-variant-numeric: tabular-nums` em tudo que muda ao vivo, para os dígitos não pularem. Parágrafos com altura de linha 1.5.
 
 ## Espaçamento, raios e elevação
 
-- **Largura:** `main` e a barra do topo vão até `820px`, com padding `12px 16px 32px`.
+- **Largura:** `main` e a barra do topo vão até `1080px`; parágrafos até 68ch.
 - **Tokens de layout:** `--top` (76 px) reserva a altura da barra fixa do topo e `--bnav` (62 px) a da barra de baixo. O espaço de rolagem do `html` usa os dois, e o padding de baixo do `body` usa o `--bnav`, para foco e âncoras não ficarem escondidos atrás das barras. Em tela baixa deitada, caem para 52 px e 46 px.
-- **Ritmo:** espaços de 6, 8 e 10 px entre itens; 12 px dentro dos botões, 10 a 16 px nos cartões.
+- **Ritmo:** 8, 12, 16, 24 e 32 px. Botão com 48 px no mínimo (52 px na ação principal da tela), chip com 44 px.
 - **Grades:** blocos `repeat(auto-fill, minmax(150px, 1fr))`; ferramentas `minmax(230px, 1fr)`; painel controlado por `--cols` (padrão 2) e `--row` (padrão 80px) com `grid-auto-flow: row dense`.
-- **Raios:** 7-8 px (botões mini, pílulas do replay), 10 px (botões, campos, blocos, linhas), 12 px (mostradores, cartões, healthbar), 14 px (gauge, cartões simples, botões de ferramenta), 16 px (cartão de estado, diálogo), 18 px (cantos de cima da folha), 999 px / 50% (chips, pílulas, bolinhas, amostras de cor).
-- **Elevação:** superfícies planas separadas por cor e bordas de 1 px, sem sombra projetada. Brilho é usado como sinal: bolinha conectada (`0 0 8px var(--ok)`), brilho âmbar na leitura de tensão e uma sombra vermelha pulsando (`@keyframes wpulse`) no mostrador em alerta.
+- **Raios:** `--r-ctl` 12 px (controles), `--r-card` 16 px (blocos), `--r-hero` 20 px (cluster e folhas), 999 px / 50% (chips, pílulas, bolinhas).
+- **Elevação:** superfícies separadas por cor e bordas de 1 px. Sombra (`--lift`) só em folhas e diálogos. Brilho é sinal: bolinha conectada, número ao vivo (`--glow`) e o vermelho pulsando (`@keyframes wpulse`) no mostrador em alerta.
+- **Movimento:** `--t-fast` 120 ms no toque, `--t-base` 200 ms na folha e no estado.
 
 ## Pontos de quebra e modos
 
@@ -87,7 +92,7 @@ Números usam `font-variant-numeric: tabular-nums` em tudo que muda ao vivo, par
 
 - SVG embutido, viewBox 24x24, só traço (`fill: none; stroke: currentColor; stroke-width: 1.8; pontas e junções arredondadas`), desenhado em 22 px (20 px deitado). Usado na barra de baixo (mostrador, trajeto, triângulo de aviso, chave inglesa, controles deslizantes) e no botão de compartilhar.
 - Caracteres Unicode para detalhes: `‹` voltar, `▾` troca de carro, `＋` adicionar ao painel, `✓` adicionado.
-- Alguns emojis no texto (por exemplo, joinha em "nenhuma falha", alfinete no botão do GPS), não como ícone de interface.
+- Botões só com ícone (editar e tela cheia) trocam o desenho pela classe `on` e têm `aria-label`. Alguns emojis no texto, como o alfinete no botão do GPS, não como ícone de interface.
 - Ícone do app: `icon.svg` mais PNG 192/512 e um 512 maskable.
 
 ## Componentes principais
@@ -103,11 +108,11 @@ Números usam `font-variant-numeric: tabular-nums` em tudo que muda ao vivo, par
 | Aviso | `.banner` | borda âmbar para problemas do navegador/ambiente; some quando vazio |
 | Barra de saúde | `.healthbar` | fundos translúcidos `.warn`, `.bad` |
 | Cartão de estado | `.sstatus` + `.sicon` | `.s-ok`, `.s-warn`, `.s-bad` (borda e círculo preenchido) |
-| Cartão simples | `.scard` | número grande + unidade, pílula `.lvl`, texto de ajuda, botão "i" |
+| Cartão simples | `.scards` / `.scard` | um bloco só com divisórias (o "cluster"); número grande + unidade, pílula `.lvl`, botão "i"; atenção e grave tingem a célula |
 | Pílula de nível | `.lvl` | `.lvl-ok`, `.lvl-warn`, `.lvl-bad`, `.lvl-info`, `.lvl-na` |
 | Bloco ao vivo | `.tile` | `.na` (cinza, não suportado), `.txt` (valor em texto), botões de info e de adicionar |
 | Mostrador do painel | `.wg` + canvas | 6 tipos em `WTYPES`: `dial` (ponteiro), `arc`, `digital`, `hbar`, `vbar`, `graph`; opções de cor, tamanho (l x a), marca de pico, mín/méd/máx, janela de histórico; pulso `.alerting` |
-| Linha de falha | `.dtc` | código monoespaçado em vermelho, texto simples, link de pesquisa |
+| Linha de falha | `.dtc` | código grande em vermelho, explicação (`.dtc-main`), tipo (`.dtc-type`), link de pesquisa |
 | Linha de monitor | `.mon` | rótulo + valor `ok` / `warn` |
 | Linha de diagnóstico | `.dg` | borda esquerda com a cor do nível |
 | Diálogo / folha | `dialog`, `dialog.sheet` | diálogo central ou folha de baixo (`max-height: 85dvh`), fecha ao tocar fora |

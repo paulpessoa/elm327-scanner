@@ -683,8 +683,9 @@ async function fetchDTC(mode){
   return [...codes];
 }
 async function readDTC(mode){ renderDTC(mode, await fetchDTC(mode)); }
-const dtcRow = c => '<div class="dtc"><b>' + c + '</b><span class="small">' + (dtcPlain(c) ? esc(dtcPlain(c)[0]) + '<br>' : '') + esc(dtcInfo(c)) + '</span>' +
-  '<a href="https://www.google.com/search?q=' + c + '+OBD2" target="_blank" rel="noopener">pesquisar</a></div>';
+const dtcRow = c => '<div class="dtc"><b>' + c + '</b>' + (dtcPlain(c) ? '<span class="dtc-main">' + esc(dtcPlain(c)[0]) + '</span>' : '') +
+  '<span class="dtc-type">' + esc(dtcInfo(c)) + '</span><a href="https://www.google.com/search?q=' + c + '+OBD2" target="_blank" rel="noopener">pesquisar</a></div>';
+const dtcNone = (title, text) => '<div class="sstatus s-ok"><div class="sicon" aria-hidden="true">✓</div><div><b>' + title + '</b>' + (text ? '<p>' + text + '</p>' : '') + '</div></div>';
 const DTC_TITLE = { '03': 'Falhas confirmadas', '07': 'Falhas em observação', '0A': 'Falhas permanentes' };
 const DTC_HINT = { '03': 'A central confirmou o defeito. Costuma acender a luz de injeção.',
   '07': 'A central viu o problema pelo menos uma vez e ainda está confirmando.',
@@ -692,7 +693,7 @@ const DTC_HINT = { '03': 'A central confirmou o defeito. Costuma acender a luz d
 function renderDTC(mode, list){
   const codes = [...new Set(list)];
   $('dtcOut').innerHTML = '<h3>' + DTC_TITLE[mode] + '</h3>' + (codes.length ? codes.map(dtcRow).join('')
-    : '<div class="empty">Nenhuma falha ' + (mode === '03' ? 'confirmada' : 'em observação') + '. 👍</div>');
+    : dtcNone('Nenhuma falha ' + (mode === '03' ? 'confirmada' : 'em observação')));
 }
 // Uma leitura só: confirmadas (03), em observação (07) e permanentes (0A, nem todo carro tem)
 async function readAllDTC(){
@@ -703,7 +704,7 @@ async function readAllDTC(){
   const when = 'Verificado às ' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '.';
   const parts = Object.entries(got).filter(([, l]) => l?.length);
   $('dtcOut').innerHTML = !parts.length
-    ? '<div class="empty"><b>Nenhuma falha encontrada. 👍</b><br><span class="small">' + when + ' Nada confirmado, nada em observação' + (got['0A'] ? ', nada permanente' : '') + '.</span></div>'
+    ? dtcNone('Nenhuma falha encontrada', when + ' Nada confirmado, nada em observação' + (got['0A'] ? ', nada permanente' : '') + '.')
     : '<p class="small muted">' + when + '</p>' + parts.map(([m, l]) => '<h3>' + DTC_TITLE[m] + ' (' + l.length + ')</h3><p class="small muted">' + DTC_HINT[m] + '</p>' + l.map(dtcRow).join('')).join('');
 }
 $('btnDtc').onclick = () => readAllDTC().catch(e => { log('⚠ ' + e.message); $('dtcOut').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
