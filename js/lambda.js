@@ -256,7 +256,7 @@ function lamDraw(now){
   }
   if (!lamOn && !store.get(pre.key)){
     g.fillStyle = C.muted; g.font = 600 + ' ' + 13 * dpr + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(link ? 'Toque em “Iniciar leitura das sondas”' : 'Conecte o scanner (ou use o modo demonstração)', pl + w / 2, H / 2);
+    g.fillText(link ? 'Toque em “Iniciar leitura das sondas”' : 'Conecte o scanner (ou toque em Testar sem carro)', pl + w / 2, H / 2);
   }
 }
 
