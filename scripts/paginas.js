@@ -38,7 +38,7 @@ const PAGINAS = [
     cta: 'Ler o código do meu carro',
     visual: () => {
       const p = dtcPlain('P0300');
-      return '<figure class="card-ex">\n        <b class="dtc-code">P0300</b>\n        <p class="explain-main">' + esc(p[0]) + '</p>\n        <p class="explain-more">' + esc(MISFIRE) + '</p>\n        <figcaption>Exemplo: o que o app mostra para o código P0300.</figcaption>\n      </figure>';
+      return '<figure class="card-ex bad">\n        <b class="dtc-code">P0300</b>\n        <p class="explain-main">' + esc(p[0]) + '</p>\n        <p class="explain-more">' + esc(MISFIRE) + '</p>\n        <figcaption>Exemplo: o que o app mostra para o código P0300.</figcaption>\n      </figure>';
     },
     secoes: () => [
       sec('how', 'Posso continuar rodando?', facts([
@@ -73,7 +73,7 @@ const PAGINAS = [
         ['info', 'Códigos apagados', 'Distância e partidas desde a última limpeza, e testes internos que ainda não terminaram.'],
         ['info', 'Motor ligado', 'Tensão da bateria e do alternador, temperatura do motor e mistura de combustível.'],
         ['info', 'Chassi', 'O número que a central informa, para comparar com o documento.'],
-        ['warn', 'Seu carro', 'Precisa ter OBD-II (no Brasil, em geral a partir de 2010). Nem todo carro informa todos esses dados: quando falta um, o app avisa.']
+        ['warn', 'Seu carro', 'Precisa ter OBD-II (no Brasil, em geral a partir de 2010). Nem todo carro informa todos esses dados: quando falta um, o laudo mostra que o carro não informa.']
       ])),
       sec('how', 'Como fazer', steps([
         ['Leve o adaptador', ADAPT],
