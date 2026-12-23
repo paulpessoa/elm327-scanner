@@ -48,6 +48,11 @@ $('btnPgDel').onclick = () => {
   cfg.pages.splice(cfg.page, 1); cfg.page = Math.max(0, cfg.page - 1); saveCfg(); renderDash(); dashNeed();
 };
 
+// Botões só com ícone: o estado troca o desenho (CSS, classe "on") e o nome para leitor de tela
+function iconBtn(id, on, label){
+  const b = $(id);
+  b.classList.toggle('on', on); b.setAttribute('aria-label', label); b.title = label;
+}
 function renderDash(){
   renderPages();
   const ws = page().w;
@@ -59,7 +64,7 @@ function renderDash(){
       (editMode ? '<div class="wtools"><button data-act="left" aria-label="Mover para trás">◀</button><button data-act="cfg" aria-label="Configurar">⚙</button>' +
         '<button data-act="right" aria-label="Mover para frente">▶</button><button data-act="del" aria-label="Remover">✕</button></div>' : '') + '</div>';
   }).join('') + (editMode || !ws.length ? '<button class="wg wadd" data-act="add">＋ Adicionar mostrador</button>' : '');
-  $('btnEdit').textContent = editMode ? '✓ Concluir' : '✎ Editar';
+  iconBtn('btnEdit', editMode, editMode ? 'Concluir edição' : 'Editar painel');
   layoutDash();
 }
 
@@ -228,7 +233,7 @@ $('btnFull').onclick = async () => {
   } catch (e) { alert('Este navegador não permitiu tela cheia.'); }
 };
 document.addEventListener('fullscreenchange', () => {
-  $('btnFull').textContent = document.fullscreenElement ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+  iconBtn('btnFull', !!document.fullscreenElement, document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia');
   setTimeout(layoutDash, 120); kickDraw();
 });
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#1b2430">
+<meta name="theme-color" content="#0f151c">
 <meta name="description" content="Scanner OBD-II no navegador para adaptadores ELM327: painel personalizável, osciloscópio das sondas lambda, alertas, consumo e códigos de falha.">
 <title>ELM327 Scanner</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/driver/driver.css?v=16">
-<link rel="stylesheet" href="app.css?v=16">
+<link rel="stylesheet" href="vendor/driver/driver.css?v=17">
+<link rel="stylesheet" href="app.css?v=17">
 </head>
 <body>
 <header class="top">
@@ -48,7 +48,7 @@
       <button id="btnTryDemo" class="link" type="button">Testar sem carro</button>
       <p class="small muted">Sem adaptador? <a href="https://meli.la/1EeJTqr" target="_blank" rel="noopener sponsored">Veja o que usamos</a> (link de indicação).</p>
     </div>
-    <div id="modeChips" class="chips modes" role="tablist" aria-label="Tipo de painel">
+    <div id="modeChips" class="chips modes segm" role="tablist" aria-label="Tipo de painel">
       <button class="chip" role="tab" data-mode="simple" aria-selected="false">Simples</button>
       <button class="chip" role="tab" data-mode="full" aria-selected="false">Completo</button>
     </div>
@@ -61,8 +61,8 @@
         <div id="pages" class="chips" role="tablist" aria-label="Páginas do painel"></div>
         <div class="dashbtns">
           <button id="btnDash" class="primary" data-conn disabled>▶ Ler painel</button>
-          <button id="btnEdit">✎ Editar</button>
-          <button id="btnFull">⛶ Tela cheia</button>
+          <button id="btnEdit" class="ico" aria-label="Editar painel" title="Editar painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg><span>Concluir</span></button>
+          <button id="btnFull" class="ico" aria-label="Tela cheia" title="Tela cheia"><svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>
       <div id="pageEdit" class="row small" hidden>
@@ -749,6 +749,7 @@
     <p id="ctMsg" class="small ctmsg" role="status"></p>
 
     <div id="ctLogin" hidden>
+      <h2>Entrar na conta</h2>
       <form id="ctEmailForm" class="ctform" novalidate>
         <label for="ctEmail">Seu e-mail</label>
         <input id="ctEmail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" maxlength="254" aria-describedby="ctErr" required>
@@ -886,9 +887,9 @@
   <div class="ibody">
     <h2 id="connTitle">Conectar</h2>
     <div class="conn">
-      <button id="btnBle" data-m="ble"><b>Bluetooth BLE</b><span>Não pede PIN.</span></button>
-      <button id="btnSerial" data-m="serial"><b>Bluetooth clássico ou USB</b><span>Pede PIN (1234 ou 0000). Pareie antes.</span></button>
-      <button id="btnDemo" data-m="demo"><b>Modo demonstração</b><span>Sem carro e sem adaptador.</span></button>
+      <button id="btnBle" data-m="ble"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg><b>Bluetooth BLE</b><span>Não pede PIN.</span></button>
+      <button id="btnSerial" data-m="serial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg><b>Bluetooth clássico ou USB</b><span>Pede PIN (1234 ou 0000). Pareie antes.</span></button>
+      <button id="btnDemo" data-m="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg><b>Modo demonstração</b><span>Sem carro e sem adaptador.</span></button>
     </div>
     <p class="small muted">Não tem adaptador? O que usamos nos testes é o <a href="https://meli.la/1EeJTqr" target="_blank" rel="noopener sponsored">mini ELM327 azul</a> (<a href="https://meli.la/1vc4oe3" target="_blank" rel="noopener sponsored">outro anúncio</a>). Link de indicação: o app ganha uma comissão e você não paga a mais.</p>
   </div>
@@ -915,7 +916,7 @@
   <div class="ibody">
     <h2 id="aiTitle">Mecânico IA</h2>
     <p class="small muted">Pode errar e não substitui o mecânico. <a href="termos.html" target="_blank" rel="noopener">Termos</a> · <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
-    <div id="aiModes" class="chips" role="group" aria-label="Como usar a IA">
+    <div id="aiModes" class="chips segm" role="group" aria-label="Como usar a IA">
       <button type="button" class="chip" data-mode="sub" aria-pressed="true">Assinatura</button>
       <button type="button" class="chip" data-mode="own" aria-pressed="false">Minha chave</button>
     </div>
@@ -1047,34 +1048,34 @@
   <div class="row dlgbtns"><button id="infoClose" class="primary">Entendi</button></div>
 </dialog>
 
-<script src="js/config.js?v=16"></script>
-<script src="js/engine.js?v=16"></script>
-<script src="js/core.js?v=16"></script>
-<script src="js/gauges.js?v=16"></script>
-<script src="js/dash.js?v=16"></script>
-<script src="js/alerts.js?v=16"></script>
-<script src="js/lambda.js?v=16"></script>
-<script src="js/outside.js?v=16"></script>
-<script src="js/explain.js?v=16"></script>
-<script src="js/gps.js?v=16"></script>
-<script src="js/cars.js?v=16"></script>
-<script src="js/trips.js?v=16"></script>
-<script src="js/health.js?v=16"></script>
-<script src="js/maint.js?v=16"></script>
-<script src="js/settings.js?v=16"></script>
-<script src="js/demo.js?v=16"></script>
-<script src="js/motion.js?v=16"></script>
-<script src="js/rec.js?v=16"></script>
-<script src="js/inspect.js?v=16"></script>
-<script src="js/nav.js?v=16"></script>
-<script src="js/main.js?v=16"></script>
-<script src="js/cloud.js?v=16"></script>
-<script src="js/account.js?v=16"></script>
-<script src="js/live.js?v=16"></script>
-<script src="js/agent.js?v=16"></script>
-<script src="js/byok.js?v=16"></script>
-<script src="js/mechanic.js?v=16"></script>
-<script src="vendor/driver/driver.js.iife.js?v=16"></script>
-<script src="js/guide.js?v=16"></script>
+<script src="js/config.js?v=17"></script>
+<script src="js/engine.js?v=17"></script>
+<script src="js/core.js?v=17"></script>
+<script src="js/gauges.js?v=17"></script>
+<script src="js/dash.js?v=17"></script>
+<script src="js/alerts.js?v=17"></script>
+<script src="js/lambda.js?v=17"></script>
+<script src="js/outside.js?v=17"></script>
+<script src="js/explain.js?v=17"></script>
+<script src="js/gps.js?v=17"></script>
+<script src="js/cars.js?v=17"></script>
+<script src="js/trips.js?v=17"></script>
+<script src="js/health.js?v=17"></script>
+<script src="js/maint.js?v=17"></script>
+<script src="js/settings.js?v=17"></script>
+<script src="js/demo.js?v=17"></script>
+<script src="js/motion.js?v=17"></script>
+<script src="js/rec.js?v=17"></script>
+<script src="js/inspect.js?v=17"></script>
+<script src="js/nav.js?v=17"></script>
+<script src="js/main.js?v=17"></script>
+<script src="js/cloud.js?v=17"></script>
+<script src="js/account.js?v=17"></script>
+<script src="js/live.js?v=17"></script>
+<script src="js/agent.js?v=17"></script>
+<script src="js/byok.js?v=17"></script>
+<script src="js/mechanic.js?v=17"></script>
+<script src="vendor/driver/driver.js.iife.js?v=17"></script>
+<script src="js/guide.js?v=17"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 // { title, unit, lo, hi, dec, v (valor real), a (valor animado), color, zones, alert, peak, hist, stats, win, auto, text }
 
 const FONT = '"Chakra Petch", system-ui, sans-serif';
-const C = { face:'#0f151c', face2:'#16202b', line:'#34465a', text:'#e9e6de', muted:'#93a1b1', ok:'#4cc38a', warn:'#f0b429', bad:'#ef5350', grid:'rgba(147,161,177,.14)' };
+const C = { face:'#0b1016', track:'#1c2733', face2:'#16202b', line:'#34465a', text:'#e9e6de', muted:'#93a1b1', ok:'#4cc38a', warn:'#f0b429', bad:'#ef5350', grid:'rgba(147,161,177,.14)' };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const fmtV = (v, dec) => v == null ? '--' : typeof v === 'string' ? v : v.toFixed(dec);
 const frac = (s, v) => clamp((v - s.lo) / ((s.hi - s.lo) || 1), 0, 1);
@@ -64,10 +64,20 @@ function drawSpark(g, x, y, w, h, s, dpr){
 }
 const winLabel = sec => sec >= 60 ? (sec / 60) + ' min' : sec + ' s';
 
-function drawTitle(g, s, W, dpr, align = 'left'){
-  g.fillStyle = C.muted; g.textBaseline = 'top'; g.textAlign = align;
-  fitText(g, s.title, W - 16 * dpr, 12 * dpr, 600);
-  g.fillText(s.title, align === 'left' ? 8 * dpr : W / 2, 7 * dpr);
+function drawTitle(g, s, maxW, dpr){
+  g.fillStyle = C.muted; g.textBaseline = 'top'; g.textAlign = 'left';
+  let px = 12 * dpr, txt = s.title;
+  g.font = 600 + ' ' + px + 'px ' + FONT;
+  while (px > 10 * dpr && g.measureText(txt).width > maxW){ px -= dpr; g.font = 600 + ' ' + px + 'px ' + FONT; }
+  while (txt.length > 1 && g.measureText(txt).width > maxW) txt = txt.replace(/.…?$/, '…');
+  g.fillText(txt, 8 * dpr, 7 * dpr);
+}
+// Barra, barra vertical e gráfico levam o valor no topo. Em mostrador estreito ele desce para a segunda linha,
+// à esquerda; senão fica à direita, antes do botão "i" (s.rsv é o espaço dele)
+function drawHeadValue(g, W, s, dpr, txt, maxW, size){
+  g.fillStyle = valueColor(s); g.textBaseline = 'top'; g.textAlign = s.two ? 'left' : 'right';
+  fitText(g, txt, s.two ? W - 16 * dpr : maxW, size);
+  g.fillText(txt, s.two ? 8 * dpr : W - Math.max(8 * dpr, s.rsv), s.two ? 23 * dpr : 6 * dpr);
 }
 
 /* ---- Ponteiro ---- */
@@ -131,7 +141,7 @@ function drawArc(g, W, H, s, dpr){
   const top = 24 * dpr, av = H - top, cx = W / 2, R = Math.min(W * 0.38, av * 0.4), lw = R * .2, cy = top + av * 0.52;
   const A0 = Math.PI * 0.8333, SW = Math.PI * 1.3333, ang = v => A0 + frac(s, v) * SW;
   g.lineCap = 'round';
-  g.beginPath(); g.arc(cx, cy, R, A0, A0 + SW); g.strokeStyle = '#0b1016'; g.lineWidth = lw; g.stroke();
+  g.beginPath(); g.arc(cx, cy, R, A0, A0 + SW); g.strokeStyle = C.track; g.lineWidth = lw; g.stroke();
   g.lineCap = 'butt';
   for (const [a, b, c] of zoneList(s)){
     g.beginPath(); g.arc(cx, cy, R + lw * .72, ang(a), ang(b)); g.strokeStyle = c; g.globalAlpha = .75; g.lineWidth = 3 * dpr; g.stroke();
@@ -191,11 +201,9 @@ function drawDigital(g, W, H, s, dpr){
 
 /* ---- Barra horizontal ---- */
 function drawHBar(g, W, H, s, dpr){
-  const x = 10 * dpr, w = W - 20 * dpr, y = Math.max(28 * dpr, H * .5), h = Math.min(18 * dpr, H * .22);
-  g.fillStyle = valueColor(s); g.textAlign = 'right'; g.textBaseline = 'top';
-  fitText(g, fmtV(s.v, s.dec) + ' ' + s.unit, W * .45, Math.min(24 * dpr, H * .3));
-  g.fillText(fmtV(s.v, s.dec) + ' ' + s.unit, W - 8 * dpr, 5 * dpr);
-  roundRect(g, x, y, w, h, h / 2); g.fillStyle = '#0b1016'; g.fill();
+  const x = 10 * dpr, w = W - 20 * dpr, y = Math.max((s.two ? 46 : 28) * dpr, H * .5), h = Math.min((s.two ? 13 : 18) * dpr, H * .22);
+  drawHeadValue(g, W, s, dpr, fmtV(s.v, s.dec) + ' ' + s.unit, W * .45 - s.rsv / 2, Math.min((s.two ? 20 : 24) * dpr, H * .3));
+  roundRect(g, x, y, w, h, h / 2); g.fillStyle = C.track; g.fill();
   for (const [a, b, c, o] of zoneList(s)){ g.fillStyle = c; g.globalAlpha = o * .35; g.fillRect(x + frac(s, a) * w, y, (frac(s, b) - frac(s, a)) * w, h); }
   g.globalAlpha = 1;
   if (typeof s.a === 'number'){
@@ -212,8 +220,8 @@ function drawHBar(g, W, H, s, dpr){
 
 /* ---- Barra vertical ---- */
 function drawVBar(g, W, H, s, dpr){
-  const top = 28 * dpr, bot = H - 8 * dpr, h = bot - top, bw = Math.min(W * .22, 34 * dpr), x = W * .42 - bw / 2;
-  roundRect(g, x, top, bw, h, 6 * dpr); g.fillStyle = '#0b1016'; g.fill();
+  const top = (s.two ? 48 : 34) * dpr, bot = H - 8 * dpr, h = bot - top, bw = Math.min(W * .22, 34 * dpr), x = W * .42 - bw / 2;
+  roundRect(g, x, top, bw, h, 6 * dpr); g.fillStyle = C.track; g.fill();
   const yOf = v => bot - frac(s, v) * h;
   for (const [a, b, c, o] of zoneList(s)){ g.fillStyle = c; g.globalAlpha = o * .35; g.fillRect(x, yOf(b), bw, yOf(a) - yOf(b)); }
   g.globalAlpha = 1;
@@ -226,14 +234,12 @@ function drawVBar(g, W, H, s, dpr){
   const div = scaleDiv(s), { st, list } = ticks(s.lo, s.hi, Math.max(3, Math.floor(h / (28 * dpr))));
   g.fillStyle = C.muted; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 500 + ' ' + 9.5 * dpr + 'px ' + FONT;
   for (const v of list){ const y = yOf(v); g.fillRect(x + bw + 3 * dpr, y - .5 * dpr, 5 * dpr, 1 * dpr); g.fillText(tickLabel(v, div, st), x + bw + 10 * dpr, y); }
-  g.fillStyle = valueColor(s); g.textAlign = 'right'; g.textBaseline = 'top';
-  fitText(g, fmtV(s.v, s.dec), W * .4, Math.min(22 * dpr, W * .16));
-  g.fillText(fmtV(s.v, s.dec), W - 8 * dpr, 7 * dpr);
+  drawHeadValue(g, W, s, dpr, fmtV(s.v, s.dec), W * .4 - s.rsv / 2, Math.min(22 * dpr, Math.max(18 * dpr, W * .16)));
 }
 
 /* ---- Gráfico (histórico) ---- */
 function drawGraph(g, W, H, s, dpr){
-  const pl = 34 * dpr, pr = 8 * dpr, pt = 30 * dpr, pb = 16 * dpr, w = W - pl - pr, h = H - pt - pb;
+  const pl = 34 * dpr, pr = 8 * dpr, pt = (s.two ? 46 : 30) * dpr, pb = 16 * dpr, w = W - pl - pr, h = H - pt - pb;
   const pts = s.hist || { t: [], v: [] }, now = s.now ?? Date.now(), span = s.win * 1000;
   let lo = s.lo, hi = s.hi;
   if (s.auto && pts.v.length){
@@ -269,9 +275,7 @@ function drawGraph(g, W, H, s, dpr){
     g.beginPath(); g.arc(lastX, yOf(pts.v[pts.v.length - 1]), 3 * dpr, 0, Math.PI * 2); g.fillStyle = col; g.fill();
     g.restore();
   }
-  g.fillStyle = valueColor(s); g.textAlign = 'right'; g.textBaseline = 'top';
-  fitText(g, fmtV(s.v, s.dec) + ' ' + s.unit, W * .42, 17 * dpr);
-  g.fillText(fmtV(s.v, s.dec) + ' ' + s.unit, W - 8 * dpr, 6 * dpr);
+  drawHeadValue(g, W, s, dpr, fmtV(s.v, s.dec) + ' ' + s.unit, W * .42 - s.rsv / 2, 17 * dpr);
 }
 
 function roundRect(g, x, y, w, h, r){
@@ -289,7 +293,10 @@ function renderGauge(cv, s){
   g.clearRect(0, 0, W, H);
   if (!W || !H) return;
   const sparkH = s.hist && s.showHist && s.type !== 'graph' ? Math.min(H * .28, 46 * dpr) : 0;
-  drawTitle(g, s, s.type === 'hbar' || s.type === 'vbar' || s.type === 'graph' ? W * .58 : W, dpr, 'left');
+  const head = s.type === 'hbar' || s.type === 'vbar' || s.type === 'graph';
+  s.rsv = cv.parentElement?.querySelector('.winfo') ? 36 * dpr : 0;
+  s.two = head && W < 220 * dpr && H - sparkH >= 76 * dpr;
+  drawTitle(g, s, head && !s.two ? W * .55 - s.rsv - 8 * dpr : W - 8 * dpr - Math.max(8 * dpr, s.rsv), dpr);
   g.save();
   DRAW[s.type](g, W, H - sparkH, s, dpr);
   g.restore();

@@ -34,7 +34,7 @@ function updOutBtns(){
 /* ---- Mini painel num canvas (janela flutuante e capa do player) ---- */
 function drawMini(cv, square){
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, items = outsideItems();
-  g.fillStyle = '#0f151c'; g.fillRect(0, 0, W, H);
+  g.fillStyle = C.face; g.fillRect(0, 0, W, H);
   const head = H * (square ? .1 : .14);
   g.fillStyle = '#1b2430'; g.fillRect(0, 0, W, head);
   g.fillStyle = C.muted; g.font = 600 + ' ' + head * .5 + 'px ' + FONT; g.textBaseline = 'middle'; g.textAlign = 'left';
