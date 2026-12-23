@@ -2,4 +2,6 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://elm327-pi.vercel.app/scanner-obd2/</loc></url>
   <url><loc>https://elm327-pi.vercel.app/</loc></url>
+  <url><loc>https://elm327-pi.vercel.app/luz-de-injecao-acesa/</loc></url>
+  <url><loc>https://elm327-pi.vercel.app/vistoria-carro-usado/</loc></url>
 </urlset>

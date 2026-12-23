@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- Gerado por scripts/paginas.js: mude lá, não aqui -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f151c">
+<link rel="canonical" href="https://elm327-pi.vercel.app/vistoria-carro-usado/">
+<title>Vistoria de carro usado com scanner OBD2 pelo celular</title>
+<meta name="description" content="Antes de comprar um usado, veja falhas no motor e sinais de códigos apagados há pouco. Leva uns 40 segundos, com um adaptador ELM327, e dá para imprimir o laudo.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="ELM327 Scanner">
+<meta property="og:url" content="https://elm327-pi.vercel.app/vistoria-carro-usado/">
+<meta property="og:title" content="Vistoria de carro usado com scanner OBD2 pelo celular">
+<meta property="og:description" content="Antes de comprar um usado, veja falhas no motor e sinais de códigos apagados há pouco. Leva uns 40 segundos, com um adaptador ELM327, e dá para imprimir o laudo.">
+<meta property="og:image" content="https://elm327-pi.vercel.app/vistoria-carro-usado/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../scanner-obd2/landing.css">
+<script src="../scanner-obd2/landing.js" defer></script>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../scanner-obd2/"><img src="../icon.svg" alt="" width="28" height="28"> ELM327 Scanner</a>
+  <a class="bar-cta" href="../">Abrir o scanner</a>
+</header>
+
+<main>
+
+<section class="topic">
+  <div class="wrap topic-grid">
+    <div>
+      <h1>Vai comprar um usado? Pergunte ao motor</h1>
+      <p class="lede">Em uns 40 segundos, o app lê a central do motor, mostra falhas e procura sinais de que os códigos foram apagados há pouco.</p>
+      <div class="ctas" id="heroCtas">
+      <a class="btn primary" href="../#vistoria">Fazer a vistoria</a>
+      <a class="btn ghost" href="../?demo=1#vistoria">Testar sem adaptador</a>
+      </div>
+    </div>
+    <figure class="card-ex bad">
+        <p class="verdict"><span aria-hidden="true">✕</span> Sinais fortes de códigos apagados há pouco</p>
+        <p class="explain-more">Isso acontece ao apagar a luz de injeção com um scanner, mas também ao trocar ou desligar a bateria. Pergunte o que foi feito e, se puder, veja o carro de novo depois de alguns dias rodando.</p>
+        <figcaption>Exemplo ilustrativo de um aviso da vistoria.</figcaption>
+      </figure>
+  </div>
+</section>
+
+<section class="sec code">
+  <div class="wrap">
+    <h2>O que a vistoria confere</h2>
+    <ul class="compat-list">
+      <li class="info"><b>Falhas</b><span>Luz de injeção e códigos armazenados, em observação e permanentes.</span></li>
+      <li class="info"><b>Códigos apagados</b><span>Distância e partidas desde a última limpeza, e testes internos que ainda não terminaram.</span></li>
+      <li class="info"><b>Motor ligado</b><span>Tensão da bateria e do alternador, temperatura do motor e mistura de combustível.</span></li>
+      <li class="info"><b>Chassi</b><span>O número que a central informa, para comparar com o documento.</span></li>
+      <li class="warn"><b>Seu carro</b><span>Precisa ter OBD-II (no Brasil, em geral a partir de 2010). Nem todo carro informa todos esses dados: quando falta um, o laudo mostra que o carro não informa.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec how">
+  <div class="wrap">
+    <h2>Como fazer</h2>
+    <ol class="steps">
+      <li>
+        <h3>Leve o adaptador</h3>
+        <p>Um ELM327 Bluetooth BLE na tomada OBD, embaixo do painel, do lado do motorista. A versão Wi-Fi não funciona. Não tem um? O que usamos nos testes é o <a href="https://meli.la/1EeJTqr" target="_blank" rel="noopener sponsored">mini ELM327 azul</a>. Link de indicação: o app ganha uma comissão e você não paga a mais.</p>
+      </li>
+      <li>
+        <h3>Peça o carro frio</h3>
+        <p>Se puder. É quando os defeitos aparecem.</p>
+      </li>
+      <li>
+        <h3>Ligue o motor, conecte e faça a vistoria</h3>
+        <p>No Android pelo Chrome e no computador pelo Chrome ou Edge, sem instalar nada e sem conta. No iPhone, precisa instalar o app Bluefy. Toque em Conectar e depois em Fazer vistoria. Deixe o carro parado, sem acelerar, até terminar.</p>
+      </li>
+      <li>
+        <h3>Repita com o motor quente</h3>
+        <p>Depois de uns 10 minutos. Mistura e marcha lenta só valem assim. No fim, imprima o laudo ou salve em PDF pelo navegador.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec code">
+  <div class="wrap">
+    <h2>O que ela não vê</h2>
+    <p class="sub">Batida, enchente, chassi remarcado, câmbio, freios, suspensão, airbag e ABS ficam de fora. O sinal de código apagado é indício, não prova. Use junto com a vistoria cautelar e um mecânico de confiança.</p>
+  </div>
+</section>
+
+<section class="sec final">
+  <div class="wrap">
+    <h2>Antes de fechar negócio, ligue o motor e confira.</h2>
+    <div class="ctas">
+      <a class="btn primary" href="../#vistoria">Fazer a vistoria</a>
+      <a class="btn ghost" href="../?demo=1#vistoria">Testar sem adaptador</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>ELM327 Scanner. Código aberto, licença MIT.</p>
+    <nav aria-label="Rodapé">
+      <a href="../scanner-obd2/">Sobre o scanner</a>
+      <a href="../luz-de-injecao-acesa/">Luz de injeção acesa</a>
+      <a href="../privacidade.html">Privacidade</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="sticky" id="sticky">
+  <a class="btn primary" href="../#vistoria">Fazer a vistoria</a>
+      <a class="btn ghost" href="../?demo=1#vistoria">Testar sem adaptador</a>
+</div>
+
+</body>
+</html>
