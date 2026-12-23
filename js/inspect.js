@@ -72,7 +72,9 @@ function inspJudge(d){
   for (const c of d.armazenados || []){ const p = dtcPlain(c); add(p?.[1] === 'bad' ? 'bad' : 'warn', 'Falha registrada ' + c, (p ? p[0] + ' ' : '') + (p?.[2] || 'Mostre este código ao mecânico.')); }
   for (const c of d.pendentes || []){ const p = dtcPlain(c); add('warn', 'Falha em observação ' + c, (p ? p[0] + ' ' : '') + 'A central viu o problema pelo menos uma vez e está confirmando.'); }
   for (const c of d.permanentes || []){ const p = dtcPlain(c); add('bad', 'Falha permanente ' + c, (p ? p[0] + ' ' : '') + 'Este tipo de código não sai com scanner: a central só apaga depois de confirmar, rodando, que o defeito foi resolvido.'); }
-  if (d.armazenados && !d.armazenados.length && !d.pendentes?.length && !d.permanentes?.length) add('ok', 'Nenhum código de falha', d.permanentes ? 'Nem armazenado, nem em observação, nem permanente.' : 'Nem armazenado, nem em observação.');
+  if (d.armazenados && !d.armazenados.length && !d.pendentes?.length && !d.permanentes?.length)
+    d.pendentes ? add('ok', 'Nenhum código de falha', d.permanentes ? 'Nem armazenado, nem em observação, nem permanente.' : 'Nem armazenado, nem em observação.')
+      : add('ok', 'Nenhum código armazenado', '');
   if (d.permanentes?.length && !d.armazenados?.length)
     add('bad', 'Códigos apagados com o defeito ainda presente', 'Há falha permanente, mas nenhuma armazenada: alguém apagou os códigos sem consertar. Pergunte o que foi feito.');
 
@@ -85,6 +87,9 @@ function inspJudge(d){
   if (recent && incomplete.length >= 2) add('bad', 'Sinais fortes de códigos apagados há pouco', 'Só ' + since + ' desde a última limpeza, e ' + incomplete.length + ' monitores ainda não terminaram os testes. ' + why);
   else if (recent) add('warn', 'Códigos apagados há pouco', 'Só ' + since + ' desde a última limpeza. ' + why);
   else if (since) add('ok', 'Códigos não foram apagados recentemente', since[0].toUpperCase() + since.slice(1) + ' desde a última limpeza.');
+  else add('info', 'Não dá para saber se apagaram os códigos', 'O carro não informa quanto rodou desde a última limpeza. Pergunte ao vendedor e leve a um mecânico.');
+  // O que ficou sem resposta não pode entrar como "em ordem" no veredito. Permanentes ficam fora: muitos carros não têm
+  out.missing = [d.luzInjecao == null && 'a luz de injeção', !d.armazenados && 'os códigos armazenados', !d.pendentes && 'as falhas em observação', !since && 'se os códigos foram apagados há pouco'].filter(Boolean);
   if (incomplete.length && !recent)
     add(incomplete.length >= 2 ? 'warn' : 'info', 'Monitores incompletos: ' + incomplete.join(', '), 'É o que se vê logo depois de apagar os códigos ou desligar a bateria. Em alguns carros, um ou outro (como o EVAP) demora mesmo para ficar pronto.');
   if (d.kmComLuzAcesa > 0) add('warn', 'Rodou ' + brN(d.kmComLuzAcesa) + ' km com a luz acesa', 'Desde a última limpeza dos códigos, o carro andou com a luz de injeção acesa.');
@@ -133,9 +138,12 @@ function inspJudge(d){
 /* ---- Tela ---- */
 const INSP_LV = { bad: 0, warn: 1, ok: 2, info: 3 };
 function inspVerdict(items){
-  if (items.some(i => i[0] === 'bad')) return ['bad', 'Encontramos sinais de alerta', 'Leve o carro a um mecânico de confiança antes de fechar negócio e mostre este laudo.'];
+  const m = items.missing || [];
+  const miss = m.length ? ' Não deu para conferir ' + (m.length > 1 ? m.slice(0, -1).join(', ') + ' e ' : '') + m[m.length - 1] + '.' : '';
+  if (items.some(i => i[0] === 'bad')) return ['bad', 'Encontramos sinais de alerta', 'Leve o carro a um mecânico de confiança antes de fechar negócio e mostre este laudo.' + miss];
   const rest = items.partial ? ' Falta repetir com o motor ligado e quente para avaliar a mistura e a marcha lenta.' : '';
-  if (items.some(i => i[0] === 'warn')) return ['warn', 'Pontos para conferir', 'Nada grave apareceu, mas vale perguntar ao vendedor e pedir a opinião de um mecânico.' + rest];
+  if (items.some(i => i[0] === 'warn')) return ['warn', 'Pontos para conferir', 'Nada grave apareceu, mas vale perguntar ao vendedor e pedir a opinião de um mecânico.' + miss + rest];
+  if (miss) return ['warn', 'Faltou conferir uma parte', 'No que o app leu, nada apareceu.' + miss + rest + ' Isso não substitui a vistoria completa.'];
   return ['ok', 'Nenhum sinal de alerta no motor' + (items.partial ? ' até agora' : ''), (items.partial ? 'Falhas e códigos apagados: em ordem.' : 'Pelo que a central do motor mostra, está tudo em ordem.') + rest + ' Isso não substitui a vistoria completa.'];
 }
 function inspRender(){
