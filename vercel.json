@@ -5,7 +5,9 @@
   "outputDirectory": ".",
   "regions": ["gru1"],
   "functions": { "api/router.js": { "maxDuration": 120 } },
-  "redirects": [{ "source": "/scanner-obd2", "destination": "/scanner-obd2/", "permanent": true }],
+  "redirects": [{ "source": "/scanner-obd2", "destination": "/scanner-obd2/", "permanent": true },
+    { "source": "/luz-de-injecao-acesa", "destination": "/luz-de-injecao-acesa/", "permanent": true },
+    { "source": "/vistoria-carro-usado", "destination": "/vistoria-carro-usado/", "permanent": true }],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/router?path=:path*" }
   ],

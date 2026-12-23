@@ -177,14 +177,34 @@ a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:
 .final .ctas{margin-top:36px}
 .foot{background:var(--night);color:var(--muted);font-size:.95rem;padding:28px 0 40px}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px}
-.foot nav{display:flex;gap:20px}
+.foot nav{display:flex;flex-wrap:wrap;gap:12px 20px}
 .foot a{color:var(--muted)}
 .foot a:hover{color:var(--text)}
+
+/* ---- Páginas por assunto (scripts/paginas.js) ---- */
+.topic{background:var(--night);padding:110px 0 72px}
+.topic-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px 64px;align-items:center}
+.topic h1{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1;letter-spacing:-.025em}
+.topic .ctas{margin-top:34px}
+.card-ex{margin:0;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:16px;padding:28px 30px}
+.card-ex.bad{border-left-color:var(--bad-text)}
+.card-ex .explain-main{margin-top:14px}
+.card-ex figcaption{margin-top:18px}
+.verdict{font-size:clamp(1.35rem,2.4vw,1.9rem);line-height:1.2;font-weight:700}
+.verdict span{color:var(--bad-text)}
+.compat-list li.bad::before{background:var(--bad-text)}
+.codes{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:12px;max-width:860px}
+.codes li{display:grid;grid-template-columns:110px 1fr;gap:18px;align-items:baseline;background:var(--night);
+  border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+.codes b{font-family:var(--mono);font-size:1.6rem;color:var(--bad-text)}
+.more{margin-top:28px;font-weight:600}
+.feat-list a{color:inherit;text-underline-offset:5px;text-decoration-color:var(--amber)}
 
 /* ---- CTA fixo no celular ---- */
 .sticky{display:none}
 
 @media (max-width:860px){
+  .topic-grid{grid-template-columns:1fr}
   .translate{grid-template-columns:1fr;gap:16px}
   .arrow{transform:rotate(90deg);justify-self:center;width:40px}
   .cluster{grid-template-columns:1fr 1fr;padding-top:64px}
@@ -206,6 +226,9 @@ a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:
   .feat-list{grid-template-columns:1fr;gap:22px}
   .compat-list li{grid-template-columns:18px 1fr;row-gap:2px}
   .compat-list span{grid-column:2}
+  .codes li{grid-template-columns:1fr;gap:4px}
+  .topic{padding:88px 0 48px}
+  .topic .ctas .btn{flex:1 1 100%}
   .final .ctas .btn{flex:1 1 100%}
   .sticky{display:flex;gap:8px;position:fixed;inset:auto 0 0;z-index:10;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));
     background:rgba(15,21,28,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);

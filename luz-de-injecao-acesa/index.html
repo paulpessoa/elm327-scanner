@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- Gerado por scripts/paginas.js: mude lá, não aqui -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f151c">
+<link rel="canonical" href="https://elm327-pi.vercel.app/luz-de-injecao-acesa/">
+<title>Luz de injeção acesa: o que pode ser e o que fazer</title>
+<meta name="description" content="A luz de injeção acendeu? Saiba quando parar, o que querem dizer os códigos mais comuns e como ler o do seu carro pelo celular com um adaptador ELM327.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="ELM327 Scanner">
+<meta property="og:url" content="https://elm327-pi.vercel.app/luz-de-injecao-acesa/">
+<meta property="og:title" content="Luz de injeção acesa: o que pode ser e o que fazer">
+<meta property="og:description" content="A luz de injeção acendeu? Saiba quando parar, o que querem dizer os códigos mais comuns e como ler o do seu carro pelo celular com um adaptador ELM327.">
+<meta property="og:image" content="https://elm327-pi.vercel.app/scanner-obd2/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../scanner-obd2/landing.css">
+<script src="../scanner-obd2/landing.js" defer></script>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../scanner-obd2/"><img src="../icon.svg" alt="" width="28" height="28"> ELM327 Scanner</a>
+  <a class="bar-cta" href="../">Abrir o scanner</a>
+</header>
+
+<main>
+
+<section class="topic">
+  <div class="wrap topic-grid">
+    <div>
+      <h1>Luz de injeção acesa: o que pode ser?</h1>
+      <p class="lede">A central do motor viu algo fora do normal e gravou um código. Com um adaptador ELM327, você lê esse código pelo celular.</p>
+      <div class="ctas" id="heroCtas">
+      <a class="btn primary" href="../#falhas">Ler o código do meu carro</a>
+      <a class="btn ghost" href="../?demo=1#falhas">Testar sem adaptador</a>
+      </div>
+    </div>
+    <figure class="card-ex">
+        <b class="dtc-code">P0300</b>
+        <p class="explain-main">Falha de combustão em cilindros variados.</p>
+        <p class="explain-more">Motor falhando. Evite acelerar forte e procure um mecânico logo: a falha de combustão pode estragar o catalisador.</p>
+        <figcaption>Exemplo: o que o app mostra para o código P0300.</figcaption>
+      </figure>
+  </div>
+</section>
+
+<section class="sec how">
+  <div class="wrap">
+    <h2>Posso continuar rodando?</h2>
+    <ul class="compat-list">
+      <li class="bad"><b>Luz piscando</b><span>Pare em um lugar seguro e desligue o motor. Costuma ser falha de combustão, que pode estragar o catalisador. Chame ajuda.</span></li>
+      <li class="bad"><b>Com sintoma</b><span>Perda de força, trepidação, cheiro forte, fumaça ou temperatura alta: pare em um lugar seguro e desligue o motor, mesmo com a luz fixa.</span></li>
+      <li class="warn"><b>Luz fixa</b><span>Sem nenhum sintoma, leia o código logo e leve ao mecânico. O manual do seu carro tem a palavra final.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec code">
+  <div class="wrap">
+    <h2>Códigos comuns</h2>
+    <p class="sub">São os textos que o app mostra. O código aponta onde procurar, não diz qual peça trocar.</p>
+    <ul class="codes">
+      <li class="bad"><b>P0300</b><span>Falha de combustão em cilindros variados.</span></li>
+      <li class="bad"><b>P0301</b><span>Falha de combustão no cilindro 1.</span></li>
+      <li class="warn"><b>P0171</b><span>Mistura pobre: está faltando combustível ou sobrando ar. Comum: entrada falsa de ar, bomba ou bico fraco.</span></li>
+      <li class="warn"><b>P0172</b><span>Mistura rica: está sobrando combustível. Comum: bico pingando, sonda lenta.</span></li>
+      <li class="warn"><b>P0420</b><span>Catalisador com eficiência baixa. Não costuma deixar o carro na mão, mas aumenta a poluição e pode reprovar em vistoria.</span></li>
+      <li class="warn"><b>P0128</b><span>Motor abaixo da temperatura de trabalho: normalmente é a válvula termostática. Aumenta o consumo.</span></li>
+      <li class="warn"><b>P0440</b><span>Problema no sistema do cânister (vapores de combustível). Às vezes é só a tampa do tanque mal fechada.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec how">
+  <div class="wrap">
+    <h2>Como ler o código do seu carro</h2>
+    <ol class="steps">
+      <li>
+        <h3>Encaixe o adaptador</h3>
+        <p>Um ELM327 Bluetooth BLE na tomada OBD, embaixo do painel, do lado do motorista. A versão Wi-Fi não funciona. Não tem um? O que usamos nos testes é o <a href="https://meli.la/1EeJTqr" target="_blank" rel="noopener sponsored">mini ELM327 azul</a>. Link de indicação: o app ganha uma comissão e você não paga a mais.</p>
+      </li>
+      <li>
+        <h3>Abra o scanner</h3>
+        <p>No Android pelo Chrome e no computador pelo Chrome ou Edge, sem instalar nada e sem conta. No iPhone, precisa instalar o app Bluefy.</p>
+      </li>
+      <li>
+        <h3>Conecte e verifique</h3>
+        <p>Com a chave na posição ON, toque em Conectar e depois em Verificar falhas.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec code">
+  <div class="wrap">
+    <h2>Apagar a luz não conserta</h2>
+    <p class="sub">O app apaga os códigos, mas se o defeito continuar, a luz volta. Anote o código antes: apagar também zera testes internos da central, que levam alguns dias rodando para se completar.</p>
+  </div>
+</section>
+
+<section class="sec final">
+  <div class="wrap">
+    <h2>Descubra o que o seu carro está dizendo.</h2>
+    <div class="ctas">
+      <a class="btn primary" href="../#falhas">Ler o código do meu carro</a>
+      <a class="btn ghost" href="../?demo=1#falhas">Testar sem adaptador</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>ELM327 Scanner. Código aberto, licença MIT.</p>
+    <nav aria-label="Rodapé">
+      <a href="../scanner-obd2/">Sobre o scanner</a>
+      <a href="../vistoria-carro-usado/">Vistoria de carro usado</a>
+      <a href="../privacidade.html">Privacidade</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="sticky" id="sticky">
+  <a class="btn primary" href="../#falhas">Ler o código do meu carro</a>
+      <a class="btn ghost" href="../?demo=1#falhas">Testar sem adaptador</a>
+</div>
+
+</body>
+</html>
