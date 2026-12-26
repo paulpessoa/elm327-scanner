@@ -80,7 +80,7 @@ function fakeCar(o = {}){
       if (!car.key) return reply(['NO DATA'], 200);
       busHeard = now();
       if (ignore > 0){ ignore--; return reply([...pre, 'NO DATA'], ms); }
-      const ps = q.slice(2).match(/../g);
+      const ps = q.startsWith('01') ? q.slice(2).match(/../g) : [];   // 03 e 07: NO DATA = nenhum código
       if (q === '0100') return reply(o.noList ? [...pre, 'NO DATA'] : [...pre, map], ms);
       if (kline && ps.length > 1) return reply(['NO DATA'], ms);
       let hex = '41'; for (const p of ps) if (PID[p]) hex += p + PID[p];
