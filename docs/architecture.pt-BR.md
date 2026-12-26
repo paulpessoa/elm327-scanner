@@ -183,10 +183,14 @@ sequenceDiagram
   ELM->>ECU: inicia o barramento e pergunta
   ECU-->>ELM: 41 00 mapa de bits
   ELM-->>CORE: SEARCHING e depois 4100BE3EB811
+  opt NO DATA (a central aceitou a conexão, mas não respondeu a tempo)
+    CORE->>ELM: ATSTFF e o mesmo pedido de novo, sem trocar de protocolo
+  end
   alt busca automática falha
-    loop protocolos 6, 5, 4, 3, 7, 8, 9
-      CORE->>ELM: ATSPn e depois 0100 (8 s)
+    loop protocolos 6, 5, 4, 3, 7, 8, 9 (o que a central aceitou vai primeiro)
+      CORE->>ELM: 5,5 s de silêncio (linha K), ATSPn e depois 0100 (8 s)
     end
+    Note over ENG,CORE: Não achou: lê só a tensão e procura de novo a cada 10 s
   end
   CORE->>ELM: ATDPN
   ELM-->>CORE: A6 (CAN 11 bit 500k)
@@ -216,6 +220,9 @@ sequenceDiagram
     ENG-->>UI: emit value para cada chave
     alt PID falha 3 vezes
       ENG->>ENG: markDead, deixa de pedir
+    end
+    opt 3 pedidos seguidos sem nenhum valor
+      ENG->>CORE: 0100 (o carro ainda está aí? se não, volta para a busca)
     end
   end
 
@@ -392,14 +399,14 @@ stateDiagram-v2
 - **Um laço de leitura para o app inteiro (`engine.js`).** As telas declaram o que querem com `need(nome, chaves, chavesRápidas)` e liberam com `release(nome)`; o laço lê a união. Assim o ELM327 half-duplex nunca recebe comandos embaralhados e as sondas lambda ganham prioridade. Trade-off: todo recurso novo precisa passar pelo agendador em vez de chamar o adaptador direto (regra escrita no `CONTRIBUTING.md`).
 - **Fila de promessas + enquadramento pelo prompt + `settle()` (`core.js`).** `cmd()` encadeia cada comando em `queue`; `onData()` só resolve no `>`; depois de um timeout o próximo comando espera o prompt atrasado. Trade-off: um adaptador lento segura tudo atrás dele, mas as respostas nunca ficam trocadas.
 - **Vários PIDs por pedido em CAN, com fallback automático.** Até 6 PIDs num pedido `01`, separados pela tabela de tamanhos `LEN` em `parseMulti()`. Se a primeira tentativa falha, `engine.multi = false` e o laço lê um PID por vez. Um PID que falha 3 vezes sai da lista (circuit breaker simples). O README registra cerca de 50 leituras/s no simulador; adaptadores BLE reais são descritos como mais lentos.
-- **Detecção automática do protocolo e depois força bruta.** `ATSP0` com janela de 15 s e depois `ATSP6, 5, 4, 3, 7, 8, 9` um a um, porque muitos clones falham no automático. `loadPids()` permite só uma detecção por vez: duas em paralelo misturariam `ATSP0` e `0100` na fila.
+- **Detecção automática do protocolo e depois força bruta.** `ATSP0` com janela de 15 s e depois `ATSP6, 5, 4, 3, 7, 8, 9` um a um, porque muitos clones falham no automático. `NO DATA` quer dizer protocolo certo e central lenta, então o app insiste nele antes de trocar; na linha K, espera 5,5 s de silêncio antes de abrir de novo (a central só encerra a sessão anterior depois de 5 s). Uma falha não fica guardada: `state.pids` continua `null` e o motor tenta de novo a cada 10 s. `loadPids()` permite só uma detecção por vez: duas em paralelo misturariam `ATSP0` e `0100` na fila.
 - **BLE robusto para clones baratos.** Pares conhecidos de serviço/característica (`FFE0/FFE1`, `FFF0/FFF1+FFF2`, `18F0`, um UUID de fabricante), heurística para os desconhecidos, até 3 tentativas de GATT (alguns Samsung falham na primeira), escrita em pedaços de 20 bytes e troca entre escrita com/sem resposta quando o clone anuncia errado.
 - **Simulador no nível do transporte (`demo.js`).** O ELM falso responde às mesmas strings AT e OBD, com formato CAN de vários quadros e latência realista, então o parser, o agendador e todas as telas rodam sem carro. Trade-off: só simula CAN 11 bit, então problemas de tempo da K-line só aparecem no carro.
 - **Sem framework, sem build, scripts globais.** Rápido para começar e contribuir, publicável como arquivos estáticos. Trade-off assumido no `VISAO.md`: a ordem no `index.html` importa e tudo divide o escopo global; migrar para ES modules está no roadmap.
 - **Armazenamento local-first.** Configuração no `localStorage` (pequeno, síncrono, validado a cada carga e importação); gravações no IndexedDB em formato longo `[t, chave, valor]`, para carros com PIDs diferentes dividirem o mesmo formato. As gravações ficam fora do backup pelo tamanho e porque o trajeto do GPS é dado pessoal.
 - **Reprodução por injeção de dependência.** A gravação vira uma fonte com a mesma interface `get` / `since` do `store`, então `gaugeState()` e `renderGauge()` desenham o replay sem código novo.
 - **Segurança num app estático.** CSP `script-src 'self'`, `esc()` antes de qualquer `innerHTML` e `sanitizeCfg()` reconstruindo backups importados campo a campo, com números limitados e chaves conhecidas.
-- **Testes sem mexer no app.** O `test/decode.test.js` carrega os scripts do navegador num `node:vm` com um DOM falso feito com Proxy, então a decodificação tem teste unitário sem nenhuma dependência. Trade-off: interface, transporte e agendador ainda não têm teste automatizado.
+- **Testes sem mexer no app.** O `test/decode.test.js` carrega os scripts do navegador num `node:vm` com um DOM falso feito com Proxy, então a decodificação tem teste unitário sem nenhuma dependência. O `test/car.test.js` liga o protocolo e o motor de leitura a um carro falso (`test/fake-car.js`) com central lenta, linha K e chave desligada, num relógio 100× mais rápido. Trade-off: interface e transporte ainda não têm teste automatizado.
 
 ## 7. Modo ao vivo e MCP somente leitura
 

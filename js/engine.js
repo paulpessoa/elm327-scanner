@@ -106,7 +106,9 @@ const engineOn = (ev, fn) => listeners[ev].push(fn);
 function emit(ev, ...a){ for (const f of listeners[ev]) { try { f(...a); } catch (e) { console.error(e); } } }
 
 /* ---- Pedidos das telas ---- */
-const engine = { consumers: new Map(), running: false, dead: new Map(), multi: null, slowPos: 0, cycleT: 0, cycleReads: 0, rate: 0 };
+// misses: pedidos seguidos sem nenhum valor; retryAt: quando procurar o carro de novo
+const engine = { consumers: new Map(), running: false, dead: new Map(), multi: null, slowPos: 0, cycleT: 0, cycleReads: 0, rate: 0, misses: 0, retryAt: 0 };
+const RETRY_MS = 10000;
 function need(name, keys, fastKeys = []){
   engine.consumers.set(name, { keys: [...new Set(keys)], fast: [...new Set(fastKeys)] });
   engineStart();
@@ -140,22 +142,50 @@ function plan(){
     else if (/^p[0-9A-F]{2}$/.test(k)) set.add(parseInt(k.slice(1), 16));
   };
   for (const c of engine.consumers.values()){ c.fast.forEach(k => add(k, fast)); c.keys.forEach(k => add(k, slow)); }
-  const ok = p => (engine.dead.get(p) || 0) < 3 && (!state.pids?.size || state.pids.has(p)) && LEN[p] != null;
+  // Sem a central, só a tensão (medida pelo adaptador). Pedir sensores agora faria o ELM procurar o protocolo a cada pedido
+  if (!state.pids) return { fast: [], slow: [], atrv };
+  const ok = p => (engine.dead.get(p) || 0) < 3 && (!state.pids.size || state.pids.has(p)) && LEN[p] != null;
   return { fast: [...fast].filter(ok), slow: [...slow].filter(p => ok(p) && !fast.has(p)).sort((a, b) => a - b), atrv };
 }
 const isCan = () => /^[6-9]$/.test(String(state.proto || ''));
+
+async function readAtrv(){
+  try {
+    const line = clean(await cmd('ATRV', 2000, true)).find(l => /^\d+([.,]\d+)?\s*V?$/i.test(l));
+    if (line) store.set('atrv', parseFloat(line.replace(',', '.')));
+  } catch {}
+}
+// Procura a central. Não achou: tenta de novo daqui a pouco, porque a chave pode estar desligada ou a central ocupada
+async function findCar(){
+  const l = link;
+  await loadPids(s => emit('status', s)).catch(() => null);
+  if (link !== l) return;
+  engine.misses = 0; engine.retryAt = Date.now() + RETRY_MS;
+  emit('status', state.pids ? '' : 'O carro ainda não respondeu. Vou tentar de novo em alguns segundos.');
+}
+// Vários pedidos seguidos sem valor: são sensores que o carro não tem, ou o carro inteiro parou de responder?
+// Sem essa pergunta, desligar e ligar a chave marcava todos os sensores como mortos até reconectar.
+async function checkCar(){
+  engine.misses = 0;
+  const l = link, p = state.pids.size ? '00' : '0C';
+  for (let i = 0; i < 2; i++) if ((await pidAll(p, 5000).catch(() => [])).length) return;
+  if (link !== l || pidsJob) return;
+  log('O carro parou de responder. Procurando de novo.');
+  engine.dead.clear(); state.pids = null;
+  engine.retryAt = Date.now() + KLINE_IDLE;
+  emit('status', 'O carro parou de responder. Vou tentar de novo em alguns segundos.');
+}
 
 async function engineStart(){
   if (engine.running || !link || !engine.consumers.size) return;
   engine.running = true;
   try {
-    if (!state.pids){
-      await loadPids(s => emit('status', s)).catch(() => null);
-      emit('status', '');
-    }
+    engine.retryAt = 0;
     let it = 0, lastAtrv = 0, rateT = performance.now(), rateN = 0;
     engine.cycleT = performance.now();
     while (link && engine.consumers.size){
+      if (pidsJob){ await pidsJob.catch(() => {}); continue; }   // outra tela (a Ficha) está procurando o carro
+      if (!state.pids && Date.now() >= engine.retryAt){ await findCar(); continue; }
       const { fast, slow, atrv } = plan();
       if (!fast.length && !slow.length && !atrv){ await sleep(300); continue; }
       const groups = [];
@@ -178,14 +208,12 @@ async function engineStart(){
         if (!fast.length || it % 3 === 0) takeSlow(1).forEach(p => groups.push([p]));
       }
       it++;
-      for (const g of groups){ if (!link) break; rateN += await readGroup(g); }
+      for (const g of groups){ if (!link || pidsJob) break; rateN += await readGroup(g); }
       if (atrv && link && Date.now() - lastAtrv > 2000){
         lastAtrv = Date.now();
-        try {
-          const line = clean(await cmd('ATRV', 2000, true)).find(l => /^\d+([.,]\d+)?\s*V?$/i.test(l));
-          if (line) store.set('atrv', parseFloat(line.replace(',', '.')));
-        } catch {}
+        await readAtrv();
       }
+      if (engine.misses >= 3 && link && state.pids && !pidsJob) await checkCar();
       calcUpdate();
       const now = performance.now();
       if (now - rateT > 1000){ engine.rate = rateN * 1000 / (now - rateT); rateT = now; rateN = 0; }
@@ -207,24 +235,30 @@ async function readGroup(ps){
     try {
       const got = parseMulti(await cmd('01' + ps.map(hex2).join(''), 2500, true));
       if (got.size){
-        engine.multi = true;
+        engine.multi = true; engine.misses = 0;
+        let n = got.size;
         for (const p of ps){
-          if (got.has(p)) setPid(p, got.get(p));
-          else markDead(p);
+          if (got.has(p)){ setPid(p, got.get(p)); continue; }
+          // Faltou um: pergunta só por ele. Se vier, é o adaptador que corta respostas longas, não o sensor que falta
+          const b = await pid(hex2(p), 3000, true).catch(() => null);
+          if (!b){ markDead(p); continue; }
+          setPid(p, b); n++;
+          if (engine.multi){ engine.multi = false; log('O adaptador corta respostas longas. Lendo um sensor por vez.'); }
         }
-        return got.size;
+        return n;
       }
       if (engine.multi == null){ engine.multi = false; log('Este carro não aceita vários PIDs por pedido. Lendo um por vez.'); }
     } catch (e) { if (engine.multi == null) engine.multi = false; }
   }
   let n = 0;
   for (const p of ps){
-    if (!link) break;
+    if (!link || pidsJob) return n;
     try {
       const b = await pid(hex2(p), 3000, true);
       if (b){ setPid(p, b); n++; } else markDead(p);
     } catch { markDead(p); }
   }
+  engine.misses = n ? 0 : engine.misses + 1;
   return n;
 }
 function markDead(p){
@@ -360,5 +394,5 @@ function resetTrip(){
   ['c:avg', 'c:l100', 'c:kml1'].forEach(k => store.set(k, null));
 }
 
-addEventListener('disconnected', () => { engine.consumers.clear(); engine.dead.clear(); engine.multi = null; spdLast = null; fuelT = 0; saveCfg(); });
-addEventListener('connected', () => { engine.dead.clear(); engine.multi = null; });
+addEventListener('disconnected', () => { engine.consumers.clear(); engine.dead.clear(); engine.multi = null; engine.misses = 0; spdLast = null; fuelT = 0; saveCfg(); });
+addEventListener('connected', () => { engine.dead.clear(); engine.multi = null; engine.misses = 0; engine.retryAt = 0; });
