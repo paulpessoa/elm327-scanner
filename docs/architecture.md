@@ -183,10 +183,14 @@ sequenceDiagram
   ELM->>ECU: bus init and request
   ECU-->>ELM: 41 00 bitmap
   ELM-->>CORE: SEARCHING then 4100BE3EB811
+  opt NO DATA (the ECU accepted the connection but did not answer in time)
+    CORE->>ELM: ATSTFF and the same request again, on the same protocol
+  end
   alt automatic search fails
-    loop protocols 6, 5, 4, 3, 7, 8, 9
-      CORE->>ELM: ATSPn then 0100 (8 s)
+    loop protocols 6, 5, 4, 3, 7, 8, 9 (the one the ECU accepted goes first)
+      CORE->>ELM: 5.5 s of silence (K-line), ATSPn then 0100 (8 s)
     end
+    Note over ENG,CORE: Not found: reads only the voltage and searches again every 10 s
   end
   CORE->>ELM: ATDPN
   ELM-->>CORE: A6 (CAN 11 bit 500k)
@@ -392,7 +396,7 @@ stateDiagram-v2
 - **One read loop for the whole app (`engine.js`).** Screens declare what they need with `need(name, keys, fastKeys)` and drop it with `release(name)`; the loop reads the union. This keeps the half-duplex ELM327 from receiving interleaved commands and lets lambda sensors get priority. Trade-off: every new feature has to go through the scheduler instead of calling the adapter directly (documented as a rule in `CONTRIBUTING.md`).
 - **Promise queue + prompt framing + `settle()` (`core.js`).** `cmd()` chains each command onto `queue`; `onData()` only resolves on `>`; after a timeout the next command waits for the late prompt. Trade-off: a slow adapter blocks everything behind it, but answers never get shifted.
 - **Multi-PID requests on CAN with automatic fallback.** Up to 6 PIDs per `01` request, parsed with the `LEN` byte-length table in `parseMulti()`. If the first attempt fails, `engine.multi = false` and the loop reads one PID at a time. A PID that fails 3 times is skipped (simple circuit breaker). The repo notes the simulator reaches about 50 reads/s this way; real BLE adapters are reported as slower.
-- **Protocol auto-detect, then brute-force fallback.** `ATSP0` with a 15 s window, then `ATSP6, 5, 4, 3, 7, 8, 9` one by one, because many clones fail auto-detection. `loadPids()` allows only one detection job at a time, since two in parallel would mix `ATSP0` and `0100` in the queue.
+- **Protocol auto-detect, then brute-force fallback.** `ATSP0` with a 15 s window, then `ATSP6, 5, 4, 3, 7, 8, 9` one by one, because many clones fail auto-detection. `NO DATA` means the protocol is right and the ECU is slow, so the app asks again on it before switching; on K-line it stays silent for 5.5 s before reopening (the ECU only ends the previous session after 5 s). A failure is never cached: `state.pids` stays `null` and the engine retries every 10 s, reading only the voltage meanwhile. `test/car.test.js` covers this with a fake car (`test/fake-car.js`). `loadPids()` allows only one detection job at a time, since two in parallel would mix `ATSP0` and `0100` in the queue.
 - **BLE robustness for cheap clones.** Known service/characteristic pairs (`FFE0/FFE1`, `FFF0/FFF1+FFF2`, `18F0`, one vendor UUID), heuristic fallback for unknown ones, up to 3 GATT attempts (some Samsung devices fail the first), 20-byte write chunks and switching between write-with/without-response when a clone lies about its properties.
 - **Simulator at the transport level (`demo.js`).** The fake ELM answers AT and OBD strings with CAN multi-frame formatting and realistic latency, so protocol parsing, the scheduler and every screen are exercised without a car. Trade-off: it only simulates CAN 11-bit, so K-line timing issues only appear on real cars.
 - **No framework, no build, global scripts.** Fast to start and contribute to, deployable as static files. Trade-off acknowledged in `VISAO.md`: load order in `index.html` matters and everything shares global scope; migrating to ES modules is on the roadmap.

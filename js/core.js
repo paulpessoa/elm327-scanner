@@ -135,11 +135,12 @@ async function connectSerial(){
 }
 
 /* ============ Protocolo ELM327 ============ */
-let link = null, buf = '', pending = null, queue = Promise.resolve(), late = false;
+let link = null, buf = '', pending = null, abort = null, queue = Promise.resolve(), late = false;
+// pids: null = a central do carro ainda não respondeu; Set = respondeu (vazio se ela não informa a lista)
 const state = { proto: null, pids: null };
 
 function onData(chunk){
-  buf += chunk;
+  buf += chunk.replace(/\0/g, '');   // alguns clones mandam 0x00 no meio da resposta
   const i = buf.indexOf('>');
   if (i < 0 || !pending) return;
   const lines = buf.slice(0, i).split(/[\r\n]+/).map(s => s.trim()).filter(Boolean);
@@ -151,17 +152,26 @@ function onData(chunk){
 function rawCmd(c, timeout = 3000, quiet = false){
   return new Promise((resolve, reject) => {
     if (!link) return reject(new Error('Não conectado'));
-    const t = setTimeout(() => { pending = null; late = true; reject(new Error('Sem resposta para ' + c)); }, timeout);
-    const loud = !quiet || logPoll;
-    pending = lines => {
-      clearTimeout(t);
+    const loud = !quiet || logPoll, t0 = Date.now();
+    const end = () => { clearTimeout(t); if (pending === mine) pending = null; if (abort === stop) abort = null; };
+    const t = setTimeout(() => {
+      end(); late = true;
+      if (loud) log('← (sem resposta em ' + timeout / 1000 + ' s' + (buf.trim() ? '; chegou só: ' + buf.trim().replace(/[\r\n]+/g, ' | ') : '') + ')');
+      reject(new Error('Sem resposta para ' + c));
+    }, timeout);
+    const mine = lines => {
+      end();
       lines = lines.filter(l => l.replace(/\s/g, '').toUpperCase() !== c.replace(/\s/g, '').toUpperCase());
-      if (loud) log('← ' + (lines.join(' | ') || '(vazio)'));
+      // A demora entra no log: é ela que diz se o carro é lento ou se nem respondeu
+      const s = (Date.now() - t0) / 1000;
+      if (loud) log('← ' + (lines.join(' | ') || '(vazio)') + (s >= 1 ? '  (' + s.toFixed(1).replace('.', ',') + ' s)' : ''));
       resolve(lines);
     };
+    const stop = () => { end(); reject(new Error('Não conectado')); };
+    pending = mine; abort = stop;
     buf = '';
     if (loud) log('→ ' + c);
-    link.send(c + '\r').catch(e => { clearTimeout(t); pending = null; reject(e); });
+    link.send(c + '\r').catch(e => { end(); reject(e); });
   });
 }
 // Depois de um comando sem resposta o ELM pode continuar ocupado (procurando o protocolo, por exemplo).
@@ -171,30 +181,32 @@ function settle(){
   late = false;
   if (buf.includes('>')){ buf = ''; return; }
   return new Promise(res => {
-    const mine = () => { clearTimeout(t); buf = ''; res(); };
-    const t = setTimeout(() => { if (pending === mine) pending = null; buf = ''; res(); }, 5000);
-    pending = mine;
+    const mine = () => { clearTimeout(t); if (pending === mine){ pending = null; buf = ''; } if (abort === mine) abort = null; res(); };
+    const t = setTimeout(mine, 5000);
+    pending = abort = mine;
   });
 }
 // Serializa comandos: o ELM só processa um por vez
 function cmd(c, timeout, quiet){
-  const p = queue.then(() => late && link ? settle() : null).then(() => rawCmd(c, timeout, quiet));
+  // Se a conexão cair e voltar, um comando que ficou na fila da antiga não pode ir para a nova
+  const l = link, same = () => { if (link !== l) throw new Error('Não conectado'); };
+  const p = queue.then(() => { same(); return late && link ? settle() : null; }).then(() => { same(); return rawCmd(c, timeout, quiet); });
   queue = p.catch(() => {}); return p;
 }
 
-const NOISE = /^(SEARCHING|BUS INIT)/i;
+// Avisos do ELM enquanto abre a comunicação. Alguns clones colam a resposta na mesma linha
+// ("SEARCHING...4100BE3EB811"), então sai só o aviso, não a linha inteira.
+const NOISE = /^(?:(?:SEARCHING|BUS ?INIT)[:.\s]*(?:OK(?![A-Z]))?[:.\s]*)+/i;
 const ERR = /NO DATA|UNABLE TO CONNECT|CAN ERROR|BUS ERROR|BUS BUSY|FB ERROR|DATA ERROR|STOPPED|ERROR|^\?$/i;
-const clean = lines => lines.filter(l => !NOISE.test(l));
+const clean = lines => lines.map(l => l.replace(NOISE, '')).filter(Boolean);
 const first = lines => clean(lines).filter(l => l !== 'OK')[0] || '—';
 // Linhas de dados em hex; remove o índice "0:" de respostas CAN com vários quadros
 const hexLines = lines => clean(lines).map(l => l.replace(/\s/g, '').toUpperCase().replace(/^[0-9A-F]:/, ''))
   .filter(l => /^[0-9A-F]+$/.test(l) && l.length % 2 === 0);
 const bytesOf = h => (h.match(/../g) || []).map(x => parseInt(x, 16));
 
-async function pidAll(p, timeout = 4000, quiet){
-  const r = await cmd('01' + p, timeout, quiet);
-  return hexLines(r).filter(h => h.startsWith('41' + p)).map(h => bytesOf(h.slice(4)));
-}
+const pidRows = (lines, p) => hexLines(lines).filter(h => h.startsWith('41' + p)).map(h => bytesOf(h.slice(4)));
+async function pidAll(p, timeout = 4000, quiet){ return pidRows(await cmd('01' + p, timeout, quiet), p); }
 async function pid(p, timeout, quiet){ return (await pidAll(p, timeout, quiet))[0] || null; }
 
 async function initELM(){
@@ -251,6 +263,7 @@ async function connect(fn){
   try {
     setStatus('busy', 'Conectando…');
     link = await fn(); link.onData(onData);
+    state.pids = state.proto = null;   // pode ser outro carro, e o ATSP0 abaixo faz o ELM procurar de novo
     ficha.conexao = { 'Transporte': link.kind, 'Nome': link.name, ...link.meta };
     ficha.gatt = link.gatt;
     log('Conectado: ' + link.kind + ' · ' + link.name);
@@ -270,6 +283,7 @@ async function disconnect(lost){
   stopLoops();
   const l = link; link = null;
   try { await l?.close(); } catch {}
+  abort?.();   // o comando que estava esperando não pode vencer o prazo no meio da próxima conexão
   pending = null; buf = ''; queue = Promise.resolve(); late = false;
   setConnected(false); setStatus('', 'Desconectado'); log('Desconectado');
   // lost: a conexão caiu sozinha (carro desligado, adaptador fora de alcance), não foi o botão
@@ -433,30 +447,58 @@ function fmtPid(p, b){
   return d.t ? d.t(b) : d.f ? d.f(b) : null;
 }
 
+// Silêncio que a linha K exige antes de abrir a comunicação de novo: a central só encerra a sessão
+// anterior depois de 5 s sem ouvir nada (P3 máximo, ISO 14230). Insistir antes dá "BUS INIT: ERROR".
+const KLINE_IDLE = 5500;
+// Espera sem falar com o carro. A tensão é medida pelo próprio adaptador, então dá para continuar lendo
+async function quietWait(ms){
+  const end = Date.now() + ms, l = link;
+  while (link === l && Date.now() < end){ await readAtrv(); await sleep(Math.min(1000, Math.max(0, end - Date.now()))); }
+  return link === l;
+}
 // Tenta o automático; se o clone não achar, testa protocolo por protocolo
 async function detectProtocol(info = () => {}){
-  const ok = async t => {
-    if (!(await pidAll('00', t).catch(() => [])).length) return false;
-    state.proto = first(await cmd('ATDPN')).replace(/^A/i, '');
-    return true;
-  };
-  await cmd('ATSP0');
-  info('Detectando protocolo (automático)…');
-  if (await ok(15000)) return true;
-  for (const p of ['6', '5', '4', '3', '7', '8', '9']){
-    info('Automático falhou. Tentando protocolo ' + p + '…');
+  const number = async () => first(await cmd('ATDPN')).replace(/^A/i, '');
+  let opened = null;   // protocolo em que a central aceitou a comunicação, mesmo sem responder ao pedido
+  const attempt = async (p, t) => {
     await cmd('ATSP' + p);
-    if (await ok(8000)) return true;
+    for (let i = 0; i < 4; i++){
+      // 0100 três vezes; por último o giro (010C), para o carro que não informa a lista de PIDs
+      const q = i < 3 ? '00' : '0C', r = await cmd('01' + q, t).catch(() => null);
+      if (!r) return false;
+      if (pidRows(r, q).length){ state.proto = await number(); return true; }
+      // NO DATA = o protocolo está certo, a central é que não respondeu a tempo. Trocar de protocolo aqui
+      // derruba a comunicação que acabou de abrir: pergunta de novo, dando mais tempo (ATST FF, cerca de 1 s).
+      if (!r.some(x => /NO DATA/i.test(x))) return false;
+      if (!i){
+        opened ||= p === '0' ? await number() : p;
+        info('O carro aceitou a conexão. Esperando a resposta…');
+        await cmd('ATSTFF').catch(() => {});
+      }
+      await sleep(250);
+    }
+    return false;
+  };
+  info('Procurando a central do carro…');
+  if (await attempt('0', 15000)) return true;
+  const order = ['6', '5', '4', '3', '7', '8', '9'].sort((a, b) => (b === opened) - (a === opened));
+  for (const p of order){
+    info('Procurando a central do carro (protocolo ' + p + ')…');
+    if (/[345]/.test(p) && !(await quietWait(KLINE_IDLE))) return false;
+    if (await attempt(p, 8000)) return true;
   }
   await cmd('ATSP0');
   return false;
 }
 
+// null = o carro não respondeu
 async function supportedPids(info){
+  if (!(await detectProtocol(info))) return null;
   const set = new Set();
-  if (!(await detectProtocol(info))) return set;
   for (let base = 0; base <= 0xA0; base += 0x20){
-    const all = await pidAll(hex2(base), 4000).catch(() => []);
+    // Só pergunta o que a faixa anterior disse que existe, então vale insistir se uma resposta se perder
+    let all = [];
+    for (let i = 0; i < 3 && !all.length; i++) all = await pidAll(hex2(base), 4000).catch(() => []);
     if (!all.length) break;
     for (const b of all) for (let i = 0; i < 32; i++) if (b[i >> 3] & (0x80 >> (i & 7))) set.add(base + i + 1);
     if (!set.has(base + 0x20)) break;
@@ -465,12 +507,18 @@ async function supportedPids(info){
 }
 // Uma detecção por vez: quem pede no meio espera a que já está rodando. Duas ao mesmo tempo
 // misturam ATSP0 e 0100 na fila, o ELM volta a procurar o protocolo e os pedidos estouram o tempo.
-let pidsJob = null;
+// Uma falha não fica guardada: quem precisar (o motor de leitura) tenta de novo.
+let pidsJob = null, pidsLink = null;
 async function loadPids(info, force){
-  while (pidsJob) await pidsJob.catch(() => {});
+  while (pidsJob && (force || pidsLink !== link)) await pidsJob.catch(() => {});
+  if (pidsJob) return pidsJob;
   if (state.pids && !force) return state.pids;
-  pidsJob = supportedPids(info).then(s => state.pids = s);
-  try { return await pidsJob; } finally { pidsJob = null; }
+  const l = pidsLink = link;
+  pidsJob = supportedPids(info).then(s => { if (link === l) state.pids = s; return s; });
+  let found;
+  try { found = await pidsJob; } finally { pidsJob = null; }
+  if (found && link === l) dispatchEvent(new Event('carfound'));
+  return found;
 }
 
 function readiness(b){
@@ -530,13 +578,13 @@ async function gerarFicha(){
     else if (pbOk) verdict = 'Aceita os comandos da v1.4 · firmware coerente com a versão';
     A['Original ou clone?'] = verdict;
   }
-  await step('Detectando protocolo do carro (pode levar até 15 s)', async () => {
+  await step('Detectando protocolo do carro (pode levar até 1 min)', async () => {
     await loadPids(s => $('fichaStep').textContent = s, true);
     state.proto = first(await cmd('ATDPN')).replace(/^A/i, '');
     const dp = first(await cmd('ATDP')).replace(/^AUTO,?\s*/i, '');
     V['Protocolo'] = dp && dp !== '—' ? dp : PROTO[state.proto] || '?';
     V['Protocolo (nº ELM)'] = state.proto;
-    V['PIDs suportados'] = state.pids.size ? state.pids.size + ' (lista abaixo)' : 'nenhum: chave em ON?';
+    V['PIDs suportados'] = state.pids?.size ? state.pids.size + ' (lista abaixo)' : state.pids ? 'o carro não informa a lista' : 'o carro não respondeu: chave em ON?';
   });
   if (state.pids?.size){
     await step('Luz de injeção', async () => {
@@ -614,7 +662,7 @@ async function liveStart(){
   if (list.join() !== csv.cols.join()){ csv.cols = list; csv.rows = []; csvLabel(); }
   buildTiles(list);
   list.forEach(p => { const s = store.get('p' + hex2(p)); if (s) setTile(p, s.v ?? 'n/s', s.v == null); });
-  info(state.pids?.size ? list.length + ' sensores' : 'O carro não respondeu à lista de PIDs. Tentando os principais mesmo assim.');
+  info(state.pids ? list.length + ' sensores' : 'O carro ainda não respondeu. O app continua tentando.');
   need('sensores', list.map(p => 'p' + hex2(p)));
 }
 engineOn('value', (k, v) => {
@@ -716,7 +764,10 @@ $('btnDtcClear').onclick = async () => {
 };
 
 async function ensurePids(){
-  return loadPids(s => $('dtcOut').innerHTML = '<div class="empty">' + esc(s) + '</div>');
+  const show = s => $('dtcOut').innerHTML = '<div class="empty">' + esc(s) + '</div>';
+  const pids = await loadPids(show).catch(() => null);
+  if (!pids){ const m = 'O carro não respondeu. Confira se a chave está em ON e tente de novo.'; show(m); throw new Error(m); }
+  return pids;
 }
 async function readMonitors(){
   await ensurePids();
@@ -776,7 +827,26 @@ $('pinTable').innerHTML = '<tr><th>Pino</th><th>Função</th></tr>' + Object.ent
   '<tr><td class="muted">1, 3, 8, 9, 11–13</td><td class="muted">Livres para a montadora (diagnóstico próprio da marca)</td></tr>';
 
 /* ============ Log / manual ============ */
-$('btnLogClr').onclick = () => { logLines.length = 0; $('logOut').textContent = ''; };
+$('btnLogClr').onclick = () => { logLines.length = 0; $('logOut').textContent = ''; saveLog(); };
+$('btnLogCopy').onclick = async () => {
+  const ok = await copyText(logLines.join('\n')), b = $('btnLogCopy');
+  b.textContent = ok ? 'Copiado ✓' : 'Não consegui copiar'; setTimeout(() => b.textContent = 'Copiar log', 2000);
+};
+// O fim do log fica guardado neste aparelho: quem fecha o app depois de dirigir ainda consegue ver o que falhou
+const LOG_KEY = 'elm327.log';
+function saveLog(){ try { if (logLines.length) localStorage.setItem(LOG_KEY, JSON.stringify(logLines.slice(-500))); else localStorage.removeItem(LOG_KEY); } catch {} }
+function loadLog(){
+  try {
+    const old = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    if (!Array.isArray(old) || !old.length) return;
+    logLines.push(...old.filter(l => typeof l === 'string'));
+    log('──── app aberto em ' + new Date().toLocaleString() + ' ────');
+  } catch {}
+}
+loadLog();
+addEventListener('pagehide', saveLog);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveLog(); });
+addEventListener('disconnected', saveLog);
 $('logPoll').onchange = e => logPoll = e.target.checked;
 async function sendManual(){
   const c = $('manCmd').value.trim().toUpperCase(); if (!c) return;

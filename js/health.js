@@ -41,8 +41,10 @@ function dtcPlain(code){
 
 /* ---- Verificação ao conectar ---- */
 const health = { checked: false, mil: null, stored: [], pending: [], fresh: [] };
+let healthBusy = false;
 async function healthCheck(){
-  if (!link) return;
+  if (!link || healthBusy || health.checked) return;
+  healthBusy = true;
   try {
     // Espera a detecção do protocolo que o painel já começou: os pedidos abaixo só fazem sentido depois dela
     const pids = await loadPids(s => emit('status', s)).catch(() => null);
@@ -60,9 +62,11 @@ async function healthCheck(){
     if (health.stored.length) renderDTC('03', health.stored);
     log('Verificação de falhas: ' + (all.length ? all.join(', ') : 'nenhuma') + (health.mil ? ' · luz de injeção acesa' : ''));
   } catch (e) { log('⚠ Verificação de falhas: ' + e.message); }
+  finally { healthBusy = false; }
   healthBar(); simpleRender();
 }
 addEventListener('connected', () => setTimeout(healthCheck, 800));
+addEventListener('carfound', healthCheck);   // a central só respondeu depois (chave ligada mais tarde, por exemplo)
 addEventListener('disconnected', () => { Object.assign(health, { checked: false, mil: null, stored: [], pending: [], fresh: [] }); healthBar(); simpleRender(); });
 
 function healthBar(){
@@ -101,6 +105,8 @@ function setMode(simple){
   simpleNeed(); simpleRender();
   if (!simple) layoutDash();
 }
+let carMsg = '';
+engineOn('status', s => { carMsg = s; simpleRender(); });
 function simpleStatus(){
   if (!link) return ['na', 'Desconectado', '', []];
   const why = [];
@@ -114,6 +120,8 @@ function simpleStatus(){
   for (const c of health.pending){ up('warn'); const p = dtcPlain(c); why.push('Falha em observação ' + c + (p ? ': ' + p[0].replace(/\.$/, '') : '') + '. A central ainda está confirmando.'); }
   for (const [i, s] of maintDue()){ up('warn'); why.push(i.name + ': ' + (s[0] === 'bad' ? 'troca ' + s[1].toLowerCase() : s[1].toLowerCase() + ' para a troca') + '.'); }
   if (health.mil && !health.stored.length){ up('bad'); why.push('A luz de injeção está acesa.'); }
+  // Só a tensão, que o adaptador mede sozinho, não é "tudo certo"
+  if (!state.pids) return ['na', 'Procurando a central do carro', (carMsg || 'Isso pode levar alguns segundos.') + ' Por enquanto só a voltagem aparece.', why];
   if (fresh('p05') == null && fresh('atrv') == null) return ['na', 'Lendo o carro…', 'Aguarde alguns segundos.', why];
   if (worst === 'bad') return ['bad', 'Procure um mecânico', /Superaquecendo/.test(why.join()) ? 'Pare em lugar seguro e desligue o motor.' : 'Veja abaixo o que o carro está dizendo.', why];
   if (worst === 'warn') return ['warn', 'Atenção', 'Nada urgente, mas vale ficar de olho.', why];

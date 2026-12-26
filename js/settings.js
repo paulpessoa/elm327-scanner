@@ -102,6 +102,7 @@ function bindBackup(){
       (waiting ? ' A fila de envio (' + waiting + ') ainda não subiu e vai ser apagada.' : ''))) return;
     if (user){ dispatchEvent(new Event('cloudleave')); await cloud.signOut(); }
     try { localStorage.removeItem(CFG_KEY); } catch {}
+    $('btnLogClr').click();   // apaga também o log guardado
     if (typeof byok !== 'undefined') byok.clear();
     recClear();
     cfg = defaultCfg(); saveCfg(); refreshAll();

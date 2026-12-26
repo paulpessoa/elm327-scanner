@@ -220,7 +220,7 @@ addEventListener('connected', () => setDash(!cfg.simple));
 addEventListener('disconnected', () => setDash(false));
 engineOn('status', s => $('dashInfo').textContent = s);
 setInterval(() => {
-  if (!dashOn || !link) return;
+  if (!dashOn || !link || !state.pids) return;   // procurando o carro: o texto vem do evento 'status'
   $('dashInfo').textContent = engine.rate ? engine.rate.toFixed(1) + ' leituras/s' + (engine.multi ? ' · vários PIDs por pedido' : '') : 'Lendo…';
 }, 1500);
 
